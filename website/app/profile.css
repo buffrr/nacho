@@ -1,0 +1,36 @@
+/* Profile (handle) redesign — warm cream, Inter. Faithful port of the design
+   mockup (nacho-profile-redesign). Light-only, mobile-first card layout.
+   Scoped under .lp-profile so it never touches the home or legal pages. */
+
+body:has(.lp-profile) {
+  background: #f6f2ec;
+}
+
+.lp-profile {
+  font-family: var(--font-inter), Inter, -apple-system, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: #1c1917;
+}
+.lp-profile a {
+  color: #a8430f;
+}
+.lp-profile a:hover {
+  color: #7a2f08;
+}
+
+@keyframes nachoPop {
+  0% { transform: scale(0.4); opacity: 0; }
+  70% { transform: scale(1.14); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes nachoGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes nachoRise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-profile * { animation: none !important; }
+}

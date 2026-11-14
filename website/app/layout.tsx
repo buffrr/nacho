@@ -3,6 +3,7 @@ import {
   Bricolage_Grotesque,
   Instrument_Sans,
   Martian_Mono,
+  Inter,
 } from "next/font/google";
 import "./globals.css";
 import "./landing.css";
@@ -11,6 +12,8 @@ import "./resolve.css";
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display" });
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const mono = Martian_Mono({ subsets: ["latin"], variable: "--font-mono" });
+// The redesign (home + profile) is set in Inter.
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-inter" });
 
 const SITE = process.env.NACHO_SITE_URL ?? "https://nacho.io";
 // App Store Connect app id (adam id) — also used by eas submit.
@@ -54,7 +57,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${display.variable} ${sans.variable} ${mono.variable}`}
+      className={`${display.variable} ${sans.variable} ${mono.variable} ${inter.variable}`}
     >
       <body>{children}</body>
     </html>

@@ -1,21 +1,36 @@
+/* Warm-cream redesign theme for the prose pages (privacy, terms, registry).
+   Matches the home/profile look: Inter, #F6F2EC ground, warm neutrals, orange
+   links, white cards. Light-only. */
+
+body:has(.privacy) {
+  background: #f6f2ec;
+}
+
 .privacy {
   max-width: 720px;
   margin: 0 auto;
-  padding: 56px 20px 96px;
-  line-height: 1.6;
+  padding: 40px 20px 96px;
+  line-height: 1.62;
   font-size: 16px;
+  font-family: var(--font-inter), Inter, -apple-system, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: #3d3833;
 }
 .privacy .brandrow {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   margin-bottom: 8px;
+  color: #1c1917;
+}
+.privacy .brandrow svg {
+  display: block;
 }
 .privacy .mark {
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  background: var(--accent);
+  background: #e66c1a;
   color: #fff;
   font-weight: 800;
   display: grid;
@@ -26,38 +41,43 @@
   font-weight: 700;
   font-size: 20px;
   letter-spacing: -0.01em;
-  font-family: var(--font-display), sans-serif;
+  color: #1c1917;
 }
 .privacy h1 {
-  font-family: var(--font-display), sans-serif;
-  font-size: 32px;
-  letter-spacing: -0.02em;
-  margin: 28px 0 6px;
+  font-size: 34px;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  color: #1c1917;
+  margin: 24px 0 6px;
 }
 .privacy h2 {
-  font-family: var(--font-display), sans-serif;
-  font-size: 20px;
-  letter-spacing: -0.01em;
-  margin: 34px 0 10px;
+  font-size: 21px;
+  letter-spacing: -0.015em;
+  font-weight: 700;
+  color: #1c1917;
+  margin: 36px 0 10px;
 }
 .privacy p,
 .privacy li {
-  color: var(--text-secondary);
+  color: #3d3833;
 }
 .privacy strong {
-  color: var(--text);
+  color: #1c1917;
   font-weight: 600;
 }
 .privacy a {
-  color: var(--accent);
+  color: #a8430f;
 }
 .privacy a:hover {
+  color: #7a2f08;
   text-decoration: underline;
 }
-.privacy .updated {
-  color: var(--text-muted);
+.privacy .updated,
+.privacy .kicker {
+  color: #6f6860;
   font-size: 14px;
-  margin-bottom: 8px;
+  margin: 0 0 8px;
 }
 .privacy ul {
   padding-left: 20px;
@@ -66,19 +86,20 @@
   margin: 6px 0;
 }
 .privacy .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  background: #ffffff;
+  border: 0.5px solid #ede5da;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06);
   padding: 18px 20px;
-  margin: 18px 0;
+  margin: 22px 0;
+  color: #3d3833;
 }
 .privacy hr {
   border: none;
-  border-top: 1px solid var(--border);
-  margin: 40px 0;
+  border-top: 0.5px solid #ede5da;
+  margin: 40px 0 20px;
 }
 .privacy .fin {
-  color: var(--text-muted);
+  color: #6f6860;
   font-size: 13px;
-  margin-top: 40px;
 }

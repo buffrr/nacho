@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Logo } from "../Logo";
 import "./privacy.css";
 
 export const metadata: Metadata = {
@@ -10,8 +11,9 @@ export default function PrivacyPage() {
   return (
     <main className="privacy">
       <div className="brandrow">
-        <div className="mark">@</div>
-        <div className="brand">nacho</div>
+        <a href="/" aria-label="nacho" style={{ color: "#1c1917", textDecoration: "none" }}>
+          <Logo height={34} />
+        </a>
       </div>
 
       <h1>Privacy Policy</h1>

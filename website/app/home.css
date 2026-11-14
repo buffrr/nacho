@@ -1,0 +1,32 @@
+/* Home (landing) redesign — warm cream, Inter. Faithful port of the design
+   mockup (nacho-home-redesign). Light-only. Scoped under .lp-home so it doesn't
+   touch the still-dark profile/legal pages until those are redesigned too. */
+
+/* The mockup's body background; cover any dark default behind the wrapper. */
+body:has(.lp-home) {
+  background: #f6f2ec;
+}
+
+.lp-home {
+  font-family: var(--font-inter), Inter, -apple-system, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.lp-home a {
+  color: #1c1917;
+}
+.lp-home a:hover {
+  color: #a8430f;
+}
+
+@keyframes nachoPop {
+  0% { transform: scale(0.4); opacity: 0; }
+  70% { transform: scale(1.14); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes nachoGrow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-home * { animation: none !important; }
+}
