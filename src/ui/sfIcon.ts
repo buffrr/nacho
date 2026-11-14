@@ -19,11 +19,13 @@ const ANDROID: Partial<Record<string, number>> = {
   "arrow.triangle.2.circlepath": require("@expo/material-symbols/icons/autorenew.xml"),
   "arrow.up.arrow.down": require("@expo/material-symbols/icons/swap_vert.xml"),
   "arrow.up.right": require("@expo/material-symbols/icons/arrow_outward.xml"),
+  "arrow.up.right.square": require("@expo/material-symbols/icons/open_in_new.xml"),
   at: require("@expo/material-symbols/icons/alternate_email.xml"),
   bag: require("@expo/material-symbols/icons/shopping_bag.xml"),
   "bitcoinsign.circle.fill": require("@expo/material-symbols/icons/currency_bitcoin.xml"),
   "checkmark.circle": require("@expo/material-symbols/icons/check_circle.xml"),
   "checkmark.circle.fill": require("@expo/material-symbols/icons/check_circle.xml"),
+  "checkmark.seal": require("@expo/material-symbols/icons/verified.xml"),
   "checkmark.seal.fill": require("@expo/material-symbols/icons/verified.xml"),
   "checkmark.shield": require("@expo/material-symbols/icons/verified_user.xml"),
   "checkmark.shield.fill": require("@expo/material-symbols/icons/verified_user.xml"),
@@ -61,6 +63,7 @@ const ANDROID: Partial<Record<string, number>> = {
   "wand.and.stars": require("@expo/material-symbols/icons/wand_stars.xml"),
   "wifi.slash": require("@expo/material-symbols/icons/wifi_off.xml"),
   "xmark.circle": require("@expo/material-symbols/icons/cancel.xml"),
+  "xmark.octagon.fill": require("@expo/material-symbols/icons/dangerous.xml"),
 };
 
 export function sfIcon(sf: SFSymbol): IconName {

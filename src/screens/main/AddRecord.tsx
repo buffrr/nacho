@@ -8,6 +8,7 @@ import { Icon } from "@/ui/icon";
 import { useTheme } from "@/theme";
 import { registryGroups, RecordDef, RecordGroup } from "@/recordRegistry";
 import { RecordGlyph } from "@/ui/handleProfileNative";
+import { isProvableKey } from "@/crossVerify";
 
 // Add a record — pick what it's FOR, not a key string (the registry supplies
 // rtype + key). Native @expo/ui grouped sections, plus a native search bar to
@@ -29,10 +30,18 @@ export default function AddRecord() {
   const [query, setQuery] = useState("");
 
   const pick = (d: RecordDef) =>
-    router.push({
-      pathname: "/(main)/(tabs)/handles/edit-record",
-      params: { handle, rtype: d.rtype, key: d.key },
-    });
+    // Provable socials (github, x, …) go straight to the guided prove flow,
+    // which can also "save without verifying". Everything else edits values
+    // directly, exactly as before.
+    isProvableKey(d.key)
+      ? router.push({
+          pathname: "/(main)/(tabs)/handles/prove-record",
+          params: { handle, platform: d.key },
+        })
+      : router.push({
+          pathname: "/(main)/(tabs)/handles/edit-record",
+          params: { handle, rtype: d.rtype, key: d.key },
+        });
   const custom = () =>
     router.push({ pathname: "/(main)/(tabs)/handles/edit-record", params: { handle } });
 

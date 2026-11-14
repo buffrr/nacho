@@ -17,6 +17,7 @@ import { headerRightItemsOption } from "@/ui/androidHeaderItems";
 import { useRecordsDraft } from "@/RecordsDraft";
 import { lookupRecord } from "@/recordRegistry";
 import { RecordGlyph } from "@/ui/handleProfileNative";
+import { isProvableKey } from "@/crossVerify";
 
 // One editable field, extracted so useNativeState is called once per component
 // (a hook can't run in a loop). It owns its native text state and reports each
@@ -304,6 +305,31 @@ export default function EditRecord() {
               </FieldGroup.Section>
             </>
           )}
+
+          {/* Provable socials: launch the guided prove flow, seeded with the
+              current account. On success it writes the verified value and pops
+              past this editor (so Save here can't clobber the proof). */}
+          {useSlots && def && isProvableKey(def.key) ? (
+            <FieldGroup.Section>
+              <ListItem
+                leading={<Icon name="checkmark.seal" size={22} color={colors.accent} />}
+                trailing={<Icon name="chevron.forward" size={14} color={colors.chevron} />}
+                onPress={() =>
+                  router.push({
+                    pathname: "/(main)/(tabs)/handles/prove-record",
+                    params: {
+                      handle,
+                      platform: def.key,
+                      account: (values.current.get("s0") ?? initVals[0] ?? "").trim(),
+                      ...(index !== undefined ? { index: String(index) } : {}),
+                    },
+                  })
+                }
+              >
+                <Text textStyle={{ color: colors.accent }}>Verify this account</Text>
+              </ListItem>
+            </FieldGroup.Section>
+          ) : null}
 
           {index !== undefined ? (
             <FieldGroup.Section>

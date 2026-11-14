@@ -24,7 +24,7 @@
     "@spacesprotocol/fabric-core": "^0.2.9",
     "@spacesprotocol/fabric-react-native": "^0.2.9",
     "@spacesprotocol/fabric-web": "^0.2.9",
-    "@spacesprotocol/react-native-libveritas": "^0.4.2",
+    "@spacesprotocol/react-native-libveritas": "^0.4.6",
     "@undecaf/zbar-wasm": "^0.9.16",
     "buffer": "^6.0.3",
     "expo": "^57",

@@ -113,6 +113,8 @@ const REGISTRY: RecordDef[] = [
   { rtype: "txt", key: "telegram", label: "Telegram", Icon: Telegram, color: "#229ED9", gradient: ["#1C93C4", "#2FB0F0"], tier: "identity", action: "open", group: "socials", slots: ONE("Username", "@handle") },
   { rtype: "txt", key: "discord", label: "Discord", Icon: Discord, color: "#5865F2", gradient: ["#4752C4", "#7983F6"], tier: "identity", action: "copy", group: "socials", slots: ONE("Username") },
   { rtype: "txt", key: "github", label: "GitHub", Icon: Github, color: GITHUB_DARK, gradient: ["#181717", "#464646"], tier: "identity", action: "open", group: "socials", slots: ONE("Username") },
+  // Hacker News — no dedicated icon yet; reuse the text glyph with HN orange.
+  { rtype: "txt", key: "hackernews", label: "Hacker News", Icon: FileText, color: "#FF6600", gradient: ["#FB651E", "#FF8A3D"], tier: "identity", action: "open", group: "socials", slots: ONE("Username") },
   { rtype: "txt", key: "email", label: "Email", Icon: Mail, color: BLUE, gradient: ["#4E86BE", "#7BB4E8"], tier: "identity", action: "copy", group: "socials", slots: ONE("Address", "you@example.com") },
 
   // ── General — pointers and free text ──────────────────────────────────────

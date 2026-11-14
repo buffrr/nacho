@@ -98,6 +98,7 @@ export default function HandlesTabLayout() {
       <Stack.Screen name="show-handle" options={detail} />
       <Stack.Screen name="add-record" options={largeTitle} />
       <Stack.Screen name="edit-record" options={detail} />
+      <Stack.Screen name="prove-record" options={detail} />
       <Stack.Screen name="certificate" options={{ ...detail, title: "Certificate" }} />
       <Stack.Screen name="certificate-chain" options={{ ...detail, title: "Certificate chain" }} />
       <Stack.Screen name="handle-action" options={{ ...detail, title: "Handle" }} />
