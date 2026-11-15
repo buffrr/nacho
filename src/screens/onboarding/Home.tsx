@@ -190,11 +190,11 @@ export default function Home({ preview = false }: { preview?: boolean }) {
           <View style={[styles.actions, { marginTop: GAP }]}>
             <Button text="Continue" onPress={goToProfile} type="main" />
             <Button
-              text="Restore from backup"
+              text="I have a seed phrase"
               onPress={
                 preview
                   ? () => router.back()
-                  : () => router.push("/(onboarding)/import-keystore")
+                  : () => router.push("/(onboarding)/enter-mnemonic?restore=1")
               }
               type="secondary"
             />

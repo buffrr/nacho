@@ -14,6 +14,7 @@ import { ListItem } from "@/ui/listItem";
 import { Icon } from "@/ui/icon";
 import { useStore } from "@/Store";
 import { recordsSet } from "@/db";
+import { openBinary } from "@/file";
 import { ThemeMode, useTheme, boundedHost } from "@/theme";
 import { headerRightItemsOption } from "@/ui/androidHeaderItems";
 import {
@@ -66,8 +67,24 @@ function Field({
 export default function Preferences() {
   const router = useRouter();
   const { scheme, colors, mode, setMode } = useTheme();
-  const { wipeEverything, createHandle, setHandlePurchase, setHandleOnboarded } =
+  const { wipeEverything, createHandle, setHandlePurchase, setHandleOnboarded, importBackupFile } =
     useStore();
+  const [importingBackup, setImportingBackup] = useState(false);
+
+  const onImportBackup = async () => {
+    if (importingBackup) return;
+    setImportingBackup(true);
+    try {
+      const picked = await openBinary();
+      if (!picked) return;
+      await importBackupFile(picked.bytes);
+      Alert.alert("Backup imported", "Your handles and certificates were restored from the file.");
+    } catch (e) {
+      Alert.alert("Couldn’t import", e instanceof Error ? e.message : "The file isn’t a valid nacho backup.");
+    } finally {
+      setImportingBackup(false);
+    }
+  };
 
   // Seed a couple of local @example handles with rich records for screenshots.
   // Reuses the @example demo bypass (no cert/network), so this only ever touches
@@ -236,10 +253,17 @@ export default function Preferences() {
             >
               <Text>Back up</Text>
             </ListItem>
+            <ListItem
+              leading={<Icon name="square.and.arrow.down" size={22} color={colors.textSecondary} />}
+              onPress={importingBackup ? undefined : onImportBackup}
+            >
+              <Text>{importingBackup ? "Importing…" : "Import from backup file"}</Text>
+            </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                A complete backup is your seed phrase plus a backup file — you need
-                both to restore. Your private key never leaves secure storage.
+                Your seed phrase alone restores your handles. A backup file is your
+                own sovereign copy of your certificates — import one here if you have
+                it. Your private key never leaves secure storage.
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

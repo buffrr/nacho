@@ -1,6 +1,11 @@
 // Native (iOS/Android) Fabric client — backed by the native libveritas module.
 // The web build resolves src/fabric.web.ts instead.
 import { Fabric, DEFAULT_SEMI_TRUSTED } from "@spacesprotocol/fabric-react-native";
+import {
+  discoverOwnedHandles,
+  type DiscoveredHandle,
+  type DiscoverOptions,
+} from "./restore";
 import type {
   SemiTrustConfig,
   SemiTrustResult,
@@ -95,6 +100,15 @@ onNetConfigChange(resetFabric);
 export async function wipeTrust(): Promise<void> {
   await wipeTrustStorage();
   resetFabric();
+}
+
+// Seed-only restore: discover + forward-verify the derived handles an xpub owns.
+export async function discoverOwned(
+  xpub: string,
+  opts?: DiscoverOptions,
+): Promise<DiscoveredHandle[]> {
+  await ensureInit();
+  return discoverOwnedHandles(getClient(), xpub, opts);
 }
 
 export async function resolveHandle(

@@ -6,9 +6,10 @@ import {
   TextInput,
   TouchableOpacity,
 } from "react-native";
-import { Redirect, Stack } from "expo-router";
-import { useStore } from "@/Store";
+import { Redirect, Stack, useLocalSearchParams } from "expo-router";
+import { useStore, type HandlesMap } from "@/Store";
 import { validateMnemonic, xprvFromMnemonic, xpubFromXprv } from "@/keys";
+import { discoverOwned } from "@/fabric";
 import { usePendingKeystore } from "@/PendingKeystore";
 import { Button } from "@/ui/Button";
 import { ScreenSubtitle } from "@/ui/ScreenSubtitle";
@@ -30,6 +31,13 @@ export default function () {
   const [error, setError] = useState<ValidationError>(null);
   const inputRefs = useRef<(TextInput | null)[]>(Array(12).fill(null));
 
+  // Seed-only restore: no backup file to verify against — derive the keys and
+  // discover the owned handles from the network instead. `restore=1` marks the
+  // intentional seed-only entry (so a stray no-pending visit still bounces).
+  const { restore } = useLocalSearchParams<{ restore?: string }>();
+  const seedOnly = !pending && restore === "1";
+  const [discovering, setDiscovering] = useState(false);
+
   const handleWordChange = (index: number, value: string) => {
     const newWords = [...inputWords];
     newWords[index] = value.toLowerCase().trim();
@@ -40,7 +48,7 @@ export default function () {
     }
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     setError(null);
 
     const mnemonic = inputWords.join(" ");
@@ -48,15 +56,36 @@ export default function () {
       setError("invalid");
       return;
     }
-
     const xprv = xprvFromMnemonic(mnemonic);
-    if (xpub !== xpubFromXprv(xprv)) {
-      setError("mismatch");
+
+    if (!seedOnly) {
+      // Backup-file flow: the seed must match the keystore it's confirming.
+      if (xpub !== xpubFromXprv(xprv)) {
+        setError("mismatch");
+        return;
+      }
+      setupKeystore(xprv, handles || {}, mnemonic);
+      void markSeedBackedUp();
       return;
     }
 
-    setupKeystore(xprv, handles || {}, mnemonic);
-    // Restoring from a backup means they already hold the seed — no need to nudge.
+    // Seed-only restore: discover + forward-verify the handles this seed owns,
+    // then set up the keystore. Relays unreachable → restore anyway (handles
+    // reappear once online via the keystore refresh).
+    setDiscovering(true);
+    let handlesMap: HandlesMap = {};
+    try {
+      const found = await discoverOwned(xpubFromXprv(xprv));
+      handlesMap = Object.fromEntries(
+        found.map((f) => [
+          f.handle,
+          { source: "derived" as const, path: f.path, onboarded: true },
+        ]),
+      );
+    } catch {
+      // keep handlesMap empty; the seed is still valid and gets restored
+    }
+    await setupKeystore(xprv, handlesMap, mnemonic);
     void markSeedBackedUp();
   };
 
@@ -77,29 +106,33 @@ export default function () {
 
   const isComplete = inputWords.every((word) => word.length > 0);
 
-  // No pending keystore (e.g. a direct deep-link / web reload) → nothing to
-  // confirm; bounce back to the start of onboarding.
-  if (!pending) return <Redirect href="/(onboarding)" />;
+  // No pending keystore AND not an intentional seed-only restore (e.g. a stray
+  // deep-link / web reload) → nothing to do; bounce back to onboarding.
+  if (!pending && !seedOnly) return <Redirect href="/(onboarding)" />;
 
   return (
     <Layout
       underHeader
       footer={
         <Button
-          text="Verify seed phrase"
+          text={
+            discovering ? "Restoring…" : seedOnly ? "Restore" : "Verify seed phrase"
+          }
           onPress={handleContinue}
           type="main"
-          disabled={!isComplete}
+          disabled={!isComplete || discovering}
         />
       }
     >
       <Stack.Screen
-        options={{ title: isNew ? "Confirm seed phrase" : "Enter seed phrase" }}
+        options={{ title: seedOnly ? "Restore from seed" : isNew ? "Confirm seed phrase" : "Enter seed phrase" }}
       />
       <ScreenSubtitle>
-        {isNew
-          ? "Enter your 12-word seed phrase to confirm you've saved it correctly."
-          : "Enter your 12-word seed phrase to confirm you have the private key associated with the keystore."}
+        {seedOnly
+          ? "Enter your 12-word seed phrase."
+          : isNew
+            ? "Enter your 12-word seed phrase to confirm you've saved it correctly."
+            : "Enter your 12-word seed phrase to confirm you have the private key associated with the keystore."}
       </ScreenSubtitle>
 
       <View style={styles.inputContainer}>

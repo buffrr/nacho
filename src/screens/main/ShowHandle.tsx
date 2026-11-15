@@ -1193,6 +1193,13 @@ export default function ShowHandle() {
       : []),
     {
       type: "action",
+      label: "Show secret key",
+      icon: { type: "sfSymbol", name: "key" },
+      onPress: () =>
+        router.push({ pathname: "/(main)/(tabs)/handles/show-secret-key", params: { handle } }),
+    },
+    {
+      type: "action",
       label: "Remove",
       icon: { type: "sfSymbol", name: "trash" },
       destructive: true,

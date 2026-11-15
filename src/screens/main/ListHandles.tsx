@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import { Stack, useFocusEffect, useRouter } from "expo-router";
 import {
   Host,
@@ -26,8 +26,9 @@ import type { SFSymbol } from "sf-symbols-typescript";
 // into the centred nav-bar title as the list scrolls (Messages/Settings style).
 export default function ListHandles() {
   const router = useRouter();
-  const { handles, xpub, setHandleResolution, seedBackedUp, backupStale } =
+  const { handles, xpub, setHandleResolution, seedBackedUp, backupStale, syncHandles } =
     useStore();
+  const lastSync = useRef(0);
   const { colors, scheme } = useTheme();
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [, setRefreshing] = useState(false);
@@ -55,6 +56,9 @@ export default function ListHandles() {
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     try {
+      // Pull in handles added on another device (web, etc.) before re-resolving.
+      lastSync.current = Date.now();
+      await syncHandles();
       await refreshSemiTrust();
       await Promise.all(
         Object.entries(handles || {}).map(async ([name, data]) => {
@@ -80,7 +84,7 @@ export default function ListHandles() {
     } finally {
       setRefreshing(false);
     }
-  }, [handles, setHandleResolution]);
+  }, [handles, setHandleResolution, syncHandles]);
 
   // Refresh the cached record counts each time the list gains focus (e.g. after
   // publishing records on a handle detail screen). Local DB only — no network.
@@ -90,10 +94,16 @@ export default function ListHandles() {
       recordsCounts().then((c) => {
         if (active) setCounts(c);
       });
+      // Throttled background sync on focus — picks up handles added elsewhere
+      // (e.g. on the web) while the app was open on another tab.
+      if (Date.now() - lastSync.current > 30000) {
+        lastSync.current = Date.now();
+        void syncHandles();
+      }
       return () => {
         active = false;
       };
-    }, []),
+    }, [syncHandles]),
   );
 
   const infoFor = (name: string, handleData: HandleData): TileInfo => {

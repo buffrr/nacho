@@ -6,14 +6,22 @@ import React, {
   useRef,
   ReactNode,
 } from "react";
-import { Platform } from "react-native";
+import { Platform, AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SecureStore from "expo-secure-store";
-import { kvGet, kvSet, kvRemove, certDelete, recordsDelete } from "@/db";
+import {
+  kvGet,
+  kvSet,
+  kvRemove,
+  certDelete,
+  recordsDelete,
+  importDbBytes,
+  readKeystoreFromBytes,
+} from "@/db";
 import { clearHistory } from "@/resolveHistory";
 import { migrateLegacyStore } from "@/migrateLegacy";
 import { loadNetConfig, resetNetConfig } from "@/config";
-import { wipeTrust } from "@/fabric";
+import { wipeTrust, discoverOwned } from "@/fabric";
 import { CertData, isCertData, areCertDataEqual } from "@/cert";
 import {
   xpubFromXprv,
@@ -423,6 +431,8 @@ type StoreContextType = {
     handles: HandlesMap,
     mnemonic?: string,
   ) => Promise<void>;
+  importBackupFile: (bytes: Uint8Array) => Promise<void>;
+  syncHandles: () => Promise<void>;
   createHandle: (handle: string) => Promise<void>;
   nextScriptPubkey: () => string | null;
   // The handle entry we *would* derive next, computed without persisting — lets
@@ -475,6 +485,20 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     loadData();
+  }, []);
+
+  // Sync handles from the network when the app comes to the foreground (throttled)
+  // — picks up handles added on other devices and keeps the derived index current.
+  const syncRef = useRef<() => Promise<void>>(async () => {});
+  useEffect(() => {
+    let last = 0;
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s === "active" && Date.now() - last > 30000) {
+        last = Date.now();
+        void syncRef.current();
+      }
+    });
+    return () => sub.remove();
   }, []);
 
   const loadData = async () => {
@@ -611,6 +635,58 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     }
     await saveKeystore(handles, xpubFromXprv(xprv));
   };
+
+  // Import a .sqlite backup into the EXISTING account (from Settings) — the user
+  // already holds the seed, so this just restores the sovereign handles+certs the
+  // backup carries. Guarded to the same account (xpub). Handles the backup lacks
+  // can be re-discovered; a wrong-account backup is rejected.
+  const importBackupFile = async (bytes: Uint8Array): Promise<void> => {
+    const json = await readKeystoreFromBytes(bytes);
+    if (!json) throw new Error("Not a valid nacho backup file.");
+    const ks = migrateKeystore(JSON.parse(json));
+    if (!ks) throw new Error("Not a valid nacho backup file.");
+    if (xpub && ks.xpub !== xpub) {
+      throw new Error("This backup is for a different seed.");
+    }
+    await importDbBytes(bytes);
+    // Reload keystore state from the freshly-imported db.
+    const reloaded = await kvGet("keystore");
+    const next = reloaded ? migrateKeystore(JSON.parse(reloaded)) : ks;
+    if (next) {
+      setXpub(next.xpub);
+      setHandles(next.handles);
+      handlesRef.current = next.handles;
+    }
+  };
+
+  // Keystore-as-cache: pull the handles this seed controls from the network
+  // (discover + forward-verify) and additively merge in any we don't have
+  // locally. This is how a handle added on another device shows up here, and it
+  // keeps the derived-index high-water mark current so the NEXT handle we create
+  // doesn't collide with one created elsewhere (network-aware nextDerivedPath).
+  // Additive only — never drops local handles (preserves imported ones + local
+  // state). Best-effort: relays unreachable → no-op.
+  const syncHandles = async (): Promise<void> => {
+    if (xpub === null) return;
+    let found: { handle: string; path: string }[];
+    try {
+      found = await discoverOwned(xpub);
+    } catch {
+      return;
+    }
+    const base = currentHandles() ?? {};
+    let changed = false;
+    const merged: HandlesMap = { ...base };
+    for (const f of found) {
+      if (!(f.handle in merged)) {
+        merged[f.handle] = { source: "derived", path: f.path, onboarded: true };
+        changed = true;
+      }
+    }
+    if (changed) await saveKeystore(merged);
+  };
+  // Keep the foreground-sync ref pointing at the current closure (fresh xpub).
+  syncRef.current = syncHandles;
 
   const createHandle = async (handle: string): Promise<void> => {
     const base = currentHandles();
@@ -859,6 +935,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         getMnemonic,
         getSigningKey,
         setupKeystore,
+        importBackupFile,
+        syncHandles,
         createHandle,
         nextScriptPubkey,
         nextHandleData,
