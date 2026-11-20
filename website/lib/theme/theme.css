@@ -1,0 +1,27 @@
+/* nacho profile themes: the web-only pieces. Variables come from toCssVars() in theme.web.ts. */
+
+/* Wobbling borders. Put the <svg> block from README.md once in the page so #nacho-wq0..3 exist.
+   Apply to an absolutely positioned, pointer-events: none overlay on each link (and the picture), not to the link itself,
+   so text and the seal never move. */
+@keyframes nacho-wobble {
+  0%  { filter: url(#nacho-wq0); }
+  25% { filter: url(#nacho-wq1); }
+  50% { filter: url(#nacho-wq2); }
+  75% { filter: url(#nacho-wq3); }
+}
+.nacho-wobble-outline { position: absolute; inset: -1px; border: var(--link-wobble-border); border-radius: var(--link-radius); animation: var(--wobble); pointer-events: none; }
+
+/* Terminal details: blinking cursor after the handle. */
+@keyframes nacho-blink { 50% { opacity: 0; } }
+.nacho-cursor { animation: nacho-blink 1s steps(1) infinite; }
+
+/* Scanlines: one overlay covering the page. */
+.nacho-scanlines { position: absolute; inset: 0; background: var(--scanlines); pointer-events: none; }
+
+/* Amber details: vignette. */
+.nacho-vignette { position: absolute; inset: 0; box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.85); pointer-events: none; }
+
+/* Visitors who ask for less motion get still pages. */
+@media (prefers-reduced-motion: reduce) {
+  .nacho-wobble-outline, .nacho-cursor { animation: none; }
+}

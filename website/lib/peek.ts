@@ -71,12 +71,14 @@ export async function peek(handle: string): Promise<Zone | null> {
   }
 }
 
-// Extract the user-facing records (addr/txt with a key + value), preserving order.
+// Extract the user-facing records (addr/txt with a key + value), preserving
+// order. The "theme" txt record is styling, not a link — it's dropped here.
 export function displayRecords(zone: Zone): DisplayRecord[] {
   return zone.records.filter(
     (r): r is DisplayRecord =>
       typeof r.key === "string" &&
       r.key.length > 0 &&
+      !(r.type === "txt" && r.key === "theme") &&
       Array.isArray(r.value) &&
       r.value.length > 0 &&
       (r.type === "addr" || r.type === "txt"),
