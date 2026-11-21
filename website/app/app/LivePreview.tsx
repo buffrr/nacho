@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { recordMeta, recordGroup, glyphBackground } from "@/lib/records";
 import { Icon } from "@/lib/icons";
 import { resolve, type ThemeRecord } from "@/lib/theme/theme";
@@ -66,6 +67,9 @@ export default function LivePreview({ handle, recs, theme }: { handle: string; r
     </a>
   );
 
+  // The "screen": the real page at full phone width, rendered the same either
+  // way and scaled down by the device frame below.
+  let screen: ReactNode;
   if (!t.isDefault) {
     const withValue = recs.filter((r) => r.value.trim());
     const data: Data = {
@@ -79,32 +83,43 @@ export default function LivePreview({ handle, recs, theme }: { handle: string; r
       if (r.verified) outcomes[`${r.type}:${r.key}:${r.value.trim()}`] = { status: "verified", platform: r.key, account: r.value.trim(), source: "preview", via: "platform", accountId: null };
     }
     const fontHref = FONT_HREF[t.font.name];
-    return (
-      <>
-        {head}
-        <div className="lp-profile mg-prev-themed" data-details={t.details ?? undefined} style={{ position: "relative", overflow: "hidden", borderRadius: 18, padding: "22px 16px 26px", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font)", ...(toCssVars(t) as React.CSSProperties) }}>
-          {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-          {fontHref && <link rel="stylesheet" href={fontHref} />}
-          {t.fx.wobble && <WobbleDefs />}
-          {t.fx.scanlines && <div className="nacho-scanlines" aria-hidden />}
-          {t.details === "amber" && <div className="nacho-vignette" aria-hidden />}
-          <ThemedProfile data={data} t={t} outcomes={outcomes} />
-        </div>
-        {foot}
-      </>
+    screen = (
+      <div className="mg-prev-screen lp-profile mg-prev-themed" data-details={t.details ?? undefined} style={{ background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font)", ...(toCssVars(t) as React.CSSProperties) }}>
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
+        {fontHref && <link rel="stylesheet" href={fontHref} />}
+        {t.fx.wobble && <WobbleDefs />}
+        {t.fx.scanlines && <div className="nacho-scanlines" aria-hidden />}
+        {t.details === "amber" && <div className="nacho-vignette" aria-hidden />}
+        <div className="mg-prev-pagepad"><ThemedProfile data={data} t={t} outcomes={outcomes} /></div>
+      </div>
     );
+  } else {
+    screen = <div className="mg-prev-screen mg-prev-screen--default">{DefaultCard({ handle, recs })}</div>;
   }
 
+  return (
+    <>
+      {head}
+      <div className="mg-prev-stage">
+        <div className="mg-prev-device" aria-hidden={false}>
+          {screen}
+        </div>
+      </div>
+      {foot}
+    </>
+  );
+}
+
+// The default (un-themed) page preview — a centred profile card, matching the
+// live site's default look, sized for the phone screen.
+function DefaultCard({ handle, recs }: { handle: string; recs: PreviewRec[] }) {
   const withValue = recs.filter((r) => r.value.trim());
   const note = withValue.find((r) => recordGroup(r.key, recordMeta(r.type, r.key)) === "note");
   const pay = withValue.find((r) => recordGroup(r.key, recordMeta(r.type, r.key)) === "pay");
   const list = withValue.filter((r) => r !== note && r !== pay);
   const name = handle.split("@")[0].replace(/^@/, "");
-
   return (
-    <>
-      {head}
-
+    <div className="mg-prev-pagepad">
       <div className="mg-prev-card">
         <div className="mg-prev-av" style={{ background: AVATAR }}>{initials(handle)}</div>
         <p className="mg-prev-handle">{handle}</p>
@@ -146,8 +161,6 @@ export default function LivePreview({ handle, recs, theme }: { handle: string; r
           )}
         </div>
       </div>
-
-      {foot}
-    </>
+    </div>
   );
 }

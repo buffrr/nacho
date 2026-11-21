@@ -313,6 +313,50 @@
   border-radius: 50%;
   background: var(--green);
 }
+/* Device frame: the page at full phone dimensions, scaled down to fit the
+   column (a black bezel + rounded screen, like the concept editor). */
+.mg-prev-stage {
+  position: relative;
+  width: 100%;
+  height: 640px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.mg-prev-device {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 412px;
+  height: 780px;
+  box-sizing: border-box;
+  transform: translateX(-50%) scale(0.82);
+  transform-origin: top center;
+  border-radius: 50px;
+  background: #1c1917;
+  padding: 11px;
+  box-shadow: 0 2px 4px rgba(70, 45, 20, 0.08), 0 30px 70px rgba(70, 45, 20, 0.22);
+}
+.mg-prev-screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 40px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.mg-prev-screen::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+.mg-prev-screen--default {
+  background: linear-gradient(180deg, #fdf0e1 0px, #f6f2ec 460px);
+}
+.mg-prev-pagepad {
+  box-sizing: border-box;
+  padding: 26px 18px 30px;
+}
 .mg-prev-card {
   box-sizing: border-box;
   border-radius: 28px;
@@ -1551,10 +1595,18 @@ body:has(.lp-manage) {
 }
 
 /* ── Appearance editor ─────────────────────────────────────────────────── */
-.ap { display: flex; flex-direction: column; gap: 22px; }
-.ap-sec { display: flex; flex-direction: column; gap: 12px; }
+.ap { display: flex; flex-direction: column; gap: 16px; }
+.ap-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  padding: 22px;
+}
 .ap-sec-head { display: flex; flex-direction: column; gap: 3px; }
-.ap-sec-title { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.ap-sec-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
 .ap-sec-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
 
 .ap-gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
