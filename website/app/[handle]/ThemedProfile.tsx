@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { recordMeta, glyphBackground, type RecordMeta } from "@/lib/records";
+import { recordMeta, glyphBackground, displayValue, type RecordMeta } from "@/lib/records";
 import { Icon } from "@/lib/icons";
 import type { Tokens } from "@/lib/theme/theme";
 import type { Data, Rec } from "../ProfileCard";
@@ -127,7 +127,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
         <a key={recordId(r)} href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, minHeight: 46, padding: "0 10px 0 14px", textDecoration: "none", color: "inherit" }}>
           <span className="nacho-wobble-outline" aria-hidden style={{ inset: 0, borderRadius: 10 }} />
           <span style={{ fontSize: 14, color: t.text }}>{meta.label.toLowerCase()}</span>
-          <span style={{ marginLeft: "auto", fontSize: 13, color: value, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 150 }}>{short(r.value[0])}</span>
+          <span style={{ marginLeft: "auto", fontSize: 13, color: value, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 150 }}>{short(displayValue(r.key, r.value[0]))}</span>
           {isV ? <Seal size={20} fill={t.seal.fill} tick={t.seal.tick} outline={t.seal.outline} /> : null}
         </a>
       );
@@ -196,7 +196,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
             <div style={{ clipPath: clip(7), background: "#160D05", minHeight: 54, padding: "0 12px 0 8px", display: "flex", alignItems: "center", gap: 12, boxSizing: "border-box" }}>
               <span aria-hidden style={{ flex: "0 0 34px", width: 34, height: 34, boxSizing: "border-box", border: `1.5px solid ${accent}`, borderRadius: 5, display: "flex", alignItems: "center", justifyContent: "center", color: accent }}><Icon name={meta.icon} size={18} /></span>
               <span style={{ fontSize: 16, fontWeight: 600, color: head }}>{meta.label}</span>
-              <span style={{ marginLeft: "auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 14 }}>{short(r.value[0])}</span>
+              <span style={{ marginLeft: "auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 14 }}>{short(displayValue(r.key, r.value[0]))}</span>
               {isV ? <Seal size={22} fill={t.seal.fill} tick={t.seal.tick} outline={t.seal.outline} /> : <span aria-hidden style={{ flex: "0 0 22px" }} />}
             </div>
           </div>
@@ -278,7 +278,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
         <ThemedLink>
           <CardIcon meta={meta} />
           <span style={{ fontSize: 16, fontWeight: 500, textTransform: labelCase }}>{meta.label}</span>
-          <span style={{ marginLeft: "auto", minWidth: 0, fontSize: 14, color: mutedOnLink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{short(r.value[0])}</span>
+          <span style={{ marginLeft: "auto", minWidth: 0, fontSize: 14, color: mutedOnLink, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{short(displayValue(r.key, r.value[0]))}</span>
           {isV ? <Seal size={20} fill={t.seal.fill} tick={t.seal.tick} outline={t.seal.outline} /> : null}
         </ThemedLink>
       </a>

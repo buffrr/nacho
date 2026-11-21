@@ -18,7 +18,6 @@ import {
 type Props = {
   value: ThemeRecord;
   onChange: (next: ThemeRecord) => void;
-  onSave: () => void;
   onReset: () => void;
   dirty: boolean;
   publishing: boolean;
@@ -39,7 +38,7 @@ const DETAIL_TAGS: Record<"terminal" | "amber", string[]> = {
   amber: ["Bracket frame", "Picture beside your name", "Glowing Sovereign dot", "Ruled headings with counts", "Pay bar with arrow", "Amber seal"],
 };
 
-export default function Appearance({ value: r, onChange, onSave, onReset, dirty, publishing, canEdit, result }: Props) {
+export default function Appearance({ value: r, onChange, onReset, dirty, publishing, canEdit, result }: Props) {
   const base: BaseName = r.base ?? "nacho";
   const b = BASES[base];
   const e = {
@@ -218,12 +217,11 @@ export default function Appearance({ value: r, onChange, onSave, onReset, dirty,
 
       {/* ── Save / Reset ──────────────────────────────────────────────── */}
       {result ? <p className={`ap-result${result.ok ? " ok" : " err"}`}>{result.msg}</p> : null}
-      <div className="ap-actions">
-        <button type="button" className="mg-btn mg-btn--accent" onClick={onSave} disabled={!canEdit || !dirty || publishing}>
-          {publishing ? "Saving…" : "Save"}
-        </button>
-        <button type="button" className="mg-btn mg-btn--ghost" onClick={onReset} disabled={!dirty || publishing}>Reset</button>
-      </div>
+      {dirty ? (
+        <div className="ap-actions">
+          <button type="button" className="mg-btn mg-btn--ghost" onClick={onReset} disabled={publishing}>Reset changes</button>
+        </div>
+      ) : null}
       {!canEdit ? <p className="ap-note">This handle is view-only on this device — import its key to publish.</p> : null}
     </div>
   );

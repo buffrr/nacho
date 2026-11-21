@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import qrcode from "qrcode-generator";
-import { recordMeta, glyphBackground, type RecordMeta } from "@/lib/records";
+import { recordMeta, glyphBackground, displayValue, type RecordMeta } from "@/lib/records";
 import { Icon } from "@/lib/icons";
 import type { Tokens } from "@/lib/theme/theme";
 import type { Data, Rec } from "../ProfileCard";
@@ -232,7 +232,7 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
       <a href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 12, minHeight: 56, textDecoration: "none", color: t.text }}>
         <Glyph meta={meta} />
         <span style={{ fontSize: 16, fontWeight: 500 }}>{meta.label}</span>
-        <span style={{ marginLeft: "auto", fontSize: 15, color: highlight ? "#1C1917" : "#6F6860", transition: "color 0.5s ease", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 160 }}>{short(r.value[0])}</span>
+        <span style={{ marginLeft: "auto", fontSize: 15, color: highlight ? "#1C1917" : "#6F6860", transition: "color 0.5s ease", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 160 }}>{short(displayValue(r.key, r.value[0]))}</span>
         {right}
       </a>
     );
@@ -368,7 +368,7 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
                 <a key={i} href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 56, padding: "0 18px 0 14px", textDecoration: "none", color: t.text, boxShadow: i > 0 ? `inset 0 1px 0 ${hair}` : undefined }}>
                   <Glyph meta={meta} />
                   <span style={{ fontSize: 16, fontWeight: 500 }}>{meta.label}</span>
-                  <span style={{ marginLeft: "auto", minWidth: 0, fontSize: 15, color: muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{short(r.value[0])}</span>
+                  <span style={{ marginLeft: "auto", minWidth: 0, fontSize: 15, color: muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{short(displayValue(r.key, r.value[0]))}</span>
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6F6860" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 14px" }}><path d="M7 17L17 7M9 7h8v8" /></svg>
                 </a>
               );

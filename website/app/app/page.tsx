@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import "./manage.css";
 import SignIn from "./SignIn";
 import Sidebar from "./Sidebar";
-import LivePreview from "./LivePreview";
 import PasskeyOffer from "./PasskeyOffer";
 import HandleEditor from "./HandleEditor";
 import AccountView from "./AccountView";
@@ -17,8 +16,7 @@ import { clearCache, getHandlesSyncedAt, markHandlesSynced, HANDLES_TTL_MS } fro
 import { getPending, setPending, redeemPending } from "./pendingClaims";
 import { discoverOwned } from "@/lib/fabric";
 import { Logo } from "../Logo";
-import type { ThemeRecord } from "@/lib/theme/theme";
-import type { WebSession, PreviewRec } from "./types";
+import type { WebSession } from "./types";
 
 type View = "dashboard" | "account" | "add" | "claimFree" | "shop" | "redeem";
 
@@ -31,8 +29,6 @@ export default function AppPage() {
   // A deep-link intent from the marketing pages, pending a session.
   const [intent, setIntent] = useState<null | "claim" | "shop">(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [previewRecs, setPreviewRecs] = useState<PreviewRec[]>([]);
-  const [previewTheme, setPreviewTheme] = useState<ThemeRecord | null>(null);
   const revalidated = useRef(false);
 
   const sessionRef = useRef<WebSession | null>(null);
@@ -214,8 +210,6 @@ export default function AppPage() {
         session={session}
         entry={selected}
         onBack={() => setDrawerOpen(true)}
-        onPreview={setPreviewRecs}
-        onThemePreview={setPreviewTheme}
       />
     );
   } else if (view === "account") {
@@ -290,12 +284,7 @@ export default function AppPage() {
     <>
       <div className="mg-appbar mg-appbar--app">
         <div className="mg-appbar-inner">
-          <div style={{ display: "flex", alignItems: "center", gap: 2 }}>
-            <button className="mg-burger" onClick={() => setDrawerOpen(true)} aria-label="Open handles" type="button">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-            </button>
-            <button className="mg-appbar-logo" onClick={goHome} aria-label="nacho"><Logo height={32} /></button>
-          </div>
+          <button className="mg-appbar-logo" onClick={goHome} aria-label="nacho"><Logo height={32} /></button>
           <nav className="mg-appbar-nav">
             <button className={view === "account" ? "on" : ""} onClick={() => { setEditing(null); setView("account"); }}>Account</button>
             <button onClick={signOut}>Sign out</button>
@@ -304,23 +293,17 @@ export default function AppPage() {
       </div>
 
       <main className="lp-manage lp-manage--app">
-        <div className={`mg-shell${selected ? " mg-shell--3" : ""}`}>
-          <aside className="mg-side">{sidebar()}</aside>
-          <div className="mg-main">
-            {claimNotice && (
-              <div className="mg-nudge" style={{ background: "#e7f5ec", borderColor: "#c7e8d3" }}>
-                <p className="mg-nudge-body" style={{ color: "#197a43", margin: 0, flex: 1 }}>{claimNotice}</p>
-                <button className="mg-link-btn" style={{ padding: 2 }} onClick={() => setClaimNotice(null)} aria-label="Dismiss">✕</button>
-              </div>
-            )}
-            <PasskeyOffer session={session} onSessionChange={update} variant="nudge" />
-            {body}
+        {claimNotice && (
+          <div className="mg-nudge mg-nudge--strip" style={{ background: "#e7f5ec", boxShadow: "inset 0 0 0 1px #c7e8d3" }}>
+            <p className="mg-nudge-body" style={{ color: "#197a43", margin: 0, flex: 1 }}>{claimNotice}</p>
+            <button className="mg-link-btn" style={{ padding: 2 }} onClick={() => setClaimNotice(null)} aria-label="Dismiss">✕</button>
           </div>
-          {selected && (
-            <aside className="mg-prev">
-              <LivePreview handle={selected.handle} recs={previewRecs} theme={previewTheme} />
-            </aside>
-          )}
+        )}
+        <PasskeyOffer session={session} onSessionChange={update} variant="nudge" />
+
+        <div className="mg-shell">
+          <aside className="mg-side">{sidebar()}</aside>
+          <div className="mg-work">{body}</div>
         </div>
 
         {drawerOpen && (

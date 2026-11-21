@@ -47,6 +47,7 @@ const MAP: Record<string, RecordMeta> = {
   "txt:telegram": { label: "Telegram", icon: "telegram", color: "#229ED9", gradient: ["#1C93C4", "#2FB0F0"], href: (v) => `https://t.me/${strip(v)}` },
   "txt:discord": { label: "Discord", icon: "discord", color: "#5865F2", gradient: ["#4752C4", "#7983F6"] },
   "txt:github": { label: "GitHub", icon: "github", color: "#181717", gradient: ["#181717", "#464646"], href: (v) => `https://github.com/${strip(v)}` },
+  "txt:hackernews": { label: "Hacker News", icon: "hackernews", color: "#FF6600", gradient: ["#FB651E", "#FF8A3D"], href: (v) => `https://news.ycombinator.com/user?id=${v.trim()}` },
   "txt:email": { label: "Email", icon: "mail", color: BLUE, gradient: ["#4E86BE", "#7BB4E8"], href: (v) => `mailto:${v}` },
   "txt:website": { label: "Website", icon: "globe", color: BLUE, href: (v) => httpsify(v) },
   "txt:note": { label: "Note", icon: "file", color: GREY },
@@ -62,6 +63,18 @@ export function recordMeta(type: string, key: string): RecordMeta {
     MAP[`txt:${key}`] ??
     MAP[`addr:${key}`] ?? { label: key, icon: "file", color: GREY }
   );
+}
+
+// Human display form of a value: `buffrr.dev` not `https://buffrr.dev`,
+// `@_buffrr` not `_buffrr`. The stored/canonical value is unchanged — this is
+// only how it's shown (editor, preview, public page).
+const AT_HANDLES = new Set(["x", "twitter", "instagram", "telegram"]);
+export function displayValue(key: string, value: string): string {
+  const v = value.trim();
+  if (!v) return v;
+  if (key === "website") return v.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  if (AT_HANDLES.has(key)) return v.startsWith("@") ? v : `@${v.replace(/^@+/, "")}`;
+  return v;
 }
 
 // Category for grouping rows into sections / filter tabs.
@@ -91,6 +104,7 @@ const DESC: Record<string, string> = {
   ssh: "SSH public key",
   did: "Decentralised identifier",
   github: "Code & projects",
+  hackernews: "Hacker News profile",
   telegram: "Direct message",
   x: "Formerly Twitter",
   twitter: "Formerly Twitter",

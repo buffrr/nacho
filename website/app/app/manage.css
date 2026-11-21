@@ -47,43 +47,232 @@
   max-width: 1240px;
   padding: 10px 24px 40px;
 }
+/* Two regions: handle list + one workspace. The workspace owns its own header
+   (name, status, Share, tabs) and an inner editor|preview split. */
 .mg-shell {
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr);
-  gap: 32px;
+  gap: 40px;
   align-items: start;
 }
-/* With a handle selected, add the live page-preview as a 3rd column. */
-.mg-shell--3 {
-  grid-template-columns: 264px minmax(0, 1fr) 340px;
-}
-.mg-side,
-.mg-prev {
+.mg-side {
   position: sticky;
-  top: 14px;
+  top: 16px;
   align-self: start;
 }
-.mg-main {
+.mg-work {
   min-width: 0;
 }
-/* Drop the preview first (editor + sidebar), then the sidebar (1-col + drawer). */
 @media (max-width: 1080px) {
-  .mg-shell--3 {
-    grid-template-columns: 264px minmax(0, 1fr);
-  }
-  .mg-prev {
-    display: none;
+  .mg-shell {
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 28px;
   }
 }
-@media (max-width: 820px) {
-  .mg-shell,
-  .mg-shell--3 {
+@media (max-width: 760px) {
+  .mg-shell {
     grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
+    gap: 20px;
   }
   .mg-side {
     display: none;
   }
+}
+
+/* ── Workspace: shared header + editor|preview columns ─────────────────── */
+.mg-ws {
+  display: flex;
+  flex-direction: column;
+}
+.mg-ws-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  min-height: 44px;
+}
+.mg-ws-head-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.mg-ws-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mg-status {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mg-status--live {
+  background: #e3f3e8;
+  color: #197a43;
+}
+.mg-status--dirty {
+  background: #fff1d6;
+  color: #7a4b00;
+}
+.mg-ws-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.mg-tabs {
+  display: inline-flex;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 4px;
+  margin: 18px 0 0;
+  background: #efe9e1;
+  border-radius: 999px;
+}
+.mg-tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mg-tab.on {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.mg-ws-rule {
+  height: 1px;
+  background: var(--line);
+  margin: 16px 0 24px;
+}
+.mg-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 36px;
+  align-items: start;
+}
+.mg-ws-editor {
+  min-width: 0;
+}
+.mg-ws-prev {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mg-pill.mg-viewpage {
+  display: none;
+}
+@media (max-width: 1080px) {
+  .mg-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mg-ws-prev {
+    display: none;
+  }
+  .mg-pill.mg-viewpage {
+    display: inline-flex;
+  }
+}
+
+/* Records column header + round add button */
+.mg-ws-editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 6px;
+  padding: 0 4px;
+}
+.mg-ws-editor-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.mg-add-round {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+.mg-add-round:hover {
+  filter: brightness(1.2);
+}
+/* Group heading (seal + title) and its explainer line */
+.mg-rec-head {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 10px;
+}
+.mg-rec-h {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.mg-rec-hint {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+/* Preview column header */
+.mg-prev-h {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.mg-pill-icon {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #ede5da;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: none;
+}
+.mg-pill-icon:hover {
+  background: #fcfaf6;
 }
 
 /* Sidebar internals */
@@ -252,16 +441,17 @@
   display: none;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
   border: 0;
   border-radius: 12px;
   background: none;
   color: #1c1917;
   cursor: pointer;
-  margin-right: 2px;
+  margin-left: -8px;
 }
-@media (max-width: 820px) {
+@media (max-width: 760px) {
   .mg-burger {
     display: inline-flex;
   }
@@ -313,75 +503,41 @@
   border-radius: 50%;
   background: var(--green);
 }
-/* Device frame: the page at full phone dimensions, scaled down to fit the
-   column (a black bezel + rounded screen, like the concept editor). */
-.mg-prev-stage {
-  position: relative;
-  width: 100%;
-  height: 640px;
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-.mg-prev-device {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 412px;
-  height: 780px;
-  box-sizing: border-box;
-  transform: translateX(-50%) scale(0.82);
-  transform-origin: top center;
-  border-radius: 50px;
-  background: #1c1917;
-  padding: 11px;
-  box-shadow: 0 2px 4px rgba(70, 45, 20, 0.08), 0 30px 70px rgba(70, 45, 20, 0.22);
-}
-.mg-prev-screen {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  border-radius: 40px;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.mg-prev-screen::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-}
-.mg-prev-screen--default {
-  background: linear-gradient(180deg, #fdf0e1 0px, #f6f2ec 460px);
-}
-.mg-prev-pagepad {
-  box-sizing: border-box;
-  padding: 26px 18px 30px;
-}
+/* Preview card: the real page at 300px, a plain 1px-outlined card (no bezel, so
+   a dark theme fills only the card). Themed pages set their own bg inline. */
 .mg-prev-card {
   box-sizing: border-box;
-  border-radius: 28px;
+  border-radius: 26px;
   background: var(--card);
-  box-shadow: var(--shadow);
-  padding: 24px 8px 8px;
+  box-shadow: inset 0 0 0 1px #ebe3d8;
+  overflow: hidden;
+}
+.mg-prev-card--default {
+  padding: 22px 12px 14px;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
+.mg-prev-pagepad {
+  position: relative;
+  box-sizing: border-box;
+  padding: 24px 16px 26px;
+}
 .mg-prev-av {
-  width: 60px;
-  height: 60px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   color: #fff;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
 }
 .mg-prev-handle {
-  margin: 12px 0 0;
-  font-size: 19px;
+  margin: 10px 0 0;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 .mg-prev-sov {
   display: inline-flex;
@@ -404,6 +560,15 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+.mg-prev-group {
+  margin: 14px 4px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.mg-prev-group:first-child {
+  margin-top: 0;
 }
 .mg-prev-pay {
   display: flex;
@@ -951,6 +1116,10 @@ body:has(.lp-manage) {
   padding: 14px 16px;
   margin-bottom: 16px;
 }
+.mg-nudge--strip {
+  border: 0;
+  border-radius: 20px;
+}
 .mg-nudge-title {
   font-weight: 600;
   font-size: 14px;
@@ -1080,7 +1249,7 @@ body:has(.lp-manage) {
 .mg-pill--white {
   background: #fff;
   color: var(--ink);
-  box-shadow: var(--shadow-sm);
+  box-shadow: inset 0 0 0 1px #e3dace;
 }
 .mg-pill--white:hover {
   background: #fcfaf6;
@@ -1207,14 +1376,33 @@ body:has(.lp-manage) {
 }
 .mg-edit-del {
   flex: 0 0 auto;
-  width: 30px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border: none;
   background: none;
   color: #c3b9a8;
-  font-size: 14px;
+  font-size: 15px;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 50%;
+}
+/* In a record row the ✕ is quiet until hover / keyboard focus (always shown on
+   touch, where there is no hover). Custom rows keep it visible (no hover target
+   for the whole row). */
+.mg-rec .mg-edit-del {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+.mg-rec:hover .mg-edit-del,
+.mg-rec .mg-edit-del:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .mg-rec .mg-edit-del {
+    opacity: 1;
+  }
+}
+.mg-rec--custom .mg-edit-del {
+  opacity: 1;
 }
 .mg-edit-del:hover {
   color: var(--danger);
@@ -1567,33 +1755,6 @@ body:has(.lp-manage) {
   }
 }
 
-/* ── Records / Appearance tabs ─────────────────────────────────────────── */
-.mg-tabs {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  background: #f3ede4;
-  border-radius: 999px;
-  margin: 2px 0 18px;
-}
-.mg-tab {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  min-height: 36px;
-  padding: 0 18px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.mg-tab.on {
-  background: #fff;
-  color: var(--ink);
-  box-shadow: var(--shadow-sm);
-}
-
 /* ── Appearance editor ─────────────────────────────────────────────────── */
 .ap { display: flex; flex-direction: column; gap: 16px; }
 .ap-sec {
@@ -1655,18 +1816,3 @@ body:has(.lp-manage) {
 
 /* Themed live preview: let the themed profile own its own link colours. */
 .mg-prev-themed a:hover { text-decoration: none; }
-
-/* Clean publish state — a quiet confirmation pill (vs the dark Publish button). */
-.mg-pubstate {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 56px;
-  margin: 0;
-  border-radius: 999px;
-  background: #efe9e1;
-  font-size: 16px;
-  font-weight: 600;
-  color: #3d3833;
-}

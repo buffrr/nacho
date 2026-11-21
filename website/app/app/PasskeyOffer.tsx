@@ -143,7 +143,7 @@ export default function PasskeyOffer({
       ) : null}
       {!msg?.ok && (
         <div className="mg-nudge-actions">
-          <button className="mg-btn mg-btn--primary mg-btn--sm" onClick={migrate} disabled={busy}>
+          <button className="mg-btn mg-btn--white mg-btn--sm" onClick={migrate} disabled={busy}>
             {busy ? <span className="mg-spin" /> : null}
             {busy ? "Setting up…" : "Add a passkey"}
           </button>

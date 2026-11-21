@@ -4,13 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { prvFromPath } from "@/lib/keys";
 import { resolveEditable, publishRecords, type EditableRecord } from "@/lib/fabric";
 import { nextSeq } from "@/lib/recordEdit";
-import { recordMeta, recordGroup, glyphBackground } from "@/lib/records";
+import { recordMeta, recordGroup, glyphBackground, displayValue } from "@/lib/records";
 import { Icon } from "@/lib/icons";
 import { isProvableKey } from "@/lib/prove/platforms";
 import { proofUrl } from "@/lib/prove/check";
 import { getCachedRecords, setCachedRecords, getCachedVerify, setCachedVerify } from "./cache";
 import ProveSheet from "./ProveSheet";
 import Appearance from "./Appearance";
+import LivePreview from "./LivePreview";
 import { validate, minimal, type ThemeRecord } from "@/lib/theme/theme";
 import type { WebSession, HandleEntry, PreviewRec } from "./types";
 
@@ -157,14 +158,7 @@ const CATALOG: { title: string; items: AddItem[] }[] = [
   },
 ];
 
-// Section order + titles for grouping existing rows. Every row lands in exactly
-// one section (recordGroup is total), so nothing is hidden.
-const SECTIONS: { group: ReturnType<typeof recordGroup>; title: string }[] = [
-  { group: "link", title: "Accounts and links" },
-  { group: "pay", title: "Payments" },
-  { group: "key", title: "Keys" },
-  { group: "note", title: "Notes" },
-];
+type RecGroup = { id: string; title: string; seal?: boolean; hint?: string; rows: Row[] };
 
 function Glyph({ type, recKey, size = 40 }: { type: string; recKey: string; size?: number }) {
   const meta = recordMeta(type, recKey);
@@ -196,14 +190,10 @@ export default function HandleEditor({
   session,
   entry,
   onBack,
-  onPreview,
-  onThemePreview,
 }: {
   session: WebSession;
   entry: HandleEntry;
   onBack: () => void;
-  onPreview?: (recs: PreviewRec[]) => void;
-  onThemePreview?: (theme: ThemeRecord | null) => void;
 }) {
   const handle = entry.handle;
   // Editable when we can sign: an imported key, or a derived path under the
@@ -318,16 +308,8 @@ export default function HandleEditor({
     setRows((rs) => rs.filter((r) => r.id !== id));
     touched();
   };
-  // Feed the live page-preview column with the current (possibly unsaved) rows.
-  useEffect(() => {
-    onPreview?.(
-      rows.map((r) => ({ type: r.type, key: r.key, value: r.value, verified: !!r.verified })),
-    );
-  }, [rows, onPreview]);
-  // …and with the current (possibly unsaved) theme.
-  useEffect(() => {
-    onThemePreview?.(theme);
-  }, [theme, onThemePreview]);
+  // The live-preview column reads the current (possibly unsaved) rows + theme.
+  const previewRecs: PreviewRec[] = rows.map((r) => ({ type: r.type, key: r.key, value: r.value, verified: !!r.verified }));
 
   const themeDirty = themeKey(theme) !== themeKey(loadedThemeRef.current);
   const changeTheme = (next: ThemeRecord) => {
@@ -405,13 +387,21 @@ export default function HandleEditor({
     }
   };
 
-  // Group rows for display (preserving insertion order within each group).
-  const grouped = useMemo(() => {
-    return SECTIONS.map((sec) => ({
-      ...sec,
-      rows: rows.filter((r) => recordGroup(r.key, recordMeta(r.type, r.key)) === sec.group),
-    })).filter((s) => s.rows.length > 0);
-  }, [rows]);
+  // Group rows the way the public page does: Verified accounts (proof present),
+  // Other links (not yet), then Payments, Keys, Notes. A record moves from Other
+  // to Verified when verification succeeds.
+  const grouped = useMemo<RecGroup[]>(() => {
+    const groupOf = (r: Row) => recordGroup(r.key, recordMeta(r.type, r.key));
+    const links = rows.filter((r) => groupOf(r) === "link");
+    const defs: RecGroup[] = [
+      { id: "verified", title: "Verified accounts", seal: true, hint: `nacho checked that ${handle} controls each of these. Visitors see the seal and can open the proof.`, rows: links.filter((r) => r.verified) },
+      { id: "other", title: "Other links", hint: "Shown without a seal. Verify the ones you can and they move up.", rows: links.filter((r) => !r.verified) },
+      { id: "pay", title: "Payments", rows: rows.filter((r) => groupOf(r) === "pay") },
+      { id: "key", title: "Keys", rows: rows.filter((r) => groupOf(r) === "key") },
+      { id: "note", title: "Notes", rows: rows.filter((r) => groupOf(r) === "note") },
+    ];
+    return defs.filter((g) => g.rows.length > 0);
+  }, [rows, handle]);
 
   const renderRow = (row: Row) => {
     if (row.custom) {
@@ -479,7 +469,7 @@ export default function HandleEditor({
           </div>
           <input
             className="mg-rec-value"
-            value={row.value}
+            value={displayValue(row.key, row.value)}
             onChange={(e) => patch(row.id, { value: e.target.value, verified: false, proof: undefined })}
             placeholder={row.key === "note" ? "Write a short note…" : "value"}
             autoCapitalize="none"
@@ -498,7 +488,7 @@ export default function HandleEditor({
               rel="noopener noreferrer"
               title="View the proof"
             >
-              Proof
+              View proof
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M7 17 17 7M9 7h8v8" />
               </svg>
@@ -550,105 +540,118 @@ export default function HandleEditor({
   }
 
   return (
-    <>
-      <button className="mg-back" onClick={onBack}>‹ Your handles</button>
-      <div className="mg-edit-title">
-        <h1 className="mg-page-title" style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{handle}</h1>
-        <div className="mg-edit-actions">
-          {canEdit && tab === "records" && (
-            <button className="mg-pill mg-pill--dark" type="button" onClick={openAdd}>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
-              Add record
+    <div className="mg-ws">
+      <header className="mg-ws-head">
+        <div className="mg-ws-head-main">
+          <button className="mg-burger" onClick={onBack} aria-label="Your handles" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+          <h1 className="mg-page-title mg-ws-name">{handle}</h1>
+          {canEdit ? (
+            <span className={`mg-status ${dirty ? "mg-status--dirty" : "mg-status--live"}`} role="status">
+              {dirty ? "Unpublished changes" : "Live"}
+            </span>
+          ) : null}
+        </div>
+        <div className="mg-ws-head-actions">
+          {canEdit && dirty ? (
+            <button className="mg-pill mg-pill--dark" type="button" onClick={publish} disabled={publishing}>
+              {publishing ? <span className="mg-spin" /> : null}
+              {publishing ? "Publishing…" : "Publish changes"}
             </button>
-          )}
+          ) : null}
+          <a className="mg-pill mg-pill--white mg-viewpage" href={`/${handle}`} target="_blank" rel="noopener noreferrer">
+            View page
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+          </a>
           <button className="mg-pill mg-pill--white" type="button" onClick={share}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M8 8l4-4 4 4" /><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" /></svg>
             {shared ? "Copied" : "Share"}
           </button>
-          <a className="mg-pill mg-pill--white" href={`/${handle}`} target="_blank" rel="noopener noreferrer">
-            View page ↗
-          </a>
         </div>
-      </div>
+      </header>
 
-      <div className="mg-tabs" role="tablist" aria-label="Edit handle">
+      <nav className="mg-tabs" role="tablist" aria-label="Edit handle">
         <button type="button" role="tab" aria-selected={tab === "records"} className={`mg-tab${tab === "records" ? " on" : ""}`} onClick={() => setTab("records")}>Records</button>
         <button type="button" role="tab" aria-selected={tab === "appearance"} className={`mg-tab${tab === "appearance" ? " on" : ""}`} onClick={() => setTab("appearance")}>Appearance</button>
+      </nav>
+      <div className="mg-ws-rule" aria-hidden />
+
+      <div className="mg-cols">
+        <main className="mg-ws-editor">
+          {loading ? (
+            <div className="mg-card"><span className="mg-spin" /> Loading…</div>
+          ) : loadError ? (
+            <div className="mg-card"><p className="mg-sub" style={{ margin: 0 }}>{loadError}</p></div>
+          ) : tab === "appearance" ? (
+            <Appearance
+              value={theme ?? { v: 1 }}
+              onChange={changeTheme}
+              onReset={resetTheme}
+              dirty={themeDirty}
+              publishing={publishing}
+              canEdit={canEdit}
+              result={result}
+            />
+          ) : (
+            <>
+              {!canEdit ? (
+                <div className="mg-card">
+                  <p className="mg-sub" style={{ margin: 0 }}>
+                    View only — this device doesn&apos;t have the key for {handle}. To
+                    edit and publish here, import its secret key (in the app: the
+                    handle → Show secret key).
+                  </p>
+                </div>
+              ) : (
+                <div className="mg-ws-editor-head">
+                  <h2 className="mg-ws-editor-title">Records</h2>
+                  <button className="mg-add-round" type="button" onClick={openAdd} aria-label="Add a record" title="Add a record">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                  </button>
+                </div>
+              )}
+
+              {grouped.length === 0 && !adding ? (
+                <p className="mg-note" style={{ margin: "0 2px 14px" }}>
+                  No records yet. Add a social account, an address, or a note below.
+                </p>
+              ) : (
+                grouped.map((g) => (
+                  <section key={g.id} className="mg-rec-sec">
+                    <div className="mg-rec-head">
+                      <h3 className="mg-rec-h">
+                        {g.seal ? (
+                          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "0 0 16px" }}>
+                            <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" />
+                            <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" transform="rotate(45 12 12)" />
+                            <path d="M8.4 12.3l2.5 2.5 4.7-5.1" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        ) : null}
+                        {g.title}
+                      </h3>
+                      {g.hint ? <p className="mg-rec-hint">{g.hint}</p> : null}
+                    </div>
+                    <div className="mg-rec-group">{g.rows.map(renderRow)}</div>
+                  </section>
+                ))
+              )}
+
+              {result ? <p className={result.ok ? "mg-ok-note" : "mg-err"}>{result.msg}</p> : null}
+            </>
+          )}
+        </main>
+
+        <aside className="mg-ws-prev">
+          <div className="mg-prev-head">
+            <h2 className="mg-prev-h">Live preview</h2>
+            <a className="mg-pill-icon" href={`/${handle}`} target="_blank" rel="noopener noreferrer" aria-label="View page" title="View page">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+            </a>
+          </div>
+          <LivePreview handle={handle} recs={previewRecs} theme={theme} />
+        </aside>
       </div>
-
-      {loading ? (
-        <div className="mg-card">
-          <span className="mg-spin" /> Loading…
-        </div>
-      ) : loadError ? (
-        <div className="mg-card">
-          <p className="mg-sub" style={{ margin: 0 }}>
-            {loadError}
-          </p>
-        </div>
-      ) : tab === "appearance" ? (
-        <Appearance
-          value={theme ?? { v: 1 }}
-          onChange={changeTheme}
-          onSave={publish}
-          onReset={resetTheme}
-          dirty={themeDirty}
-          publishing={publishing}
-          canEdit={canEdit}
-          result={result}
-        />
-      ) : (
-        <>
-          {grouped.length === 0 && !adding ? (
-            <p className="mg-note" style={{ margin: "0 2px 14px" }}>
-              No records yet. Add a social account, an address, or a note below.
-            </p>
-          ) : (
-            grouped.map((sec) => (
-              <section key={sec.group} className="mg-rec-sec">
-                <p className="mg-section-label">{sec.title}</p>
-                <div className="mg-rec-group">{sec.rows.map(renderRow)}</div>
-              </section>
-            ))
-          )}
-
-          {!canEdit ? (
-            <div className="mg-card">
-              <p className="mg-sub" style={{ margin: 0 }}>
-                View only — this device doesn&apos;t have the key for {handle}. To
-                edit and publish here, import its secret key (in the app: the
-                handle → Show secret key).
-              </p>
-            </div>
-          ) : (
-          <>
-
-          <div style={{ height: 18 }} />
-
-          {dirty || publishing ? (
-            <button className="mg-btn mg-btn--primary" onClick={publish} disabled={publishing}>
-              {publishing ? <span className="mg-spin" /> : null}
-              {publishing ? "Signing & publishing…" : "Publish changes"}
-            </button>
-          ) : (
-            <p className="mg-pubstate" role="status">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#197a43" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
-              Everything is published
-            </p>
-          )}
-
-          {result && <p className={result.ok ? "mg-ok-note" : "mg-err"}>{result.msg}</p>}
-
-          {dirty ? (
-            <p className="mg-note">
-              Changes are signed in this browser with your handle&apos;s key and
-              published straight to the Spaces relays.
-            </p>
-          ) : null}
-          </>
-          )}
-        </>
-      )}
 
       {adding && (() => {
         const ql = addQuery.trim().toLowerCase();
@@ -729,6 +732,6 @@ export default function HandleEditor({
           </>
         );
       })()}
-    </>
+    </div>
   );
 }
