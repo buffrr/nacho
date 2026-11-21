@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import "./home.css";
 import { APP_STORE_URL, PLAY_STORE_URL } from "./ProfileCard";
+import { SiteNav } from "./SiteNav";
+import { HandleShowcase } from "./HandleShowcase";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Faithful port of the home redesign mockup (nacho-home-redesign/Home.dc.html).
@@ -26,12 +28,12 @@ function Seal({ size = 16, fill, check = 2 }: { size?: number; fill: string; che
   );
 }
 
-function LogoMark({ white = false }: { white?: boolean }) {
-  // Header variant knocks the letters overlapping the triangle out to white;
-  // the footer variant draws everything in currentColor.
-  const notch = white ? "#ffffff" : "currentColor";
+function LogoMark() {
+  // The letters sitting on the orange chip (a, c, inner notch) are always white
+  // so they read against it; the outer letters (n, o) use currentColor.
+  const notch = "#ffffff";
   return (
-    <svg width="63" height="36" viewBox="0 0 245 140" fill="none" role="img" aria-label="nacho" xmlns="http://www.w3.org/2000/svg">
+    <svg width="56" height="32" viewBox="0 0 245 140" fill="none" role="img" aria-label="nacho" xmlns="http://www.w3.org/2000/svg">
       <path d="M36.239 21.244C31.0838 9.82436 41.3339 -2.52292 53.5024 0.448335L179.208 31.1425C190.465 33.8911 194.511 47.8102 186.482 56.1681L110.391 135.379C103.02 143.052 90.2317 140.848 85.8535 131.149L36.239 21.244Z" fill="#FF7B00" />
       <path d="M5.9383 50.729C7.25191 50.729 8.56535 51.0452 10.2993 52.6219L31.8453 71.9672V51.3083H41.7776V80.4304C41.7774 85.1086 38.9388 87.0528 35.7859 87.0528C34.4198 87.0528 33.1062 86.738 31.4249 85.1613L9.87892 65.816V86.4748H0V57.3007C0 52.6222 2.83786 50.729 5.9383 50.729Z" fill="currentColor" />
       <path d="M135.944 60.455H119.653C113.768 60.4552 109.354 63.9764 109.354 69.0224C109.354 74.0162 113.715 77.4334 119.653 77.4336H142.933L135.944 86.4748H119.653C107.462 86.4746 98.4756 78.7477 98.4756 68.5499C98.4756 58.2468 107.462 51.3085 119.653 51.3083H142.933L135.944 60.455Z" fill={notch} />
@@ -83,6 +85,7 @@ export default function Home() {
   // view; a tile can be picked to highlight its matching record.
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
+  const [videoOpen, setVideoOpen] = useState(false);
   const filling = useRef(false);
 
   function go(raw: string) {
@@ -248,10 +251,20 @@ export default function Home() {
 
   const CONTENT: CSSProperties = {
     width: "100%",
-    maxWidth: 1088,
+    maxWidth: 1080,
     margin: "0 auto",
     boxSizing: "border-box",
   };
+
+  // Close the "How it works" video on Escape.
+  useEffect(() => {
+    if (!videoOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setVideoOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [videoOpen]);
 
   return (
     <div
@@ -268,17 +281,15 @@ export default function Home() {
       }}
     >
       {/* ── Header ──────────────────────────────────────────────────────── */}
-      <header style={{ ...CONTENT, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 24px", padding: "16px 24px" }}>
-        <a href="/" style={{ display: "flex", alignItems: "center", minHeight: 44, color: "#1C1917", textDecoration: "none" }}>
-          <LogoMark white />
-        </a>
-        <nav style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 6px", fontSize: 15, fontWeight: 500 }}>
-          <a href="#what" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px", textDecoration: "none", color: "#3D3833" }}>What you get</a>
-          <a href="#own" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px", textDecoration: "none", color: "#3D3833" }}>Why it&apos;s yours</a>
-          <a href="#how" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px", textDecoration: "none", color: "#3D3833" }}>How it works</a>
-          <a href="#get" style={{ display: "inline-flex", alignItems: "center", height: 44, marginLeft: 6, padding: "0 18px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontWeight: 600, textDecoration: "none" }}>Get the app</a>
-        </nav>
-      </header>
+      <SiteNav
+        links={[
+          { label: "What you get", href: "#what" },
+          { label: "Why it's yours", href: "#own" },
+          { label: "Pricing", href: "/pricing" },
+          { label: "Sign in", href: "/app" },
+        ]}
+        cta={{ label: "Sign up", href: "/pricing" }}
+      />
 
       <main style={{ display: "flex", flexDirection: "column", gap: 112, padding: "40px 0 112px" }}>
         {/* ── Hero ──────────────────────────────────────────────────────── */}
@@ -287,8 +298,15 @@ export default function Home() {
             <h1 style={{ margin: 0, fontSize: 80, lineHeight: 1.04, fontWeight: 700, letterSpacing: "-0.04em" }}>One name. Really you.</h1>
             <p style={{ margin: 0, fontSize: 19, lineHeight: 1.5, color: "#3D3833", maxWidth: 480 }}>Link your accounts and prove each one is yours. No more fakes.</p>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 24px" }}>
-              <a href="#get" style={{ display: "inline-flex", alignItems: "center", height: 56, padding: "0 28px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Sign up</a>
-              <a href="#how" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontSize: 16, fontWeight: 600, color: "#1C1917" }}>How it works</a>
+              <a href="/pricing" style={{ display: "inline-flex", alignItems: "center", height: 56, padding: "0 28px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Sign up</a>
+              <button
+                type="button"
+                onClick={() => setVideoOpen(true)}
+                style={{ display: "inline-flex", alignItems: "center", gap: 9, minHeight: 44, border: 0, background: "transparent", font: "inherit", fontSize: 16, fontWeight: 600, color: "#1C1917", cursor: "pointer", padding: 0 }}
+              >
+                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="#FF7B00"><path d="M8 5v14l11-7z" /></svg>
+                How it works
+              </button>
             </div>
             <p style={{ margin: "-8px 0 0", fontSize: 14, color: "#6F6860" }}>No email needed.</p>
             <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px" }}>
@@ -362,6 +380,9 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        {/* ── Look who's here (theme carousel) ──────────────────────────── */}
+        <HandleShowcase contentStyle={CONTENT} />
 
         {/* ── Proof, not just links ─────────────────────────────────────── */}
         <section id="verified" style={{ ...CONTENT, padding: "0 24px" }}>
@@ -446,7 +467,7 @@ export default function Home() {
           <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Three steps, then it&apos;s yours.</h2>
           <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 16 }}>
             {[
-              { n: "1", h: "Sign up", p: "Get the app and create your profile. No email needed." },
+              { n: "1", h: "Sign up", p: "Create your profile on the web or in the app. No email needed." },
               { n: "2", h: "Link and prove your accounts", p: "Add your socials, site and payment details. Each account you prove gets the orange seal." },
               { n: "3", h: "Claim your name", p: "Add a handle like you@bitcoin for a single $25 payment. No renewal, no expiry." },
             ].map((s) => (
@@ -466,8 +487,13 @@ export default function Home() {
               <h2 style={{ margin: 0, fontSize: "clamp(32px, 4.5vw, 48px)", lineHeight: 1.08, fontWeight: 700, letterSpacing: "-0.04em" }}>Take your name with you.</h2>
               <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#D6CFC7" }}>A name of your own is a single $25 payment, with no renewal and no expiry.</p>
               <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 12 }}>
-                <a href={APP_STORE_URL} style={{ display: "inline-flex", alignItems: "center", height: 52, padding: "0 24px", borderRadius: 999, background: "#FFFFFF", color: "#1C1917", fontSize: 16, fontWeight: 600, textDecoration: "none" }}>Download for iPhone</a>
-                <a href={PLAY_STORE_URL} style={{ display: "inline-flex", alignItems: "center", height: 52, padding: "0 24px", borderRadius: 999, background: "#FFFFFF", color: "#1C1917", fontSize: 16, fontWeight: 600, textDecoration: "none" }}>Download for Android</a>
+                <a href="/pricing" style={{ display: "inline-flex", alignItems: "center", height: 52, padding: "0 26px", borderRadius: 999, background: "#FFFFFF", color: "#1C1917", fontSize: 16, fontWeight: 600, textDecoration: "none" }}>Get started</a>
+                <a href="/app" style={{ display: "inline-flex", alignItems: "center", height: 52, padding: "0 26px", borderRadius: 999, background: "transparent", color: "#FFFFFF", fontSize: 16, fontWeight: 600, textDecoration: "none", boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.35)" }}>Sign in</a>
+              </div>
+              <div style={{ marginTop: 4, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2px 14px", fontSize: 14, color: "#D6CFC7" }}>
+                <span>Prefer mobile? Get the app for</span>
+                <a href={APP_STORE_URL} style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: "#FFFFFF", fontWeight: 600, textDecoration: "underline" }}>iPhone</a>
+                <a href={PLAY_STORE_URL} style={{ display: "inline-flex", alignItems: "center", minHeight: 44, color: "#FFFFFF", fontWeight: 600, textDecoration: "underline" }}>Android</a>
               </div>
             </div>
             <div style={{ flex: "0 1 360px", minWidth: 0, alignSelf: "flex-end", height: 520, margin: "0 auto -48px", overflow: "hidden" }}>
@@ -496,6 +522,34 @@ export default function Home() {
           ))}
         </nav>
       </footer>
+
+      {/* "How it works" video lightbox */}
+      {videoOpen && (
+        <div
+          onClick={() => setVideoOpen(false)}
+          style={{ position: "fixed", inset: 0, zIndex: 100, background: "rgba(20, 14, 8, 0.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20, animation: "nachoRise 0.2s both" }}
+        >
+          <div onClick={(e) => e.stopPropagation()} style={{ position: "relative", width: "100%", maxWidth: 880 }}>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setVideoOpen(false)}
+              style={{ position: "absolute", top: -44, right: 0, width: 36, height: 36, borderRadius: "50%", border: 0, background: "rgba(255,255,255,0.14)", color: "#FFFFFF", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+            <video
+              src="/nacho-how-it-works.mp4"
+              poster="/nacho-how-it-works-poster.jpg"
+              controls
+              autoPlay
+              playsInline
+              style={{ width: "100%", aspectRatio: "16 / 9", borderRadius: 20, display: "block", background: "#000", boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
