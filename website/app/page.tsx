@@ -295,7 +295,7 @@ export default function Home() {
         {/* ── Hero ──────────────────────────────────────────────────────── */}
         <section style={{ ...CONTENT, padding: "0 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "48px 64px", isolation: "isolate" }}>
           <div style={{ flex: "1 1 420px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
-            <h1 style={{ margin: 0, fontSize: 80, lineHeight: 1.04, fontWeight: 700, letterSpacing: "-0.04em" }}>One name. Really you.</h1>
+            <h1 style={{ margin: 0, maxWidth: 430, fontSize: 80, lineHeight: 1.04, fontWeight: 700, letterSpacing: "-0.04em" }}>One name. Really you.</h1>
             <p style={{ margin: 0, fontSize: 19, lineHeight: 1.5, color: "#3D3833", maxWidth: 480 }}>Link your accounts and prove each one is yours. No more fakes.</p>
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 24px" }}>
               <a href="/pricing" style={{ display: "inline-flex", alignItems: "center", height: 56, padding: "0 28px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Sign up</a>
@@ -336,7 +336,7 @@ export default function Home() {
 
           {/* Hero profile card — the alice card up front, two theme cards fanned
               behind it (they spread on hover). */}
-          <div className="hfront" style={{ position: "relative", flex: "0 1 380px", minWidth: 0, margin: "0 auto" }}>
+          <div className="hfront" style={{ position: "relative", flex: "0 1 300px", minWidth: 0, margin: "0 auto" }}>
             <div className="hback hb1" aria-hidden><ThemeCard handle="buffrr@bitcoin" record={{ v: 1, base: "terminal" }} /></div>
             <div className="hback hb2" aria-hidden><ThemeCard handle="curious@bitcoin" record={{ v: 1, base: "pop" }} /></div>
             <div className="hfront-card" style={{ position: "relative", boxSizing: "border-box", background: "#FFFFFF", borderRadius: 32, boxShadow: "0 2px 4px rgba(70, 45, 20, 0.05), 0 28px 64px rgba(70, 45, 20, 0.12)", padding: "28px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center" }}>
