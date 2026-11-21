@@ -206,6 +206,7 @@ export default function HandleEditor({
   const [dirty, setDirty] = useState(false);
   const dirtyRef = useRef(false); // read inside async revalidation without stale closure
   const [tab, setTab] = useState<"records" | "appearance">("records");
+  const [previewOpen, setPreviewOpen] = useState(false); // mobile: preview in a sheet
   const [theme, setTheme] = useState<ThemeRecord | null>(null);
   const loadedThemeRef = useRef<ThemeRecord | null>(null); // for Reset + dirty check
   const [adding, setAdding] = useState(false);
@@ -333,6 +334,14 @@ export default function HandleEditor({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [adding]);
+
+  // Close the mobile preview sheet on Escape.
+  useEffect(() => {
+    if (!previewOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setPreviewOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [previewOpen]);
 
   const openAdd = () => {
     setAddQuery("");
@@ -652,6 +661,34 @@ export default function HandleEditor({
           <LivePreview handle={handle} recs={previewRecs} theme={theme} />
         </aside>
       </div>
+
+      {/* Mobile: the preview column is hidden — a floating button opens it in a sheet. */}
+      <button type="button" className="mg-prev-fab" onClick={() => setPreviewOpen(true)} aria-label="Show live preview">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+        Preview
+      </button>
+
+      {previewOpen && (
+        <>
+          <div className="mg-prev-scrim" onClick={() => setPreviewOpen(false)} />
+          <div className="mg-prev-sheet" role="dialog" aria-modal="true" aria-label="Live preview">
+            <div className="mg-prev-sheet-head">
+              <h2 className="mg-prev-h">Live preview</h2>
+              <div style={{ display: "flex", gap: 8 }}>
+                <a className="mg-pill-icon" href={`/${handle}?fresh=1`} target="_blank" rel="noopener noreferrer" aria-label="View page" title="View page">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+                </a>
+                <button type="button" className="mg-pill-icon" onClick={() => setPreviewOpen(false)} aria-label="Close preview">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+              </div>
+            </div>
+            <div className="mg-prev-sheet-body">
+              <LivePreview handle={handle} recs={previewRecs} theme={theme} />
+            </div>
+          </div>
+        </>
+      )}
 
       {adding && (() => {
         const ql = addQuery.trim().toLowerCase();
