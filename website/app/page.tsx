@@ -541,7 +541,6 @@ export default function Home() {
             {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
             <video
               src="/nacho-how-it-works.mp4"
-              poster="/nacho-how-it-works-poster.jpg"
               controls
               autoPlay
               playsInline
