@@ -1,0 +1,1525 @@
+/* Web nacho — manage your handles. Shares the profile redesign's design
+   language: warm cream ground, white floating cards with soft shadows (no hard
+   borders), hairline-separated rows, generous radii, Inter. Scoped under
+   .lp-manage so it never touches other pages. */
+
+.lp-manage {
+  --bg: #f6f2ec;
+  --card: #ffffff;
+  --ink: #1c1917;
+  --ink2: #3d3833;
+  --muted: #6f6860;
+  --faint: #9b9284;
+  --line: #f1ece5;
+  --field: #faf7f1;
+  --field-line: #e7ddce;
+  --accent: #ff7b00;
+  --accent-ink: #a8430f;
+  --green: #197a43;
+  --danger: #b42318;
+  --shadow: 0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06);
+  --shadow-sm: 0 1px 2px rgba(70, 45, 20, 0.05), 0 6px 18px rgba(70, 45, 20, 0.05);
+  --radius: 24px;
+
+  font-family: var(--font-inter), Inter, -apple-system, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: var(--ink);
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 12px 18px 8px;
+  box-sizing: border-box;
+  /* Grow to fill the flex column so the footer is pushed to the bottom on
+     short pages (the app bar + this + the footer are body's flex children). */
+  flex: 1 0 auto;
+}
+/* Sign-in: center the card in the viewport. */
+.lp-manage--center {
+  min-height: calc(100dvh - 190px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ── Signed-in workspace: handles sidebar + editor (desktop), 1-col + drawer
+   on narrow screens. ─────────────────────────────────────────────────────── */
+.lp-manage--app {
+  max-width: 1240px;
+  padding: 10px 24px 40px;
+}
+.mg-shell {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+/* With a handle selected, add the live page-preview as a 3rd column. */
+.mg-shell--3 {
+  grid-template-columns: 264px minmax(0, 1fr) 340px;
+}
+.mg-side,
+.mg-prev {
+  position: sticky;
+  top: 14px;
+  align-self: start;
+}
+.mg-main {
+  min-width: 0;
+}
+/* Drop the preview first (editor + sidebar), then the sidebar (1-col + drawer). */
+@media (max-width: 1080px) {
+  .mg-shell--3 {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+  .mg-prev {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .mg-shell,
+  .mg-shell--3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .mg-side {
+    display: none;
+  }
+}
+
+/* Sidebar internals */
+.mg-side-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 6px;
+  margin-bottom: 10px;
+}
+.mg-side-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.mg-side-count {
+  font-size: 13px;
+  color: var(--faint);
+}
+.mg-side-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  background: var(--bg);
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+.mg-side-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+.mg-side-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: calc(100dvh - 240px);
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+.mg-side-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font: inherit;
+}
+.mg-side-item:hover {
+  background: var(--bg);
+}
+.mg-side-item.on {
+  background: var(--card);
+  box-shadow: var(--shadow-sm);
+}
+.mg-side-av {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mg-side-item-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.mg-side-item-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mg-side-item-sub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.mg-side-actions {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mg-side-empty {
+  padding: 10px 6px;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+/* Mobile handle drawer */
+.mg-burger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #1c1917;
+  cursor: pointer;
+  margin-right: 2px;
+}
+@media (max-width: 820px) {
+  .mg-burger {
+    display: inline-flex;
+  }
+}
+.mg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(28, 25, 23, 0.36);
+}
+.mg-drawer {
+  position: fixed;
+  z-index: 41;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: min(86vw, 320px);
+  box-sizing: border-box;
+  background: var(--bg);
+  box-shadow: 0 0 60px rgba(28, 25, 23, 0.25);
+  padding: 16px 16px 20px;
+  overflow-y: auto;
+}
+
+/* ── Live page-preview column ─────────────────────────────────────────────── */
+.mg-prev-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+  margin-bottom: 10px;
+}
+.mg-prev-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.mg-prev-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+}
+.mg-prev-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+}
+.mg-prev-card {
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  padding: 24px 8px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.mg-prev-av {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+}
+.mg-prev-handle {
+  margin: 12px 0 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.mg-prev-sov {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--green);
+}
+.mg-prev-bio {
+  margin: 8px 12px 0;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+.mg-prev-rows {
+  align-self: stretch;
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mg-prev-pay {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0 4px 6px;
+  padding: 0 12px;
+  border-radius: 16px;
+  background: #fbf6ef;
+}
+.mg-prev-pay-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mg-prev-pay-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+.mg-prev-pay-sub {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.mg-prev-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 12px;
+}
+.mg-prev-row-label {
+  font-size: 14px;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+.mg-prev-row-val {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: right;
+  font-size: 13.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mg-prev-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.mg-prev-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink) !important;
+  text-decoration: none;
+}
+/* Signed-in workspace appbar matches the wider shell. */
+.mg-appbar--app .mg-appbar-inner {
+  max-width: 1240px;
+}
+
+/* Fill the viewport so the cream ground never gives way to a grey gap below
+   short content, and lay out app-bar / content / footer as a column so the
+   footer rests at the bottom. */
+html:has(.lp-manage) {
+  background: #f6f2ec;
+}
+body:has(.lp-manage) {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f6f2ec;
+  background-image: linear-gradient(180deg, #fdf0e1 0px, #f6f2ec 420px);
+  background-repeat: no-repeat;
+}
+
+.lp-manage a {
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.lp-manage a:hover {
+  text-decoration: underline;
+}
+
+/* ── Header ───────────────────────────────────────────────────────────── */
+.mg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 22px;
+  min-height: 38px;
+}
+.mg-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.mg-brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  flex: 0 0 auto;
+}
+.mg-link-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 7px 4px;
+  border-radius: 8px;
+}
+.mg-link-btn:hover:not(:disabled) {
+  color: var(--ink);
+}
+.mg-link-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.mg-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.mg-icon-btn:hover {
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  color: var(--ink);
+}
+
+/* ── Card ─────────────────────────────────────────────────────────────── */
+.mg-card {
+  background: var(--card);
+  border-radius: 28px;
+  box-shadow: var(--shadow);
+  padding: 28px 24px;
+}
+.mg-title {
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin: 0 0 8px;
+}
+.mg-sub {
+  font-size: 14.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 0 20px;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────────── */
+.mg-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 56px;
+  font: inherit;
+  font-weight: 600;
+  font-size: 17px;
+  padding: 0 24px;
+  border-radius: 999px;
+  border: none;
+  cursor: pointer;
+  transition: filter 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+.mg-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+/* Primary = dark ink (the app's main action), NOT the orange accent — orange is
+   reserved for seals and the one free-handle CTA. */
+.mg-btn--primary {
+  background: var(--ink);
+  color: #fff;
+}
+.mg-btn--primary:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+/* Accent (orange) — the single "create an account" call to action. */
+.mg-btn--accent {
+  background: var(--accent);
+  color: #fff;
+}
+.mg-btn--accent:hover:not(:disabled) {
+  background: #ef7100;
+}
+/* Secondary = soft cream fill with a hairline ring, so it stays legible on both
+   white cards and the cream page background. */
+.mg-btn--ghost {
+  background: #f3ecdf;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px #e0d4bf;
+}
+.mg-btn--ghost:hover:not(:disabled) {
+  background: #ebe2d1;
+  box-shadow: inset 0 0 0 1px #d8cab2;
+}
+/* Plain transparent button (secondary action, e.g. sidebar "Buy a handle"). */
+.mg-btn--plain {
+  background: transparent;
+  color: var(--ink);
+  min-height: 48px;
+  font-size: 15px;
+}
+.mg-btn--plain:hover:not(:disabled) {
+  background: var(--bg);
+}
+/* White outline button (e.g. "View page"). */
+.mg-btn--white {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.mg-btn--white:hover:not(:disabled) {
+  background: #fcfaf6;
+}
+.mg-btn--danger {
+  background: #fff;
+  color: var(--danger);
+  box-shadow: var(--shadow-sm);
+}
+.mg-btn--danger:hover:not(:disabled) {
+  background: #fdf5f4;
+}
+
+.mg-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--faint);
+  font-size: 12.5px;
+  margin: 14px 0;
+}
+.mg-or::before,
+.mg-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #e8ddcd;
+}
+
+/* ── Inputs ───────────────────────────────────────────────────────────── */
+/* Form inputs are cream PILLS (the design-guide field shape): 56px tall,
+   #f6f2ec fill, no border, generous radius. Focus = inset accent ring. */
+.mg-input {
+  width: 100%;
+  box-sizing: border-box;
+  height: 56px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--bg);
+  border: 0;
+  border-radius: 999px;
+  padding: 0 20px;
+}
+/* Multi-line (seed phrase) — same cream fill, but a rounded block, not a pill. */
+.mg-seed {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 15px;
+  line-height: 1.7;
+  resize: vertical;
+  min-height: 96px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 0;
+  border-radius: 18px;
+  padding: 14px 18px;
+}
+.mg-seed:focus,
+.mg-input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.mg-field {
+  display: block;
+  margin-bottom: 14px;
+}
+.mg-field-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink2);
+  margin: 0 2px 8px;
+}
+
+.mg-err {
+  color: var(--danger);
+  font-size: 13.5px;
+  margin: 12px 0 0;
+}
+.mg-ok-note {
+  color: var(--green);
+  font-size: 13.5px;
+  margin: 12px 0 0;
+}
+.mg-note {
+  font-size: 13px;
+  color: var(--faint);
+  line-height: 1.5;
+  margin: 16px 4px 0;
+}
+.mg-foot {
+  margin-top: 36px;
+  padding-top: 18px;
+  border-top: 1px solid #eae2d6;
+  font-size: 12.5px;
+  color: #9b9284;
+  text-align: center;
+}
+
+/* ── Section labels ───────────────────────────────────────────────────── */
+.mg-section-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 8px 2px 10px;
+}
+.mg-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 2px 14px;
+}
+.mg-list-head .mg-section-label {
+  margin: 0;
+}
+
+/* Big page title (e.g. "Your handles", a handle name) */
+.mg-page-title {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  margin: 0;
+}
+
+/* ── App chrome: full-width header bar + footer ───────────────────────── */
+.mg-appbar {
+  width: 100%;
+}
+.mg-appbar-inner {
+  max-width: 1080px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  box-sizing: border-box;
+}
+.mg-appbar-logo {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #1c1917;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.mg-appbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 15px;
+  font-weight: 500;
+}
+.mg-appbar-nav button,
+.mg-appbar-nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  background: none;
+  border: none;
+  font: inherit;
+  font-weight: 500;
+  color: #6f6860;
+  text-decoration: none;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.mg-appbar-nav button:hover,
+.mg-appbar-nav a:hover {
+  color: #1c1917;
+}
+.mg-appbar-nav .on {
+  color: #1c1917;
+}
+.mg-appbar-signup {
+  background: #1c1917 !important;
+  color: #fff !important;
+  padding: 0 18px !important;
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  margin-left: 6px;
+}
+.mg-foot--page {
+  max-width: 520px;
+  margin: 36px auto 0;
+  padding: 18px 20px calc(30px + env(safe-area-inset-bottom, 0px));
+  border: none;
+}
+
+/* Back link at the top of a sub-view's content */
+.mg-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 6px 2px;
+  margin-bottom: 6px;
+}
+/* The editor's "‹ Your handles" link only helps on mobile (it opens the handle
+   drawer); on desktop the sidebar is always visible, so hide it. */
+@media (min-width: 821px) {
+  .mg-back {
+    display: none;
+  }
+}
+.mg-back:hover {
+  color: var(--ink);
+}
+
+/* ── Handle list (one floating card, hairline rows) ───────────────────── */
+.mg-list {
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.mg-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  padding: 16px 18px;
+  color: inherit;
+  transition: background 0.12s ease;
+}
+.mg-row + .mg-row {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.mg-row:hover {
+  background: #fbf8f3;
+  text-decoration: none;
+}
+.mg-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+}
+.mg-row-main {
+  min-width: 0;
+  flex: 1;
+}
+.mg-row-handle {
+  font-weight: 600;
+  font-size: 16.5px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mg-row-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.mg-chev {
+  color: #cdc3b2;
+  flex-shrink: 0;
+}
+
+.mg-reveal {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13.5px;
+  line-height: 1.7;
+  word-break: break-word;
+  background: var(--field);
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 12px;
+}
+
+/* ── Notice banner + add-handle hub + shop glyphs ─────────────────────── */
+.mg-nudge {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fffdf9;
+  border: 1px solid #e8e0d4;
+  border-radius: 18px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+}
+.mg-nudge-title {
+  font-weight: 600;
+  font-size: 14px;
+  margin: 0 0 2px;
+}
+.mg-nudge-body {
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  margin: 0;
+}
+/* Passkey offer: a soft white card (matching the dashboard's cards) rather than
+   a bordered alert, with an icon tile + inline actions. */
+.mg-nudge--passkey {
+  align-items: flex-start;
+  gap: 14px;
+  background: var(--card);
+  border: none;
+  box-shadow: var(--shadow-sm);
+  border-radius: 20px;
+  padding: 18px 18px;
+}
+.mg-nudge-icon {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  background: #1c1917;
+  color: #fff;
+  margin-top: 2px;
+}
+.mg-nudge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mg-btn--sm {
+  min-height: 40px;
+  height: 40px;
+  padding: 0 16px;
+  font-size: 14.5px;
+  width: auto;
+}
+.mg-hub-icon {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #f3ece1;
+  color: #6b6459;
+}
+.mg-shop-chip {
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+/* Editor title row + action pills */
+.mg-edit-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 2px 2px 20px;
+}
+.mg-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.mg-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: none;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: filter 0.12s ease, background 0.12s ease;
+}
+.mg-pill--dark {
+  background: var(--ink);
+  color: #fff;
+}
+.mg-pill--dark:hover {
+  filter: brightness(1.2);
+}
+.mg-pill--white {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.mg-pill--white:hover {
+  background: #fcfaf6;
+  text-decoration: none;
+}
+
+/* ── Rich record editor ───────────────────────────────────────────────── */
+.mg-rec-sec {
+  margin-bottom: 18px;
+}
+.mg-rec-group {
+  background: var(--card);
+  border-radius: 24px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.mg-rec {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 16px;
+}
+.mg-rec + .mg-rec {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.mg-glyph {
+  flex: 0 0 auto;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.mg-rec-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mg-rec-label {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.mg-rec-desc {
+  font-weight: 400;
+  color: var(--faint);
+}
+.mg-rec-value {
+  font: inherit;
+  font-size: 15px;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mg-rec-value:focus {
+  outline: none;
+}
+.mg-rec--custom {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+.mg-rec-custom-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+/* Custom-record inline fields: same cream/borderless language as the form
+   pills, just compact (they sit in a row, not full-width). */
+.mg-rec--custom .mg-rec-value {
+  background: var(--bg);
+  border: 0;
+  border-radius: 999px;
+  height: 48px;
+  padding: 0 16px;
+}
+.mg-rec--custom .mg-rec-value:focus {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.mg-edit-type,
+.mg-edit-key {
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 0;
+  border-radius: 999px;
+  height: 44px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.mg-edit-type {
+  flex: 0 0 auto;
+  width: 74px;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238a8275' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 26px;
+}
+.mg-edit-key {
+  flex: 1 1 auto;
+}
+.mg-edit-type:focus,
+.mg-edit-key:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.mg-edit-del {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 34px;
+  border: none;
+  background: none;
+  color: #c3b9a8;
+  font-size: 14px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.mg-edit-del:hover {
+  color: var(--danger);
+  background: #faf2ee;
+}
+
+/* ── Add-record modal (floating panel with search, per the desktop concept) ─ */
+.mg-add-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(28, 25, 23, 0.36);
+}
+.mg-add-panel {
+  position: fixed;
+  z-index: 51;
+  left: 50%;
+  top: 72px;
+  transform: translateX(-50%);
+  width: 620px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 104px);
+  box-sizing: border-box;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: 0 30px 80px rgba(28, 25, 23, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.mg-add-top {
+  padding: 22px 24px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mg-add-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.mg-add-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.mg-add-close {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.mg-add-close:hover {
+  color: var(--ink);
+}
+.mg-add-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 18px;
+  background: var(--bg);
+  border-radius: 999px;
+}
+.mg-add-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.mg-add-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 16px 10px;
+}
+.mg-add-sec {
+  margin-bottom: 8px;
+}
+.mg-add-sec-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--faint);
+  margin: 10px 8px 4px;
+}
+.mg-add-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 8px;
+}
+.mg-add-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.mg-add-item:hover,
+.mg-add-item:focus-visible {
+  background: var(--bg);
+  outline: none;
+}
+.mg-add-item-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mg-add-foot {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.mg-add-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.mg-add-empty {
+  padding: 24px 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .mg-add-panel {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    transform: none;
+    width: auto;
+    max-width: none;
+    max-height: 86vh;
+    border-radius: 28px 28px 0 0;
+  }
+  .mg-add-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Verify affordance + seal ─────────────────────────────────────────── */
+.mg-seal {
+  margin-left: 5px;
+  flex: 0 0 auto;
+}
+/* Unverified → a dark "Verify" pill (the inviting action, per the mockup). */
+.mg-verify {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: var(--ink);
+  border: none;
+  border-radius: 999px;
+  padding: 0 16px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: filter 0.12s ease, background 0.12s ease;
+}
+.mg-verify:hover {
+  filter: brightness(1.2);
+  text-decoration: none;
+}
+/* Verified → a soft "Proof" pill (the seal shows next to the label). */
+.mg-verify.on {
+  color: var(--ink2);
+  background: #f6f2ec;
+  padding: 0 14px;
+  filter: none;
+}
+.mg-verify.on:hover {
+  background: #e9e1d2;
+  filter: none;
+  text-decoration: none;
+}
+
+/* ── Prove sheet ──────────────────────────────────────────────────────── */
+.mg-prove-hero {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 18px;
+}
+.mg-method-tabs {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.mg-method-tab {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  background: #fff;
+  border: none;
+  box-shadow: var(--shadow-sm);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.mg-method-tab.on {
+  color: #fff;
+  background: var(--accent);
+  box-shadow: none;
+}
+.mg-steps {
+  margin: 0 0 4px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.mg-steps li {
+  margin-bottom: 4px;
+}
+.mg-copy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 12px;
+  padding: 11px 12px;
+  background: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.mg-copy code {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mg-copy-label {
+  flex: 0 0 auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-ink);
+}
+
+/* ── Recovery phrase grid ─────────────────────────────────────────────── */
+.mg-phrase {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 14px 0 0;
+}
+@media (min-width: 420px) {
+  .mg-phrase {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.mg-phrase-word {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--field);
+  border-radius: 9px;
+  padding: 9px 10px;
+}
+.mg-phrase-n {
+  color: var(--faint);
+  font-size: 11px;
+  min-width: 14px;
+  text-align: right;
+}
+.mg-phrase-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mg-phrase-actions .mg-btn {
+  width: auto;
+  flex: 1;
+}
+
+/* ── Spinner ──────────────────────────────────────────────────────────── */
+.mg-spin {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: mgspin 0.7s linear infinite;
+}
+@keyframes mgspin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-spin {
+    animation: none;
+  }
+}
+
+/* ── Records / Appearance tabs ─────────────────────────────────────────── */
+.mg-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f3ede4;
+  border-radius: 999px;
+  margin: 2px 0 18px;
+}
+.mg-tab {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 0 18px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.mg-tab.on {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ── Appearance editor ─────────────────────────────────────────────────── */
+.ap { display: flex; flex-direction: column; gap: 22px; }
+.ap-sec { display: flex; flex-direction: column; gap: 12px; }
+.ap-sec-head { display: flex; flex-direction: column; gap: 3px; }
+.ap-sec-title { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.ap-sec-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+
+.ap-gallery { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ap-card { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 0; border: 0; background: transparent; cursor: pointer; font: inherit; }
+.ap-card-sw { display: flex; align-items: center; justify-content: center; height: 60px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--field-line); }
+.ap-card > span:last-child { font-size: 13px; font-weight: 600; color: var(--ink2); text-align: center; }
+.ap-card.on .ap-card-sw { box-shadow: 0 0 0 2px var(--ink); }
+.ap-card.on > span:last-child { color: var(--ink); }
+.ap-card:disabled { opacity: 0.5; cursor: default; }
+
+.ap-sub { display: flex; flex-direction: column; gap: 8px; }
+.ap-sub-title { font-size: 13px; font-weight: 600; color: var(--muted); }
+
+.ap-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.ap-pill { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #f3ede4; color: var(--ink2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ap-pill.on { background: var(--ink); color: #fff; }
+.ap-pill-sample { opacity: 0.55; font-weight: 500; }
+.ap-pill.on .ap-pill-sample { opacity: 0.72; }
+
+.ap-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.ap-swatch { width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 0 1px var(--field-line); }
+.ap-swatch.on { box-shadow: inset 0 0 0 2px #fff, 0 0 0 2px var(--ink); }
+.ap-swatch-txt { font-size: 13px; font-weight: 700; color: var(--ink2); }
+
+.ap-toggles { display: flex; flex-direction: column; gap: 12px; }
+.ap-toggle { display: inline-flex; align-items: center; gap: 10px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; padding: 2px 0; }
+.ap-toggle-track { position: relative; flex: 0 0 40px; width: 40px; height: 24px; border-radius: 999px; background: #ddd3c6; transition: background 0.15s ease; }
+.ap-toggle-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s ease; }
+.ap-toggle.on .ap-toggle-track { background: var(--accent); }
+.ap-toggle.on .ap-toggle-knob { transform: translateX(16px); }
+
+.ap-tags { display: flex; flex-wrap: wrap; gap: 7px; }
+.ap-tag { display: inline-flex; align-items: center; min-height: 28px; padding: 0 11px; border-radius: 999px; background: #f3ede4; font-size: 12px; font-weight: 500; color: var(--ink2); }
+
+.ap-actions { display: flex; gap: 10px; margin-top: 6px; }
+.ap-actions .mg-btn { flex: 1 1 0; }
+.ap-actions .mg-btn--ghost { flex: 0 0 auto; width: auto; padding: 0 22px; }
+.ap-result { margin: 0; font-size: 13px; font-weight: 600; }
+.ap-result.ok { color: var(--green); }
+.ap-result.err { color: var(--danger); }
+.ap-note { margin: 0; font-size: 12.5px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ap-toggle-track, .ap-toggle-knob { transition: none; }
+}
+
+/* Themed live preview: let the themed profile own its own link colours. */
+.mg-prev-themed a:hover { text-decoration: none; }
