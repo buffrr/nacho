@@ -8,7 +8,7 @@ import { resolve, type ThemeRecord, type Tokens } from "@/lib/theme/theme";
 import { recordMeta, glyphBackground } from "@/lib/records";
 import { Icon } from "@/lib/icons";
 
-type Demo = { handle: string; record: ThemeRecord };
+export type Demo = { handle: string; record: ThemeRecord };
 
 // Six handles across the four bases plus two custom themes (Dusk, Mint).
 const DEMOS: Demo[] = [
@@ -49,7 +49,7 @@ function linkValue(key: string, name: string) {
   return key === "x" ? `@${name}` : key === "website" ? `${name}.dev` : name;
 }
 
-function Card({ handle, record }: Demo) {
+export function ThemeCard({ handle, record }: Demo) {
   const t = resolve(record);
   const name = local(handle);
   const accent = t.accent ?? t.text;
@@ -192,7 +192,7 @@ export function HandleShowcase({ contentStyle }: { contentStyle?: React.CSSPrope
         <ul className="hs-deck">
           {deck.map((d, i) => (
             <li className="hs-card" key={i} aria-hidden={i >= DEMOS.length}>
-              <Card handle={d.handle} record={d.record} />
+              <ThemeCard handle={d.handle} record={d.record} />
             </li>
           ))}
         </ul>

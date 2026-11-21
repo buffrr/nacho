@@ -10,6 +10,8 @@ body:has(.lp-home) {
 .lp-home {
   font-family: var(--font-inter), Inter, -apple-system, system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  /* the hero's fanned cards poke past the layout — clip rather than scroll. */
+  overflow-x: clip;
 }
 .lp-home a {
   color: #1c1917;
@@ -87,6 +89,24 @@ body:has(.lp-home) {
 .hs-card:hover .hs-face::after {
   background-position: -20% 0;
 }
+/* A lightning bolt strikes the top-right on hover, and the card flashes. */
+.hs-face::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  right: 18px;
+  top: -8px;
+  width: 58px;
+  height: 104px;
+  background: linear-gradient(#fff3b0 0%, #ffb020 45%, #f07800 100%);
+  clip-path: polygon(56% 0, 100% 0, 64% 38%, 94% 38%, 14% 100%, 40% 53%, 8% 53%);
+  opacity: 0;
+  pointer-events: none;
+}
+.hs-card:hover .hs-face::before { animation: hbolt 0.55s steps(1) 1; }
+.hs-card:hover .hs-face { animation: hflash 0.55s 1; }
+@keyframes hbolt { 0% { opacity: 1; } 14% { opacity: 0; } 24% { opacity: 1; } 42% { opacity: 0.55; } 58%, 100% { opacity: 0; } }
+@keyframes hflash { 0% { filter: brightness(1.45); } 14% { filter: brightness(1); } 24% { filter: brightness(1.22); } 60%, 100% { filter: brightness(1); } }
 /* Terminal card flourishes */
 .hs-scan {
   position: absolute;
@@ -116,4 +136,37 @@ body:has(.lp-home) {
 @keyframes hblink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .hs-deck, .hs-wob, .hs-cursor { animation: none !important; }
+}
+
+/* ── Hero: fanned theme cards behind the alice card ────────────────────── */
+/* The back cards are DOM-before the front card (both positioned, no z-index),
+   so they paint behind it and peek out the sides. */
+.hback {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 248px;
+  height: 372px;
+  margin: -186px 0 0 -124px;
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hback .hs-face {
+  animation: hfloat 7s ease-in-out infinite;
+  box-shadow: 0 0 0 1px rgba(70, 45, 20, 0.07), 0 18px 40px rgba(70, 45, 20, 0.22);
+}
+.hb2 .hs-face { animation-delay: -3.5s; }
+.hb1 { transform: translate(-124px, -26px) rotate(-10deg) scale(1.06); }
+.hb2 { transform: translate(120px, 22px) rotate(9deg) scale(1.06); }
+.hfront:hover .hb1 { transform: translate(-152px, -34px) rotate(-13deg) scale(1.06); }
+.hfront:hover .hb2 { transform: translate(148px, 28px) rotate(12deg) scale(1.06); }
+@keyframes hfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (max-width: 720px) {
+  .hb1 { transform: translate(-54px, -26px) rotate(-8deg); }
+  .hb2 { transform: translate(50px, 20px) rotate(7deg); }
+  .hfront:hover .hb1 { transform: translate(-54px, -26px) rotate(-8deg); }
+  .hfront:hover .hb2 { transform: translate(50px, 20px) rotate(7deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hback .hs-face { animation: none; }
+  .hback, .hfront:hover .hb1, .hfront:hover .hb2 { transition: none; }
 }

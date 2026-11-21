@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import "./home.css";
 import { APP_STORE_URL, PLAY_STORE_URL } from "./ProfileCard";
 import { SiteNav } from "./SiteNav";
-import { HandleShowcase } from "./HandleShowcase";
+import { HandleShowcase, ThemeCard } from "./HandleShowcase";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Faithful port of the home redesign mockup (nacho-home-redesign/Home.dc.html).
@@ -334,8 +334,12 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Hero profile card */}
-          <div style={{ flex: "0 1 380px", minWidth: 0, margin: "0 auto", boxSizing: "border-box", background: "#FFFFFF", borderRadius: 32, boxShadow: "0 2px 4px rgba(70, 45, 20, 0.05), 0 28px 64px rgba(70, 45, 20, 0.12)", padding: "28px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+          {/* Hero profile card — the alice card up front, two theme cards fanned
+              behind it (they spread on hover). */}
+          <div className="hfront" style={{ position: "relative", flex: "0 1 320px", minWidth: 0, margin: "0 auto" }}>
+            <div className="hback hb1" aria-hidden><ThemeCard handle="buffrr@bitcoin" record={{ v: 1, base: "terminal" }} /></div>
+            <div className="hback hb2" aria-hidden><ThemeCard handle="curious@bitcoin" record={{ v: 1, base: "pop" }} /></div>
+            <div className="hfront-card" style={{ position: "relative", boxSizing: "border-box", background: "#FFFFFF", borderRadius: 32, boxShadow: "0 2px 4px rgba(70, 45, 20, 0.05), 0 28px 64px rgba(70, 45, 20, 0.12)", padding: "28px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center" }}>
             <div aria-hidden="true" style={{ width: 72, height: 72, borderRadius: "50%", background: "linear-gradient(160deg, #9BA7E4 0%, #7785D2 100%)", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em" }}>al</div>
             <p style={{ margin: "14px 0 0", fontSize: 22, fontWeight: 700, letterSpacing: "-0.03em" }}>alice@bitcoin</p>
             <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 5, color: "#197A43", fontSize: 14, fontWeight: 600 }}><Seal fill="#23995A" /> Sovereign</div>
@@ -377,6 +381,7 @@ export default function Home() {
                   <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.8s both" }}><Seal size={20} fill="#E66C1A" /></span>
                 </span>
               </div>
+            </div>
             </div>
           </div>
         </section>
