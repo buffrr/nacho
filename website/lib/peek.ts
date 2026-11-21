@@ -48,15 +48,17 @@ export function normalizeHandle(raw: string): string | null {
 // Fetch the zone for a handle, or null if it doesn't resolve. Never throws to
 // the caller — a network/parse failure is treated as "not found" for the page,
 // which then shows the not-found / buy state.
-export async function peek(handle: string): Promise<Zone | null> {
+export async function peek(handle: string, opts?: { fresh?: boolean }): Promise<Zone | null> {
   const h = normalizeHandle(handle);
   if (!h) return null;
   try {
     const res = await fetch(
       `${RELAY_BASE}/peek?q=${encodeURIComponent(h)}`,
       // Cache at the edge for a minute — zones change rarely and this is a public
-      // read; keeps SSR + OG-image generation snappy without going stale.
-      { next: { revalidate: 60 } },
+      // read; keeps SSR + OG-image generation snappy without going stale. The
+      // owner's "view page" link passes `fresh` to bypass it and see a publish at
+      // once.
+      opts?.fresh ? { cache: "no-store" } : { next: { revalidate: 60 } },
     );
     if (!res.ok) return null;
     const data = (await res.json()) as unknown;

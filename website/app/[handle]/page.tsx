@@ -51,12 +51,14 @@ export default async function HandlePage({
   searchParams: Promise<{ [k: string]: string | string[] | undefined }>;
 }) {
   const { handle: raw } = await params;
-  const { theme: themeQ } = await searchParams;
+  const { theme: themeQ, fresh } = await searchParams;
   const handle = normalizeHandle(raw);
 
   // Resolve the theme SERVER-side so the first paint is already themed. Default
   // nacho tokens until a handle with a theme record loads; `?theme=<base>` previews.
-  const zone = handle ? await peek(handle) : null;
+  // `?fresh` (the editor's View-page link) bypasses the 60s peek cache so the
+  // owner sees a just-published change immediately.
+  const zone = handle ? await peek(handle, { fresh: fresh !== undefined }) : null;
   const t = tokensFor(zone?.records ?? [], typeof themeQ === "string" ? themeQ : null);
   const fontHref = FONT_HREF[t.font.name];
 

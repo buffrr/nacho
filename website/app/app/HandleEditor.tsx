@@ -560,7 +560,7 @@ export default function HandleEditor({
               {publishing ? "Publishing…" : "Publish changes"}
             </button>
           ) : null}
-          <a className="mg-pill mg-pill--white mg-viewpage" href={`/${handle}`} target="_blank" rel="noopener noreferrer">
+          <a className="mg-pill mg-pill--white mg-viewpage" href={`/${handle}?fresh=1`} target="_blank" rel="noopener noreferrer">
             View page
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
           </a>
@@ -645,7 +645,7 @@ export default function HandleEditor({
         <aside className="mg-ws-prev">
           <div className="mg-prev-head">
             <h2 className="mg-prev-h">Live preview</h2>
-            <a className="mg-pill-icon" href={`/${handle}`} target="_blank" rel="noopener noreferrer" aria-label="View page" title="View page">
+            <a className="mg-pill-icon" href={`/${handle}?fresh=1`} target="_blank" rel="noopener noreferrer" aria-label="View page" title="View page">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
             </a>
           </div>
