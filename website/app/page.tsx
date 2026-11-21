@@ -239,8 +239,8 @@ export default function Home() {
     alignItems: "center",
     gap: 12,
     minHeight: 52,
-    margin: "0 6px",
-    padding: "0 10px 0 16px",
+    margin: "0 4px",
+    padding: "0 6px 0 8px",
     borderRadius: 14,
     background: "#FFFFFF",
     transform: r.t,
@@ -345,7 +345,7 @@ export default function Home() {
             <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 5, color: "#197A43", fontSize: 14, fontWeight: 600 }}><Seal fill="#23995A" /> Sovereign</div>
             <div style={{ alignSelf: "stretch", marginTop: 20, display: "flex", flexDirection: "column" }}>
               {/* Pay row */}
-              <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 60, margin: "0 8px 8px", padding: "0 14px", borderRadius: 18, background: "#FBF6EF" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 60, margin: "0 2px 8px", padding: "0 10px", borderRadius: 18, background: "#FBF6EF" }}>
                 <span aria-hidden="true" style={{ flex: "0 0 34px", height: 34, borderRadius: "50%", background: "#E66C1A", display: "flex", alignItems: "center", justifyContent: "center" }}><IconBolt /></span>
                 <span style={{ display: "flex", flexDirection: "column", gap: 1 }}>
                   <span style={{ fontSize: 15, fontWeight: 600 }}>Pay alice</span>
@@ -361,7 +361,7 @@ export default function Home() {
                   <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.5s both" }}><Seal size={20} fill="#E66C1A" /></span>
                 </span>
               </div>
-              <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 62 }} />
+              <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 50 }} />
               {/* Nostr row */}
               <div onMouseEnter={() => setHover(1)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hn)}>
                 <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#8B5CF6", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, lineHeight: 1 }}>n</span>
@@ -371,7 +371,7 @@ export default function Home() {
                   <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.65s both" }}><Seal size={20} fill="#E66C1A" /></span>
                 </span>
               </div>
-              <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 62 }} />
+              <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 50 }} />
               {/* Website row */}
               <div onMouseEnter={() => setHover(2)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hw)}>
                 <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#5B8DEF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconGlobe /></span>
