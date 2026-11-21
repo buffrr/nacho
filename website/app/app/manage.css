@@ -518,10 +518,16 @@
   flex-direction: column;
   align-items: center;
 }
+/* Full page width, zoomed down to the 300px column (zoom reflows + shrinks the
+   layout box, so the themed page never wraps and leaves no empty space). */
+.mg-prev-zoom {
+  width: 400px;
+  zoom: 0.75;
+}
 .mg-prev-pagepad {
   position: relative;
   box-sizing: border-box;
-  padding: 24px 16px 26px;
+  padding: 24px 18px 30px;
 }
 .mg-prev-av {
   width: 56px;

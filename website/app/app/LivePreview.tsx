@@ -71,7 +71,11 @@ export default function LivePreview({ handle, recs, theme }: { handle: string; r
         {t.fx.wobble && <WobbleDefs />}
         {t.fx.scanlines && <div className="nacho-scanlines" aria-hidden />}
         {t.details === "amber" && <div className="nacho-vignette" aria-hidden />}
-        <div className="mg-prev-pagepad"><ThemedProfile data={data} t={t} outcomes={outcomes} /></div>
+        {/* Render the profile at full page width, then shrink to the column with
+            `zoom` (collapses layout height, so no wrapping and no empty gap). */}
+        <div className="mg-prev-zoom">
+          <div className="mg-prev-pagepad"><ThemedProfile data={data} t={t} outcomes={outcomes} /></div>
+        </div>
       </div>
     );
   }
