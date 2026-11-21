@@ -14,7 +14,6 @@ type Demo = { handle: string; record: ThemeRecord };
 const DEMOS: Demo[] = [
   { handle: "mike@bitcoin", record: { v: 1, base: "nacho" } },
   { handle: "curious@bitcoin", record: { v: 1, base: "pop" } },
-  { handle: "robin@bitcoin", record: { v: 1, base: "amber" } },
   { handle: "andrew@bitcoin", record: { v: 1, base: "nacho", bg: "dusk", font: "lexend", links: { shape: "round", style: "fill" }, pay: "#FFD25A", picture: { ring: true } } },
   { handle: "tabconf@bitcoin", record: { v: 1, base: "nacho", bg: "#CFE8DC", links: { style: "hard", icons: "outline" } } },
   { handle: "buffrr@bitcoin", record: { v: 1, base: "terminal" } },
@@ -62,12 +61,9 @@ function Card({ handle, record }: Demo) {
     const dim = rgba(accent, 0.62);
     const val = lighten(accent, 0.55);
     return (
-      <span className="hs-face" style={{ ...face, padding: "22px 14px 14px", display: "flex", flexDirection: "column", alignItems: "flex-start", textShadow: `0 0 8px ${rgba(accent, 0.45)}` }}>
+      <span className="hs-face" style={{ ...face, padding: "24px 14px 14px", display: "flex", flexDirection: "column", alignItems: "flex-start", textShadow: `0 0 8px ${rgba(accent, 0.45)}` }}>
         <span className="hs-scan" aria-hidden />
-        <span style={{ position: "relative", width: 46, height: 46, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 600, color: accent }}>
-          <span className="hs-wob" aria-hidden style={{ inset: 0, borderRadius: 9, border: `1.5px solid ${accent}` }} />{initials(handle)}
-        </span>
-        <p style={{ margin: "14px 0 0", fontSize: 16, fontWeight: 600, color: accent }}>{"> "}{handle}<span className="hs-cursor">█</span></p>
+        <p style={{ margin: 0, fontSize: 16, fontWeight: 600, color: accent }}>{"> "}{handle}<span className="hs-cursor">█</span></p>
         <div style={{ marginTop: 5, fontSize: 12, color: accent }}>[ sovereign ]</div>
         <div style={{ position: "relative", alignSelf: "stretch", marginTop: 14, display: "flex", alignItems: "center", gap: 8, minHeight: 40, padding: "0 12px", fontSize: 13, fontWeight: 600, color: t.pay.text, background: t.pay.fill, borderRadius: 8 }}><Bolt color={t.pay.text} /> $ pay {name}</div>
         <p style={{ margin: "16px 0 8px", fontSize: 11, color: dim }}>## verified accounts</p>
@@ -137,11 +133,9 @@ function Card({ handle, record }: Demo) {
   const muted = dark ? "rgba(255,255,255,0.6)" : "#6F6860";
   const payShadow = t.pay.shadow === "hard" ? `0 4px 0 ${t.pay.shadowColor}` : t.pay.shadow === "soft" ? "0 1px 2px rgba(0,0,0,0.05), 0 6px 18px rgba(0,0,0,0.12)" : "none";
   const linkShadow = L.shadow === "hard" ? `0 4px 0 ${L.shadowColor}` : L.shadow === "soft" ? "0 1px 2px rgba(70,45,20,0.05), 0 6px 18px rgba(70,45,20,0.06)" : "none";
-  const picRadius = t.picture.radius === "50%" ? "50%" : t.picture.radius;
   return (
-    <span className="hs-face" style={{ ...face, padding: "26px 16px 16px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-      <span aria-hidden style={{ width: 56, height: 56, boxSizing: "border-box", borderRadius: picRadius, background: "linear-gradient(160deg, #9BA7E4, #7785D2)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20, fontWeight: 600, border: t.picture.ring ? "4px solid #FFFFFF" : t.picture.outline ? `1.5px solid ${t.picture.outline}` : undefined }}>{initials(handle)}</span>
-      <p style={{ margin: "10px 0 0", fontSize: 18, fontWeight: 700, letterSpacing: "-0.03em", color: t.text }}>{handle}</p>
+    <span className="hs-face" style={{ ...face, padding: "28px 16px 16px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <p style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: "-0.03em", color: t.text }}>{handle}</p>
       <p style={{ margin: "4px 0 0", display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, fontWeight: 600, color: t.accent ?? "#197A43" }}><Seal size={13} fill={t.sovereign.fill} outline={t.sovereign.outline} /> Sovereign</p>
       {t.isDefault ? (
         <span style={{ alignSelf: "stretch", marginTop: 16, display: "flex", alignItems: "center", gap: 10, minHeight: 48, padding: "0 12px", boxSizing: "border-box", borderRadius: 16, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70,45,20,0.05), 0 6px 18px rgba(70,45,20,0.06)", color: "#1C1917" }}>
