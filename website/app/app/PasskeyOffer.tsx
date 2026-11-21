@@ -129,33 +129,29 @@ export default function PasskeyOffer({
     );
   }
 
-  // variant === "nudge"
+  // variant === "nudge" — a single calm bar across the top of the workspace.
   return (
     <div className="mg-nudge mg-nudge--passkey">
-      <div className="mg-nudge-icon" aria-hidden="true">{KeyIcon}</div>
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <p className="mg-nudge-title">Use a passkey to sign in</p>
-        <p className="mg-nudge-body">
-          Skip typing your recovery phrase — store it in a passkey and sign in with
-          Face ID or Touch ID. Your handles stay the same.
+      <span className="mg-nudge-icon" aria-hidden="true">{KeyIcon}</span>
+      <p className="mg-nudge-body">
+        <strong>Sign in with a passkey.</strong> Use Face ID or Touch ID instead of typing your recovery phrase.
+      </p>
+      {msg ? (
+        <p className={msg.ok ? "mg-ok-note" : "mg-err"} style={{ flex: "1 1 100%", margin: 0 }}>
+          {msg.text}
         </p>
-        {msg && (
-          <p className={msg.ok ? "mg-ok-note" : "mg-err"} style={{ margin: "8px 0 0" }}>
-            {msg.text}
-          </p>
-        )}
-        {!msg?.ok && (
-          <div className="mg-nudge-actions">
-            <button className="mg-btn mg-btn--primary mg-btn--sm" onClick={migrate} disabled={busy}>
-              {busy ? <span className="mg-spin" /> : null}
-              {busy ? "Setting up…" : "Add a passkey"}
-            </button>
-            <button className="mg-btn mg-btn--ghost mg-btn--sm" onClick={dismiss} disabled={busy}>
-              Not now
-            </button>
-          </div>
-        )}
-      </div>
+      ) : null}
+      {!msg?.ok && (
+        <div className="mg-nudge-actions">
+          <button className="mg-btn mg-btn--primary mg-btn--sm" onClick={migrate} disabled={busy}>
+            {busy ? <span className="mg-spin" /> : null}
+            {busy ? "Setting up…" : "Add a passkey"}
+          </button>
+          <button className="mg-btn mg-btn--ghost mg-btn--sm" onClick={dismiss} disabled={busy}>
+            Not now
+          </button>
+        </div>
+      )}
     </div>
   );
 }

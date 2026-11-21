@@ -26,17 +26,14 @@ export default function Sidebar({
   session,
   selected,
   onSelect,
-  onClaimFree,
-  onShop,
+  onAdd,
 }: {
   session: WebSession;
   selected: string | null;
   onSelect: (handle: string) => void;
-  onClaimFree: () => void;
-  onShop: () => void;
+  onAdd: () => void;
 }) {
   const { handles } = session;
-  const canBuy = typeof session.xpub === "string";
   const [q, setQ] = useState("");
   const [counts, setCounts] = useState<Record<string, number>>({});
 
@@ -127,12 +124,13 @@ export default function Sidebar({
         </div>
       )}
 
-      {canBuy && (
-        <div className="mg-side-actions">
-          <button className="mg-btn mg-btn--white" onClick={onClaimFree}>Claim a free handle</button>
-          <button className="mg-btn mg-btn--plain" onClick={onShop}>Buy a handle</button>
-        </div>
-      )}
+      <button type="button" className="mg-side-add" onClick={onAdd}>
+        <span className="mg-side-add-plus" aria-hidden="true">+</span>
+        <span className="mg-side-add-main">
+          <span className="mg-side-add-title">Add a handle</span>
+          <span className="mg-side-add-sub">Claim one free or buy one</span>
+        </span>
+      </button>
     </>
   );
 }

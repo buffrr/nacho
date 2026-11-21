@@ -282,8 +282,7 @@ export default function AppPage() {
       session={session}
       selected={editing}
       onSelect={selectHandle}
-      onClaimFree={() => { if (closeDrawer) setDrawerOpen(false); setEditing(null); setView("claimFree"); }}
-      onShop={() => { if (closeDrawer) setDrawerOpen(false); setEditing(null); setView("shop"); }}
+      onAdd={() => { if (closeDrawer) setDrawerOpen(false); setEditing(null); setView("add"); }}
     />
   );
 

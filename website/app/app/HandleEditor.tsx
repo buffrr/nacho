@@ -625,21 +625,26 @@ export default function HandleEditor({
 
           <div style={{ height: 18 }} />
 
-          <button
-            className="mg-btn mg-btn--primary"
-            onClick={publish}
-            disabled={publishing || !dirty}
-          >
-            {publishing ? <span className="mg-spin" /> : null}
-            {publishing ? "Signing & publishing…" : dirty ? "Publish changes" : "Published"}
-          </button>
+          {dirty || publishing ? (
+            <button className="mg-btn mg-btn--primary" onClick={publish} disabled={publishing}>
+              {publishing ? <span className="mg-spin" /> : null}
+              {publishing ? "Signing & publishing…" : "Publish changes"}
+            </button>
+          ) : (
+            <p className="mg-pubstate" role="status">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#197a43" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+              Everything is published
+            </p>
+          )}
 
           {result && <p className={result.ok ? "mg-ok-note" : "mg-err"}>{result.msg}</p>}
 
-          <p className="mg-note">
-            Changes are signed in this browser with your handle&apos;s key and
-            published straight to the Spaces relays.
-          </p>
+          {dirty ? (
+            <p className="mg-note">
+              Changes are signed in this browser with your handle&apos;s key and
+              published straight to the Spaces relays.
+            </p>
+          ) : null}
           </>
           )}
         </>
