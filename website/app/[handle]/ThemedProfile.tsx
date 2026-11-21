@@ -71,7 +71,10 @@ function Glyph({ meta, size = 30 }: { meta: RecordMeta; size?: number }) {
   );
 }
 
-export function ThemedProfile({ data, t }: { data: Data; t: Tokens }) {
+// `outcomes` lets a caller (the /app live preview) supply verification results
+// directly and skip the network fetch — so the editor renders this exact
+// component against the handle's unsaved records and theme.
+export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data; t: Tokens; outcomes?: Record<string, Outcome> }) {
   const handle = data.handle;
   const local = handle.split("@")[0].replace(/^@/, "");
   const hue = hueFor(handle);
@@ -90,16 +93,18 @@ export function ThemedProfile({ data, t }: { data: Data; t: Tokens }) {
   const payUri = payRec && payMeta?.pay ? payMeta.pay(payRec.value[0]) : null;
   const links = recs.filter((r) => metaOf(r).href && r !== note);
 
-  const [outcomes, setOutcomes] = useState<Record<string, Outcome> | null>(null);
+  const [fetched, setFetched] = useState<Record<string, Outcome> | null>(null);
   useEffect(() => {
+    if (outcomesProp !== undefined) return; // supplied by the preview — don't fetch
     let abort = false;
     fetch(`/api/verify?handle=${encodeURIComponent(handle)}`)
       .then((r) => r.json())
-      .then((d) => { if (!abort) setOutcomes((d?.outcomes as Record<string, Outcome>) ?? {}); })
-      .catch(() => { if (!abort) setOutcomes({}); });
+      .then((d) => { if (!abort) setFetched((d?.outcomes as Record<string, Outcome>) ?? {}); })
+      .catch(() => { if (!abort) setFetched({}); });
     return () => { abort = true; };
-  }, [handle]);
+  }, [handle, outcomesProp]);
 
+  const outcomes = outcomesProp !== undefined ? outcomesProp : fetched;
   const loading = outcomes === null;
   const verifiedOf = (r: Rec) => { const o = outcomes?.[recordId(r)]; return o && o.status === "verified" ? o : null; };
   const verified = loading ? [] : links.filter((r) => verifiedOf(r));
