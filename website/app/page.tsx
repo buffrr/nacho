@@ -222,8 +222,8 @@ export default function Home() {
 
   const active = picked !== null ? picked : step - 1;
   const tile = (i: number) => ({
-    bg: active === i ? "#FBF6EF" : "rgba(251, 246, 239, 0)",
-    pressed: active === i,
+    active: active === i,
+    dim: active >= 0 && active !== i,
     pick: () => {
       timers.current.forEach(clearTimeout);
       filling.current = true;
@@ -436,22 +436,22 @@ export default function Home() {
             <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>More than a pretty page.</h2>
             <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>People can find you, pay you and check it&apos;s really you. And it&apos;s yours.</p>
           </div>
-          <div style={{ boxSizing: "border-box", borderRadius: 28, background: "#FFFFFF", boxShadow: CARD_SHADOW, padding: 12, display: "flex", flexWrap: "wrap", alignItems: "stretch", gap: "12px 24px" }}>
-            <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}>
-              <FeatureTile t={tile(0)} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: "50%", background: "#E66C1A", display: "flex", alignItems: "center", justifyContent: "center" }}><IconBolt /></span>} title="Get paid" body="People pay you by name, straight to your own wallet." />
-              <FeatureTile t={tile(1)} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#8B5CF6", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, lineHeight: 1 }}>@</span>} title="Your socials" body="Every account you have in one place, each one proven to be yours." />
-              <FeatureTile t={tile(2)} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#1C1917", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconKey /></span>} title="Your keys" body="Publish the public keys people need to verify you, encrypt to you, or let you in." />
-              <FeatureTile t={tile(3)} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#5B8DEF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconGlobe /></span>} title="Your site" body="A website, a note, or anything else you want people to find." />
+          <div style={{ boxSizing: "border-box", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px 56px" }}>
+            <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16 }}>
+              <FeatureTile t={tile(0)} theme={{ bg: "#FFD25A", color: "#111111", border: "2.5px solid #111111", shadow: "0 5px 0 #111111", font: "'Lexend', Inter, sans-serif", body: "#3A2F12" }} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", width: 28, height: 28, borderRadius: "50%", background: "#111111", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconBolt /></span>} title="Get paid" body="People pay you by name, straight to your own wallet." />
+              <FeatureTile t={tile(1)} theme={{ bg: "linear-gradient(160deg, #2A2C5A 0%, #5B2E7A 100%)", color: "#FFFFFF", border: "0 solid transparent", shadow: "0 14px 30px rgba(42, 28, 66, 0.3)", font: "'Lexend', Inter, sans-serif", body: "rgba(255,255,255,0.82)" }} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", width: 28, height: 28, borderRadius: 8, background: "#FFD25A", color: "#1C1917", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, lineHeight: 1 }}>@</span>} title="Your socials" body="Every account you have in one place, each one proven to be yours." />
+              <FeatureTile t={tile(2)} theme={{ bg: "#050805", color: "#39FF14", border: "1.5px solid #39FF14", shadow: "0 14px 30px rgba(5, 8, 5, 0.3)", font: "'IBM Plex Mono', ui-monospace, monospace", body: "#B9FFB3" }} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", width: 28, height: 28, borderRadius: 8, background: "#0E2A0C", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconKey /></span>} title="Your keys" body="Publish the public keys people need to verify you, encrypt to you, or let you in." />
+              <FeatureTile t={tile(3)} theme={{ bg: "radial-gradient(120% 120% at 30% 20%, #2A1806 0%, #130A03 70%)", color: "#F2A93B", border: "1px solid #F2A93B", shadow: "0 14px 30px rgba(19, 10, 3, 0.3)", font: "'IBM Plex Mono', ui-monospace, monospace", body: "#FFC65C" }} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", width: 28, height: 28, borderRadius: 8, background: "#3A2408", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconGlobe /></span>} title="Your site" body="A website, a note, or anything else you want people to find." />
             </div>
-            <div style={{ flex: "1 1 340px", minWidth: 0, boxSizing: "border-box", borderRadius: 20, background: "#FBF6EF", padding: "28px 12px 12px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div style={{ flex: "1 1 340px", minWidth: 0, boxSizing: "border-box", borderRadius: 30, background: "#FFFFFF", boxShadow: "0 0 0 1px rgba(70, 45, 20, 0.06), 0 22px 48px rgba(70, 45, 20, 0.16)", transform: "rotate(2deg)", padding: "28px 12px 12px", display: "flex", flexDirection: "column", alignItems: "center" }}>
               <div aria-hidden="true" style={{ width: 56, height: 56, borderRadius: "50%", background: "linear-gradient(160deg, #9BA7E4 0%, #7785D2 100%)", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 21, fontWeight: 600, letterSpacing: "-0.03em" }}>al</div>
               <p style={{ margin: "12px 0 0", fontSize: 19, fontWeight: 700, letterSpacing: "-0.03em" }}>alice@bitcoin</p>
               <div style={{ marginTop: 4, display: "inline-flex", alignItems: "center", gap: 5, color: "#197A43", fontSize: 13, fontWeight: 600 }}><Seal fill="#23995A" /> Sovereign</div>
               <div style={{ alignSelf: "stretch", marginTop: 16, display: "flex", flexDirection: "column", gap: 4 }}>
-                <RecordCategory style={rec(0)} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: "50%", background: "#E66C1A", display: "flex", alignItems: "center", justifyContent: "center" }}><IconBolt /></span>} label="Payments" tags={["Bitcoin", "Lightning", "Silent Payments", "Liquid", "Ark"]} />
-                <RecordCategory style={rec(1)} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#8B5CF6", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, lineHeight: 1 }}>@</span>} label="Socials" tags={["Nostr", "X", "Bluesky", "Instagram", "Mastodon", "GitHub", "Telegram"]} />
-                <RecordCategory style={rec(2)} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#1C1917", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconKey /></span>} label="Keys" tags={["PGP", "SSH", "age", "DID"]} />
-                <RecordCategory style={rec(3)} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#5B8DEF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconGlobe /></span>} label="Site" tags={["Website", "Note", "Tor", "Hyper"]} />
+                <RecordCategory style={rec(0)} pill={{ bg: "#FFD25A", color: "#111111" }} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: "50%", background: "#E66C1A", display: "flex", alignItems: "center", justifyContent: "center" }}><IconBolt /></span>} label="Payments" tags={["Bitcoin", "Lightning", "Silent Payments", "Liquid", "Ark"]} />
+                <RecordCategory style={rec(1)} pill={{ bg: "#6D5DF6", color: "#FFFFFF" }} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#8B5CF6", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, lineHeight: 1 }}>@</span>} label="Socials" tags={["Nostr", "X", "Bluesky", "Instagram", "Mastodon", "GitHub", "Telegram"]} />
+                <RecordCategory style={rec(2)} pill={{ bg: "#050805", color: "#39FF14", font: "'IBM Plex Mono', ui-monospace, monospace" }} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#1C1917", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconKey /></span>} label="Keys" tags={["PGP", "SSH", "age", "DID"]} />
+                <RecordCategory style={rec(3)} pill={{ bg: "#2A1806", color: "#F2A93B", font: "'IBM Plex Mono', ui-monospace, monospace" }} icon={<span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#5B8DEF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconGlobe /></span>} label="Site" tags={["Website", "Note", "Tor", "Hyper"]} />
               </div>
             </div>
           </div>
@@ -463,8 +463,9 @@ export default function Home() {
             <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Every username you have is borrowed.</h2>
             <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Change platforms, break a rule, or watch a company shut down, and the name goes with it. Add a handle and your name stays yours for good.</p>
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
-            <div style={{ flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 24, background: "#EFE9E1", padding: "28px 24px", display: "flex", flexDirection: "column", gap: 18 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 28, padding: "8px 4px" }}>
+            <div className="ownc ownL" style={{ position: "relative", flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#E9E2D8", border: "2px dashed #B9AFA2", padding: "30px 26px", display: "flex", flexDirection: "column", gap: 18 }}>
+              <span aria-hidden="true" className="ostamp" style={{ borderColor: "#8A8178", color: "#8A8178", transform: "rotate(7deg)" }}>BORROWED</span>
               <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#5C554E" }}>A username</h3>
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14, fontSize: 16, lineHeight: 1.4, color: "#5C554E" }}>
                 {["Lives on somebody's server", "Can be suspended, reclaimed or renamed", "Disappears if the company does", "Not your keys, not your name"].map((t) => (
@@ -472,8 +473,9 @@ export default function Home() {
                 ))}
               </ul>
             </div>
-            <div style={{ flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 24, background: "#FFFFFF", boxShadow: CARD_SHADOW, padding: "28px 24px", display: "flex", flexDirection: "column", gap: 18 }}>
-              <h3 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, fontWeight: 600, color: "#197A43" }}><Seal size={18} fill="#23995A" /> <span>A Spaces handle</span></h3>
+            <div className="ownc ownR" style={{ position: "relative", flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#050805", color: "#39FF14", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", textShadow: "0 0 8px rgba(57, 255, 20, 0.35)", boxShadow: "0 24px 52px rgba(5, 8, 5, 0.35)", padding: "30px 26px", display: "flex", flexDirection: "column", gap: 18 }}>
+              <span aria-hidden="true" className="ostamp" style={{ borderColor: "#39FF14", color: "#39FF14", transform: "rotate(-6deg)" }}>YOURS</span>
+              <h3 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, fontWeight: 600, color: "#39FF14" }}><Seal size={18} fill="#23995A" /> <span>A Spaces handle</span></h3>
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14, fontSize: 16, lineHeight: 1.4, fontWeight: 500 }}>
                 {["Lives on keys only you hold", "Can't be closed or taken down, not even by us", "Ownership anchored in Bitcoin", "No account, no email, no sign-in"].map((t) => (
                   <li key={t} style={{ display: "flex", gap: 12 }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#23995A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 20px", marginTop: 1 }}><path d="M5.5 12.5l4.5 4.5 8.5-9.5" /></svg>{t}</li>
@@ -562,27 +564,28 @@ export default function Home() {
   );
 }
 
-function FeatureTile({ t, icon, title, body }: { t: { bg: string; pressed: boolean; pick: () => void }; icon: React.ReactNode; title: string; body: string }) {
+type FeatureTheme = { bg: string; color: string; border: string; shadow: string; font: string; body: string };
+function FeatureTile({ t, theme, icon, title, body }: { t: { active: boolean; dim: boolean; pick: () => void }; theme: FeatureTheme; icon: React.ReactNode; title: string; body: string }) {
   return (
-    <button type="button" onClick={t.pick} onMouseEnter={t.pick} aria-pressed={t.pressed} style={{ display: "flex", alignItems: "flex-start", gap: 14, width: "100%", boxSizing: "border-box", padding: 16, border: 0, borderRadius: 18, background: t.bg, color: "inherit", font: "inherit", textAlign: "left", cursor: "pointer", transition: "background 0.3s ease" }}>
+    <button type="button" onClick={t.pick} onMouseEnter={t.pick} aria-pressed={t.active} style={{ display: "flex", alignItems: "flex-start", gap: 14, width: "100%", boxSizing: "border-box", padding: 18, border: theme.border, borderRadius: 22, background: theme.bg, color: theme.color, boxShadow: theme.shadow, fontFamily: theme.font, textAlign: "left", cursor: "pointer", opacity: t.dim ? 0.5 : 1, transform: t.active ? "translateX(10px) scale(1.035)" : "none", transition: "transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.3s ease" }}>
       {icon}
       <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <span style={{ fontSize: 17, fontWeight: 600, letterSpacing: "-0.01em" }}>{title}</span>
-        <span style={{ fontSize: 15, lineHeight: 1.45, color: "#3D3833" }}>{body}</span>
+        <span style={{ fontSize: 14.5, lineHeight: 1.45, color: theme.body }}>{body}</span>
       </span>
     </button>
   );
 }
 
-function RecordCategory({ style, icon, label, tags }: { style: CSSProperties; icon: React.ReactNode; label: string; tags: string[] }) {
+function RecordCategory({ style, icon, label, tags, pill }: { style: CSSProperties; icon: React.ReactNode; label: string; tags: string[]; pill: { bg: string; color: string; font?: string } }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: 12, borderRadius: 16, transition: `opacity 0.6s ease, transform 0.6s ${EASE}, background 0.3s ease, box-shadow 0.3s ease`, ...style }}>
       {icon}
       <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 8 }}>
         <span style={{ fontSize: 14, fontWeight: 600 }}>{label}</span>
-        <span style={{ display: "flex", flexWrap: "wrap", gap: 6, fontSize: 12.5, fontWeight: 500, color: "#3D3833" }}>
+        <span style={{ display: "flex", flexWrap: "wrap", gap: 6, fontSize: 12.5, fontWeight: 500 }}>
           {tags.map((tag) => (
-            <span key={tag} style={{ display: "inline-flex", alignItems: "center", height: 26, padding: "0 10px", borderRadius: 999, background: "#EFE9E1" }}>{tag}</span>
+            <span key={tag} style={{ display: "inline-flex", alignItems: "center", height: 26, padding: "0 10px", borderRadius: 999, background: pill.bg, color: pill.color, fontFamily: pill.font }}>{tag}</span>
           ))}
         </span>
       </span>

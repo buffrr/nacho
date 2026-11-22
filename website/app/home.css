@@ -261,3 +261,14 @@ body:has(.lp-home) {
   .harrow { display: none; }
   .hnum { font-size: 80px; }
 }
+
+/* Ownership — borrowed vs. yours */
+.ownc { transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.ownL { transform: rotate(-2deg); }
+.ownR { transform: rotate(1.5deg); }
+.ownc:hover { transform: rotate(0deg) translateY(-6px); }
+.ownR li svg, .ownR li svg * { stroke: #39FF14; }
+.ostamp { position: absolute; right: 20px; top: 20px; padding: 4px 9px; border: 2px solid; border-radius: 7px; font-family: Inter, system-ui, sans-serif; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-shadow: none; }
+@media (max-width: 760px) {
+  .ownL, .ownR { transform: none; }
+}
