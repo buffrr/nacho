@@ -6,6 +6,7 @@ import "./home.css";
 import { APP_STORE_URL, PLAY_STORE_URL } from "./ProfileCard";
 import { SiteNav } from "./SiteNav";
 import { HandleShowcase, ThemeCard } from "./HandleShowcase";
+import { PortableSection } from "./PortableSection";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Faithful port of the home redesign mockup (nacho-home-redesign/Home.dc.html).
@@ -393,8 +394,8 @@ export default function Home() {
         <section id="verified" style={{ ...CONTENT, padding: "0 24px" }}>
           <div style={{ boxSizing: "border-box", borderRadius: 28, background: "#FFFFFF", boxShadow: CARD_SHADOW, padding: "40px 28px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px 56px" }}>
             <div style={{ flex: "1 1 340px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Proof, not just links</h2>
-              <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>On most link pages, anyone can list any account. Here, an account gets the orange seal only after it points back at you. Visitors can check every proof themselves.</p>
+              <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Proof, not just links.</h2>
+              <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Anyone can type a username onto a page. Here an account shows as verified only when it points back at you, and visitors can check every proof themselves.</p>
             </div>
             <div style={{ flex: "1 1 340px", minWidth: 0, boxSizing: "border-box", padding: "24px 16px", borderRadius: 20, background: "#FBF6EF", display: "flex", flexDirection: "column", gap: 18 }}>
               <div style={{ display: "flex", alignItems: "center" }}>
@@ -417,8 +418,8 @@ export default function Home() {
         {/* ── A link in bio like no other (interactive) ─────────────────── */}
         <section id="what" style={{ ...CONTENT, padding: "0 24px", display: "flex", flexDirection: "column", gap: 40 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 620 }}>
-            <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>A link in bio like no other</h2>
-            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Everything people need to find you, pay you and know it&apos;s really you, on one page. Built on an open protocol, not locked to one company.</p>
+            <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>More than a pretty page.</h2>
+            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>People can find you, pay you and check it&apos;s really you. And it&apos;s yours.</p>
           </div>
           <div style={{ boxSizing: "border-box", borderRadius: 28, background: "#FFFFFF", boxShadow: CARD_SHADOW, padding: 12, display: "flex", flexWrap: "wrap", alignItems: "stretch", gap: "12px 24px" }}>
             <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 4 }}>
@@ -467,14 +468,17 @@ export default function Home() {
           </div>
         </section>
 
+        {/* ── Your page doesn't live with us (portability) ──────────────── */}
+        <PortableSection contentStyle={CONTENT} />
+
         {/* ── How it works ──────────────────────────────────────────────── */}
         <section id="how" style={{ ...CONTENT, padding: "0 24px", display: "flex", flexDirection: "column", gap: 40 }}>
           <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Three steps, then it&apos;s yours.</h2>
           <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexWrap: "wrap", gap: 16 }}>
             {[
-              { n: "1", h: "Sign up", p: "Create your profile on the web or in the app. No email needed." },
-              { n: "2", h: "Link and prove your accounts", p: "Add your socials, site and payment details. Each account you prove gets the orange seal." },
-              { n: "3", h: "Claim your name", p: "Add a handle like you@bitcoin for a single $25 payment. No renewal, no expiry." },
+              { n: "1", h: "Sign up", p: "Create your account with a passkey — one tap, no email and no password." },
+              { n: "2", h: "Claim your name", p: "Add a handle like you@bitcoin for a single $25 payment. No renewals, ever." },
+              { n: "3", h: "Prove your accounts", p: "Link your socials, site and payments. Each one you prove shows as verified." },
             ].map((s) => (
               <li key={s.n} style={{ flex: "1 1 260px", minWidth: 0, boxSizing: "border-box", background: "#FFFFFF", borderRadius: 24, boxShadow: CARD_SHADOW, padding: 24, display: "flex", flexDirection: "column", gap: 10 }}>
                 <span aria-hidden="true" style={{ width: 36, height: 36, borderRadius: "50%", background: "#F6F2EC", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 700 }}>{s.n}</span>

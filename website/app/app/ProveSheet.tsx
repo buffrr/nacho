@@ -127,7 +127,7 @@ export default function ProveSheet({
           <div className="mg-rec-label" style={{ fontSize: 15 }}>
             Prove you own this {platform.label} account
           </div>
-          <div className="mg-rec-desc">Others will see a verified seal on {handle}.</div>
+          <div className="mg-rec-desc">Others will see this account verified on {handle}.</div>
         </div>
       </div>
 

@@ -403,8 +403,8 @@ export default function HandleEditor({
     const groupOf = (r: Row) => recordGroup(r.key, recordMeta(r.type, r.key));
     const links = rows.filter((r) => groupOf(r) === "link");
     const defs: RecGroup[] = [
-      { id: "verified", title: "Verified accounts", seal: true, hint: `nacho checked that ${handle} controls each of these. Visitors see the seal and can open the proof.`, rows: links.filter((r) => r.verified) },
-      { id: "other", title: "Other links", hint: "Shown without a seal. Verify the ones you can and they move up.", rows: links.filter((r) => !r.verified) },
+      { id: "verified", title: "Verified accounts", seal: true, hint: `nacho checked that ${handle} controls each of these. Visitors see they're verified and can open the proof.`, rows: links.filter((r) => r.verified) },
+      { id: "other", title: "Other links", hint: "Not verified yet. Verify the ones you can and they move up.", rows: links.filter((r) => !r.verified) },
       { id: "pay", title: "Payments", rows: rows.filter((r) => groupOf(r) === "pay") },
       { id: "key", title: "Keys", rows: rows.filter((r) => groupOf(r) === "key") },
       { id: "note", title: "Notes", rows: rows.filter((r) => groupOf(r) === "note") },
