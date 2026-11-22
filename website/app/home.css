@@ -183,3 +183,49 @@ body:has(.lp-home) {
 /* Carousel cards are links to the handle's page. */
 .hs-link { display: block; text-decoration: none; color: inherit; }
 .hs-link:hover { color: inherit; }
+
+/* ── "Proof, not just links" — the handle and the post verify each other ── */
+.pf { display: grid; grid-template-columns: minmax(0, 1fr) 220px minmax(0, 1fr); align-items: center; gap: 20px; }
+.pfc { transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.pfc1 { transform: rotate(-3deg); }
+.pfc2 { transform: rotate(3deg); }
+.pfc:hover { transform: rotate(0deg) translateY(-6px); }
+.pfmid { position: relative; height: 240px; }
+.pfarrows { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pfa1, .pfa2 { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.pfa1 { animation: pfa1 7s ease-in-out infinite; }
+.pfa2 { animation: pfa2 7s ease-in-out infinite; }
+.pfh1 { animation: pfo1 7s linear infinite; }
+.pfh2 { animation: pfo2 7s linear infinite; }
+.pfl { position: absolute; left: 0; right: 0; text-align: center; font-size: 14px; font-weight: 600; color: #3D3833; }
+.pfl1 { top: -6px; animation: pfo1 7s linear infinite; }
+.pfl2 { bottom: -8px; animation: pfo2 7s linear infinite; }
+.pfl3 { top: 50%; margin-top: 50px; font-size: 13px; color: #6F6860; animation: pfo3 7s linear infinite; }
+.pfbig { position: absolute; left: 50%; top: 50%; margin: -42px 0 0 -42px; display: block; filter: drop-shadow(0 10px 18px rgba(230, 108, 26, 0.4)); animation: pfs 7s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+.pfring { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; border: 3px solid #E66C1A; opacity: 0; animation: pfr 7s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+.pfsm { animation: pfs 7s cubic-bezier(0.3, 1.4, 0.5, 1) infinite; }
+.pffake { align-self: center; box-sizing: border-box; width: 100%; max-width: 640px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; min-height: 60px; padding: 0 10px 0 14px; border-radius: 999px; background: #FFFFFF; box-shadow: 0 0 0 1px #EDE5DA; animation: pfx 7s ease-in-out infinite; }
+@keyframes pfa1 { 0%, 6% { stroke-dashoffset: 1; } 20%, 93% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+@keyframes pfa2 { 0%, 26% { stroke-dashoffset: 1; } 40%, 93% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }
+@keyframes pfo1 { 0%, 17% { opacity: 0; } 22%, 93% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pfo2 { 0%, 37% { opacity: 0; } 42%, 93% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pfo3 { 0%, 56% { opacity: 0; } 62%, 93% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes pfs { 0%, 46% { transform: scale(0) rotate(-35deg); opacity: 0; } 53% { transform: scale(1.35) rotate(8deg); opacity: 1; } 60%, 93% { transform: scale(1) rotate(0deg); opacity: 1; } 100% { transform: scale(0) rotate(0deg); opacity: 0; } }
+@keyframes pfr { 0%, 51% { transform: scale(0.6); opacity: 0; } 53% { transform: scale(0.9); opacity: 0.9; } 66%, 100% { transform: scale(2.3); opacity: 0; } }
+@keyframes pfx { 0%, 62% { transform: none; } 64% { transform: translateX(-7px); } 66% { transform: translateX(7px); } 68% { transform: translateX(-4px); } 70%, 100% { transform: none; } }
+@media (max-width: 760px) {
+  .pf { grid-template-columns: minmax(0, 1fr); }
+  .pfc1, .pfc2 { transform: none; }
+  .pfmid { height: 200px; width: 220px; justify-self: center; }
+  .pfarrows { transform: rotate(90deg); }
+  .pfl1 { top: 50%; left: auto; right: -70px; margin-top: -60px; }
+  .pfl2 { bottom: 50%; right: auto; left: -70px; margin-bottom: -60px; }
+  .pfl3 { display: none; }
+  .pffake { border-radius: 24px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pfa1, .pfa2, .pfh1, .pfh2, .pfl1, .pfl2, .pfl3, .pfbig, .pfring, .pfsm, .pffake { animation: none; }
+  .pfa1, .pfa2 { stroke-dashoffset: 0; }
+  .pfbig, .pfsm { opacity: 1; transform: none; }
+  .pfring { opacity: 0; }
+}

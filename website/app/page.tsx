@@ -7,6 +7,7 @@ import { APP_STORE_URL, PLAY_STORE_URL } from "./ProfileCard";
 import { SiteNav } from "./SiteNav";
 import { HandleShowcase, ThemeCard } from "./HandleShowcase";
 import { PortableSection } from "./PortableSection";
+import { ProofSection } from "./ProofSection";
 
 // ─────────────────────────────────────────────────────────────────────────
 // Faithful port of the home redesign mockup (nacho-home-redesign/Home.dc.html).
@@ -426,29 +427,7 @@ export default function Home() {
         <HandleShowcase contentStyle={CONTENT} />
 
         {/* ── Proof, not just links ─────────────────────────────────────── */}
-        <section id="verified" style={{ ...CONTENT, padding: "0 24px" }}>
-          <div style={{ boxSizing: "border-box", borderRadius: 28, background: "#FFFFFF", boxShadow: CARD_SHADOW, padding: "40px 28px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px 56px" }}>
-            <div style={{ flex: "1 1 340px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Proof, not just links.</h2>
-              <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Anyone can type a username onto a page. Here an account shows as verified only when it points back at you, and visitors can check every proof themselves.</p>
-            </div>
-            <div style={{ flex: "1 1 340px", minWidth: 0, boxSizing: "border-box", padding: "24px 16px", borderRadius: 20, background: "#FBF6EF", display: "flex", flexDirection: "column", gap: 18 }}>
-              <div style={{ display: "flex", alignItems: "center" }}>
-                <span style={{ flex: "0 1 auto", minWidth: 0, display: "inline-flex", alignItems: "center", gap: 5, height: 36, padding: "0 12px 0 8px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 0 0 1px #EDE5DA", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}><Seal fill="#23995A" /> alice@bitcoin</span>
-                <span aria-hidden="true" style={{ flex: "1 1 40px", minWidth: 40, display: "flex", alignItems: "center" }}>
-                  <span style={{ flex: "1 1 0", height: 2, borderRadius: 2, background: "#E66C1A", transformOrigin: "left center", animation: "nachoGrow 0.5s 1.2s both ease-out" }} />
-                  <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 1.65s both" }}><Seal size={26} fill="#E66C1A" /></span>
-                  <span style={{ flex: "1 1 0", height: 2, borderRadius: 2, background: "#E66C1A", transformOrigin: "right center", animation: "nachoGrow 0.5s 1.2s both ease-out" }} />
-                </span>
-                <span style={{ flex: "0 1 auto", minWidth: 0, display: "inline-flex", alignItems: "center", height: 36, padding: "0 12px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 0 0 1px #EDE5DA", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}>@alice on X</span>
-              </div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 14, lineHeight: 1.45, color: "#3D3833" }}>
-                <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6F6860" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 16px", marginTop: 2 }}><path d="M4 12h15M13.5 6.5L19 12l-5.5 5.5" /></svg><span>alice@bitcoin lists @alice as its X account.</span></div>
-                <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6F6860" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 16px", marginTop: 2 }}><path d="M20 12H5M10.5 6.5L5 12l5.5 5.5" /></svg><span>@alice posted a proof on X that names alice@bitcoin.</span></div>
-              </div>
-            </div>
-          </div>
-        </section>
+        <ProofSection contentStyle={CONTENT} />
 
         {/* ── A link in bio like no other (interactive) ─────────────────── */}
         <section id="what" style={{ ...CONTENT, padding: "0 24px", display: "flex", flexDirection: "column", gap: 40 }}>
