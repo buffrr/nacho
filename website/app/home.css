@@ -229,3 +229,24 @@ body:has(.lp-home) {
   .pfbig, .pfsm { opacity: 1; transform: none; }
   .pfring { opacity: 0; }
 }
+
+/* ── "Your page doesn't live with us" — source pill → readers ──────────── */
+.opw { display: flex; flex-direction: column; align-items: center; }
+.opsrc { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px; min-height: 48px; padding: 6px 20px; border-radius: 999px; background: #1C1917; color: #FFFFFF; font-size: 15px; }
+.oplines { width: 100%; max-width: 760px; height: 80px; display: block; }
+.oplines path { stroke-dasharray: 3 9; animation: opflow 1.1s linear infinite; }
+@keyframes opflow { to { stroke-dashoffset: -12; } }
+.opcards { list-style: none; margin: 0; padding: 0; align-self: stretch; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+.opc { height: 300px; box-sizing: border-box; transition: transform 0.5s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.opc1 { transform: rotate(-2.5deg); }
+.opc3 { transform: rotate(2.5deg); }
+.opc:hover { transform: rotate(0deg) translateY(-6px); }
+@media (max-width: 760px) {
+  .oplines { display: none; }
+  .opsrc { margin-bottom: 24px; }
+  .opcards { grid-template-columns: minmax(0, 1fr); }
+  .opc, .opc1, .opc3 { transform: none; height: auto; min-height: 240px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oplines path { animation: none; }
+}
