@@ -192,7 +192,9 @@ export function HandleShowcase({ contentStyle }: { contentStyle?: React.CSSPrope
         <ul className="hs-deck">
           {deck.map((d, i) => (
             <li className="hs-card" key={i} aria-hidden={i >= DEMOS.length}>
-              <ThemeCard handle={d.handle} record={d.record} />
+              <a className="hs-link" href={`/${d.handle}`} aria-label={`${d.handle} page`} tabIndex={i >= DEMOS.length ? -1 : 0}>
+                <ThemeCard handle={d.handle} record={d.record} />
+              </a>
             </li>
           ))}
         </ul>

@@ -79,6 +79,34 @@ export default function Home() {
   // the first scroll / pointer interaction. Hover overrides the auto highlight.
   const [auto, setAuto] = useState(-1);
   const [hover, setHover] = useState<number | null>(null);
+
+  // Hero deck: card 0 is the alice card, 1–6 are theme cards. `ord[0]` is the
+  // front; clicking a visible back card brings it forward (the stack reshuffles).
+  const [ord, setOrd] = useState<number[]>([0, 1, 3, 4, 5, 2, 6]);
+  const SLOT = [{ x: 0, y: 0, r: 0 }, { x: -150, y: -26, r: -11 }, { x: 146, y: 22, r: 10 }];
+  const DECK_GLOW = ["#FFC98F", "#39FF14", "#AEB8F0", "#FFD25A", "#F2A93B", "#7C6CF8", "#8FD3B4"];
+  const deckCard = (j: number) => {
+    const p = ord.indexOf(j);
+    const sl = SLOT[p] ?? { x: 0, y: 14, r: 0 };
+    const big = j === 0;
+    const s = p === 0 ? (big ? 1 : 1.13) : p < 3 ? (big ? 0.97 : 1.1) : 0.8;
+    const style = {
+      "--x": `${sl.x}px`, "--y": `${sl.y}px`, "--r": `${sl.r}deg`, "--s": s,
+      zIndex: p === 0 ? 5 : p < 3 ? 3 : 1, opacity: p < 3 ? 1 : 0,
+      pointerEvents: (p < 3 ? "auto" : "none") as CSSProperties["pointerEvents"],
+      cursor: p === 0 ? "default" : "pointer",
+    } as CSSProperties;
+    const pick = () => { if (ord[0] === j) return; setOrd([j, ...ord.filter((v) => v !== j)]); };
+    return { style, pick };
+  };
+  const DECK_THEMES: { handle: string; record: Parameters<typeof ThemeCard>[0]["record"] }[] = [
+    { handle: "buffrr@bitcoin", record: { v: 1, base: "terminal" } },
+    { handle: "mike@bitcoin", record: { v: 1, base: "nacho" } },
+    { handle: "curious@bitcoin", record: { v: 1, base: "pop" } },
+    { handle: "satoshi@bitcoin", record: { v: 1, base: "amber" } },
+    { handle: "andrew@bitcoin", record: { v: 1, base: "nacho", bg: "dusk", font: "lexend", links: { shape: "round", style: "fill" }, pay: "#FFD25A", picture: { ring: true } } },
+    { handle: "tabconf@bitcoin", record: { v: 1, base: "nacho", bg: "#CFE8DC", links: { style: "hard", icons: "outline" } } },
+  ];
   const heroDone = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
@@ -335,55 +363,62 @@ export default function Home() {
             </div>
           </div>
 
-          {/* Hero profile card — the alice card up front, two theme cards fanned
-              behind it (they spread on hover). */}
-          <div className="hfront" style={{ position: "relative", flex: "0 1 300px", minWidth: 0, margin: "0 auto" }}>
-            <div className="hback hb1" aria-hidden><ThemeCard handle="buffrr@bitcoin" record={{ v: 1, base: "terminal" }} /></div>
-            <div className="hback hb2" aria-hidden><ThemeCard handle="curious@bitcoin" record={{ v: 1, base: "pop" }} /></div>
-            <div className="hfront-card" style={{ position: "relative", boxSizing: "border-box", background: "#FFFFFF", borderRadius: 32, boxShadow: "0 2px 4px rgba(70, 45, 20, 0.05), 0 28px 64px rgba(70, 45, 20, 0.12)", padding: "28px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-            <div aria-hidden="true" style={{ width: 72, height: 72, borderRadius: "50%", background: "linear-gradient(160deg, #9BA7E4 0%, #7785D2 100%)", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em" }}>al</div>
-            <p style={{ margin: "14px 0 0", fontSize: 22, fontWeight: 700, letterSpacing: "-0.03em" }}>alice@bitcoin</p>
-            <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 5, color: "#197A43", fontSize: 14, fontWeight: 600 }}><Seal fill="#23995A" /> Sovereign</div>
-            <div style={{ alignSelf: "stretch", marginTop: 20, display: "flex", flexDirection: "column" }}>
-              {/* Pay row */}
-              <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 60, margin: "0 2px 8px", padding: "0 10px", borderRadius: 18, background: "#FBF6EF" }}>
-                <span aria-hidden="true" style={{ flex: "0 0 34px", height: 34, borderRadius: "50%", background: "#E66C1A", display: "flex", alignItems: "center", justifyContent: "center" }}><IconBolt /></span>
-                <span style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                  <span style={{ fontSize: 15, fontWeight: 600 }}>Pay alice</span>
-                  <span style={{ fontSize: 13, color: "#6F6860" }}>Opens your wallet</span>
-                </span>
-              </div>
-              {/* X row */}
-              <div onMouseEnter={() => setHover(0)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hx)}>
-                <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#111111", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconX /></span>
-                <span style={{ fontSize: 15, fontWeight: 500 }}>X</span>
-                {rowCharSpan(hx)}
-                <span style={{ display: "inline-flex", transform: hx.sealScale, transition: `transform 0.7s ${EASE} 0.35s` }}>
-                  <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.5s both" }}><Seal size={20} fill="#E66C1A" /></span>
-                </span>
-              </div>
-              <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 50 }} />
-              {/* Nostr row */}
-              <div onMouseEnter={() => setHover(1)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hn)}>
-                <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#8B5CF6", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, lineHeight: 1 }}>n</span>
-                <span style={{ fontSize: 15, fontWeight: 500 }}>Nostr</span>
-                <span style={{ marginLeft: "auto", fontSize: 14, color: hn.val, transition: "color 0.7s ease", whiteSpace: "nowrap" }}>npub1sn0w…jdv9</span>
-                <span style={{ display: "inline-flex", transform: hn.sealScale, transition: `transform 0.7s ${EASE} 0.35s` }}>
-                  <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.65s both" }}><Seal size={20} fill="#E66C1A" /></span>
-                </span>
-              </div>
-              <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 50 }} />
-              {/* Website row */}
-              <div onMouseEnter={() => setHover(2)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hw)}>
-                <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#5B8DEF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconGlobe /></span>
-                <span style={{ fontSize: 15, fontWeight: 500 }}>Website</span>
-                {rowCharSpan(hw)}
-                <span style={{ display: "inline-flex", transform: hw.sealScale, transition: `transform 0.7s ${EASE} 0.35s` }}>
-                  <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.8s both" }}><Seal size={20} fill="#E66C1A" /></span>
-                </span>
+          {/* Hero deck — the alice card up front, theme cards behind it. Click a
+              back card to bring it forward; the stack reshuffles. */}
+          <div className="hstack" aria-label="Example pages — click one to bring it forward">
+            <div className="hglow" aria-hidden style={{ backgroundColor: DECK_GLOW[ord[0]] }} />
+            <div className="hcard" onClick={deckCard(0).pick} style={deckCard(0).style}>
+              <div className="hfloat">
+                <div className="hbf2" style={{ width: 280, boxSizing: "border-box", background: "#FFFFFF", borderRadius: 32, boxShadow: "0 2px 4px rgba(70, 45, 20, 0.05), 0 28px 64px rgba(70, 45, 20, 0.12)", padding: "28px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center" }}>
+                  <div aria-hidden="true" style={{ width: 72, height: 72, borderRadius: "50%", background: "linear-gradient(160deg, #9BA7E4 0%, #7785D2 100%)", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em" }}>al</div>
+                  <p style={{ margin: "14px 0 0", fontSize: 22, fontWeight: 700, letterSpacing: "-0.03em" }}>alice@bitcoin</p>
+                  <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 5, color: "#197A43", fontSize: 14, fontWeight: 600 }}><Seal fill="#23995A" /> Sovereign</div>
+                  <div style={{ alignSelf: "stretch", marginTop: 20, display: "flex", flexDirection: "column" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 60, margin: "0 2px 8px", padding: "0 10px", borderRadius: 18, background: "#FBF6EF" }}>
+                      <span aria-hidden="true" style={{ flex: "0 0 34px", height: 34, borderRadius: "50%", background: "#E66C1A", display: "flex", alignItems: "center", justifyContent: "center" }}><IconBolt /></span>
+                      <span style={{ display: "flex", flexDirection: "column", gap: 1 }}>
+                        <span style={{ fontSize: 15, fontWeight: 600 }}>Pay alice</span>
+                        <span style={{ fontSize: 13, color: "#6F6860" }}>Opens your wallet</span>
+                      </span>
+                    </div>
+                    <div onMouseEnter={() => setHover(0)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hx)}>
+                      <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#111111", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconX /></span>
+                      <span style={{ fontSize: 15, fontWeight: 500 }}>X</span>
+                      {rowCharSpan(hx)}
+                      <span style={{ display: "inline-flex", transform: hx.sealScale, transition: `transform 0.7s ${EASE} 0.35s` }}>
+                        <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.5s both" }}><Seal size={20} fill="#E66C1A" /></span>
+                      </span>
+                    </div>
+                    <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 50 }} />
+                    <div onMouseEnter={() => setHover(1)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hn)}>
+                      <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#8B5CF6", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, lineHeight: 1 }}>n</span>
+                      <span style={{ fontSize: 15, fontWeight: 500 }}>Nostr</span>
+                      <span style={{ marginLeft: "auto", fontSize: 14, color: hn.val, transition: "color 0.7s ease", whiteSpace: "nowrap" }}>npub1sn0w…jdv9</span>
+                      <span style={{ display: "inline-flex", transform: hn.sealScale, transition: `transform 0.7s ${EASE} 0.35s` }}>
+                        <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.65s both" }}><Seal size={20} fill="#E66C1A" /></span>
+                      </span>
+                    </div>
+                    <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 50 }} />
+                    <div onMouseEnter={() => setHover(2)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hw)}>
+                      <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#5B8DEF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconGlobe /></span>
+                      <span style={{ fontSize: 15, fontWeight: 500 }}>Website</span>
+                      {rowCharSpan(hw)}
+                      <span style={{ display: "inline-flex", transform: hw.sealScale, transition: `transform 0.7s ${EASE} 0.35s` }}>
+                        <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.8s both" }}><Seal size={20} fill="#E66C1A" /></span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
-            </div>
+            {DECK_THEMES.map((t, idx) => {
+              const d = deckCard(idx + 1);
+              return (
+                <div key={idx} className="hcard" onClick={d.pick} style={d.style}>
+                  <div className="hfloat"><ThemeCard handle={t.handle} record={t.record} /></div>
+                </div>
+              );
+            })}
           </div>
         </section>
 

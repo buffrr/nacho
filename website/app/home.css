@@ -138,35 +138,48 @@ body:has(.lp-home) {
   .hs-deck, .hs-wob, .hs-cursor { animation: none !important; }
 }
 
-/* ── Hero: fanned theme cards behind the alice card ────────────────────── */
-/* The back cards are DOM-before the front card (both positioned, no z-index),
-   so they paint behind it and peek out the sides. */
-.hback {
+/* ── Hero: interactive card deck ───────────────────────────────────────── */
+.hstack {
+  position: relative;
+  flex: 0 1 300px;
+  height: 430px;
+  margin: 0 46px 0 90px;
+  --f: 1;
+}
+.hstack:hover { --f: 1.16; }
+.hglow {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 248px;
-  height: 372px;
-  margin: -186px 0 0 -124px;
-  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+  width: 300px;
+  height: 300px;
+  margin: -150px 0 0 -150px;
+  border-radius: 50%;
+  filter: blur(70px);
+  opacity: 0.45;
+  pointer-events: none;
+  z-index: 0;
+  transition: background-color 0.7s ease;
 }
-.hback .hs-face {
-  animation: hfloat 7s ease-in-out infinite;
-  box-shadow: 0 0 0 1px rgba(70, 45, 20, 0.07), 0 18px 40px rgba(70, 45, 20, 0.22);
+.hcard {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) translate(calc(var(--x) * var(--f)), var(--y)) rotate(calc(var(--r) * var(--f))) scale(var(--s));
+  transition: transform 0.7s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.35s ease;
 }
-.hb2 .hs-face { animation-delay: -3.5s; }
-.hb1 { transform: translate(-124px, -26px) rotate(-10deg) scale(1.06); }
-.hb2 { transform: translate(120px, 22px) rotate(9deg) scale(1.06); }
-.hfront:hover .hb1 { transform: translate(-152px, -34px) rotate(-13deg) scale(1.06); }
-.hfront:hover .hb2 { transform: translate(148px, 28px) rotate(12deg) scale(1.06); }
-@keyframes hfloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@media (max-width: 720px) {
-  .hb1 { transform: translate(-54px, -26px) rotate(-8deg); }
-  .hb2 { transform: translate(50px, 20px) rotate(7deg); }
-  .hfront:hover .hb1 { transform: translate(-54px, -26px) rotate(-8deg); }
-  .hfront:hover .hb2 { transform: translate(50px, 20px) rotate(7deg); }
+.hfloat { animation: hfloat2 7s ease-in-out infinite; }
+.hcard:nth-child(even) .hfloat { animation-delay: -3.5s; }
+.hbf2 { box-shadow: 0 0 0 1px rgba(70, 45, 20, 0.07), 0 18px 40px rgba(70, 45, 20, 0.22); }
+@keyframes hfloat2 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (max-width: 760px) {
+  .hstack, .hstack:hover { --f: 0.5; margin: 0 auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hback .hs-face { animation: none; }
-  .hback, .hfront:hover .hb1, .hfront:hover .hb2 { transition: none; }
+  .hfloat { animation: none; }
+  .hcard { transition: opacity 0.35s ease; }
 }
+
+/* Carousel cards are links to the handle's page. */
+.hs-link { display: block; text-decoration: none; color: inherit; }
+.hs-link:hover { color: inherit; }
