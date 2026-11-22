@@ -250,3 +250,14 @@ body:has(.lp-home) {
 @media (prefers-reduced-motion: reduce) {
   .oplines path { animation: none; }
 }
+
+/* ── "Three steps" — big numbers, UI previews, arrows between ──────────── */
+.hsteps { list-style: none; margin: 0; padding: 0; display: flex; align-items: flex-start; gap: 20px; }
+.hstep { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.hnum { font-size: 104px; line-height: 0.9; font-weight: 700; letter-spacing: -0.06em; color: #1c1917; margin-bottom: 6px; }
+.harrow { flex: 0 0 28px; margin-top: 150px; opacity: 0.55; }
+@media (max-width: 760px) {
+  .hsteps { flex-direction: column; gap: 36px; }
+  .harrow { display: none; }
+  .hnum { font-size: 80px; }
+}
