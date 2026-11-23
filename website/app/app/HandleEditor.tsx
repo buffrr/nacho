@@ -268,11 +268,11 @@ export default function HandleEditor({
           }
         } else if (active && !res && !cachedR) {
           setLoadError(
-            "Couldn't resolve this handle. It may not have a certificate yet, or the relays are unreachable.",
+            "Couldn't resolve this name. It may not have a certificate yet, or the relays are unreachable.",
           );
         }
       } catch {
-        if (active && !cachedR) setLoadError("Couldn't load this handle's records.");
+        if (active && !cachedR) setLoadError("Couldn't load this name's records.");
       } finally {
         if (active) setLoading(false);
       }
@@ -388,7 +388,7 @@ export default function HandleEditor({
       setResult({
         ok: false,
         msg: /cert|export|not found/i.test(m)
-          ? "Couldn't publish — this handle may not have a certificate yet. Open it in the app once to finish setup."
+          ? "Couldn't publish — this name may not have a certificate yet. Open it in the app once to finish setup."
           : "Publish failed. Check your connection and try again.",
       });
     } finally {
@@ -552,7 +552,7 @@ export default function HandleEditor({
     <div className="mg-ws">
       <header className="mg-ws-head">
         <div className="mg-ws-head-main">
-          <button className="mg-burger" onClick={onBack} aria-label="Your handles" type="button">
+          <button className="mg-burger" onClick={onBack} aria-label="Your names" type="button">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
           <h1 className="mg-page-title mg-ws-name">{handle}</h1>
@@ -580,7 +580,7 @@ export default function HandleEditor({
         </div>
       </header>
 
-      <nav className="mg-tabs" role="tablist" aria-label="Edit handle">
+      <nav className="mg-tabs" role="tablist" aria-label="Edit name">
         <button type="button" role="tab" aria-selected={tab === "records"} className={`mg-tab${tab === "records" ? " on" : ""}`} onClick={() => setTab("records")}>Records</button>
         <button type="button" role="tab" aria-selected={tab === "appearance"} className={`mg-tab${tab === "appearance" ? " on" : ""}`} onClick={() => setTab("appearance")}>Appearance</button>
       </nav>
@@ -609,7 +609,7 @@ export default function HandleEditor({
                   <p className="mg-sub" style={{ margin: 0 }}>
                     View only — this device doesn&apos;t have the key for {handle}. To
                     edit and publish here, import its secret key (in the app: the
-                    handle → Show secret key).
+                    name → Show secret key).
                   </p>
                 </div>
               ) : (

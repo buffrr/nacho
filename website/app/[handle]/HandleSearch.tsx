@@ -21,11 +21,11 @@ export function HandleSearch() {
       </svg>
       <input
         type="search"
-        placeholder="Look up a handle"
+        placeholder="Look up a name"
         spellCheck={false}
         autoCapitalize="none"
         autoCorrect="off"
-        aria-label="Look up a handle"
+        aria-label="Look up a name"
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />

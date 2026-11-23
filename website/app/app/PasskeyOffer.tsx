@@ -117,7 +117,7 @@ export default function PasskeyOffer({
       <div className="mg-card">
         <p className="mg-sub" style={{ margin: "0 0 14px" }}>
           Add a passkey to sign in with Face ID, Touch ID or a security key instead
-          of your recovery phrase. It stores your existing seed — your handles stay
+          of your recovery phrase. It stores your existing seed — your names stay
           the same. Keep your recovery phrase as the ultimate backup.
         </p>
         <button className="mg-btn mg-btn--primary" onClick={migrate} disabled={busy}>

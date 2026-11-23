@@ -5,7 +5,7 @@ import type { Metadata, Viewport } from "next";
 // search indexes — it's a signed-in tool, not a public page.
 export const metadata: Metadata = {
   title: "nacho",
-  description: "Manage your nacho handles.",
+  description: "Manage your nacho names.",
   manifest: "/manifest.webmanifest",
   robots: { index: false, follow: false },
   appleWebApp: {

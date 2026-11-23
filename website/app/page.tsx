@@ -348,8 +348,8 @@ export default function Home() {
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6F6860" strokeWidth="2" strokeLinecap="round" style={{ flex: "0 0 18px" }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
                 <input
                   type="text"
-                  aria-label="Look up a handle"
-                  placeholder="Look up a handle"
+                  aria-label="Look up a name"
+                  placeholder="Look up a name"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   autoCapitalize="none"

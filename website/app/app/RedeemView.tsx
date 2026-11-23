@@ -24,8 +24,8 @@ export default function RedeemView({
   const redeem = async () => {
     const c = code.trim();
     setError("");
-    if (!c) return setError("Enter your claim code.");
-    if (!session.xpub) return setError("Sign in with your seed phrase to claim a handle.");
+    if (!c) return setError("Enter your redeem code.");
+    if (!session.xpub) return setError("Sign in with your seed phrase to get a name.");
 
     setBusy(true);
     const path = nextDerivedPath(session.handles);
@@ -66,7 +66,7 @@ export default function RedeemView({
           </h1>
           <p className="mg-sub" style={{ marginBottom: 0 }}>
             It’s bound to a new key in this keystore and now appears in your
-            handles. Open it to add records and verify your accounts.
+            names. Open it to add records and verify your accounts.
           </p>
         </div>
         <button className="mg-btn mg-btn--primary" style={{ marginTop: 16 }} onClick={onBack}>
@@ -89,7 +89,7 @@ export default function RedeemView({
 
       <div className="mg-card">
         <label className="mg-field" style={{ marginBottom: 0 }}>
-          <span className="mg-field-label">Claim code</span>
+          <span className="mg-field-label">Redeem code</span>
           <input
             className="mg-input"
             value={code}
@@ -119,8 +119,8 @@ export default function RedeemView({
       </button>
 
       <p className="mg-note">
-        Your claim code came from a purchase on atbitcoin (web) or from the app.
-        Redeeming binds that handle to a new key here.
+        Your redeem code came from a purchase on atbitcoin (web) or from the app.
+        Redeeming binds that name to a new key here.
       </p>
     </>
   );

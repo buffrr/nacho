@@ -84,7 +84,7 @@ export default function Sidebar({
   return (
     <>
       <div className="mg-side-head">
-        <span className="mg-side-title">Your handles</span>
+        <span className="mg-side-title">Your names</span>
         <span className="mg-side-count">{handles.length}</span>
       </div>
 
@@ -94,7 +94,7 @@ export default function Sidebar({
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search handles"
+            placeholder="Search names"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -103,7 +103,7 @@ export default function Sidebar({
       )}
 
       {handles.length === 0 ? (
-        <p className="mg-side-empty">No handles yet.</p>
+        <p className="mg-side-empty">No names yet.</p>
       ) : (
         <div className="mg-side-list">
           {filtered.map(({ handle }) => (
@@ -127,8 +127,8 @@ export default function Sidebar({
       <button type="button" className="mg-side-add" onClick={onAdd}>
         <span className="mg-side-add-plus" aria-hidden="true">+</span>
         <span className="mg-side-add-main">
-          <span className="mg-side-add-title">Add a handle</span>
-          <span className="mg-side-add-sub">Claim one free or buy one</span>
+          <span className="mg-side-add-title">Add a name</span>
+          <span className="mg-side-add-sub">Get one free or buy one</span>
         </span>
       </button>
     </>

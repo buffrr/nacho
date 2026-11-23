@@ -80,7 +80,7 @@ export default function CreateKeystore({
       <h1 className="mg-title">Your recovery phrase</h1>
       <p className="mg-sub">
         These 12 words <b>are</b> your account. Write them down and keep them private —
-        anyone with them controls your handles, and nacho can&apos;t recover them for you.
+        anyone with them controls your names, and nacho can&apos;t recover them for you.
       </p>
 
       <div

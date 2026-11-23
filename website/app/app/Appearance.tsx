@@ -35,7 +35,7 @@ const bgOf = (v: string) => (v in GRADIENTS ? GRADIENTS[v as keyof typeof GRADIE
 // know what the "Theme details" switch controls.
 const DETAIL_TAGS: Record<"terminal" | "amber", string[]> = {
   terminal: ["Left-aligned", "Prompt & blinking cursor", "## headings", "[ sovereign ] tag", "Solid Pay bar"],
-  amber: ["Bracket frame", "Picture beside your name", "Glowing Sovereign dot", "Ruled headings with counts", "Pay bar with arrow", "Amber seal"],
+  amber: ["Bracket frame", "Picture beside your name", "Glowing Sovereign dot", "Ruled headings with counts", "Pay bar with arrow", "Amber verified mark"],
 };
 
 export default function Appearance({ value: r, onChange, onReset, dirty, publishing, canEdit, result }: Props) {
@@ -128,9 +128,9 @@ export default function Appearance({ value: r, onChange, onReset, dirty, publish
           value={e.labels}
           onPick={(v) => set({ labels: v })}
           options={[
-            { value: "normal", label: "Normal", sample: "Telegram" },
-            { value: "lower", label: "Lower", sample: "telegram" },
-            { value: "upper", label: "Upper", sample: "TELEGRAM" },
+            { value: "normal", label: "Normal", sample: "Text" },
+            { value: "lower", label: "Lower", sample: "text" },
+            { value: "upper", label: "Upper", sample: "TEXT" },
           ]}
         />
       </Section>
@@ -222,7 +222,7 @@ export default function Appearance({ value: r, onChange, onReset, dirty, publish
           <button type="button" className="mg-btn mg-btn--ghost" onClick={onReset} disabled={publishing}>Reset changes</button>
         </div>
       ) : null}
-      {!canEdit ? <p className="ap-note">This handle is view-only on this device — import its key to publish.</p> : null}
+      {!canEdit ? <p className="ap-note">This name is view-only on this device — import its key to publish.</p> : null}
     </div>
   );
 }

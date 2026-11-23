@@ -53,7 +53,7 @@ export default function AccountView({
       onSessionChange(res.session);
       setBackupMsg({
         ok: true,
-        text: res.added > 0 ? `Imported ${res.added} handle${res.added === 1 ? "" : "s"} and their certificates.` : "Certificates imported; no new handles.",
+        text: res.added > 0 ? `Imported ${res.added} name${res.added === 1 ? "" : "s"} and their certificates.` : "Certificates imported; no new names.",
       });
     } catch {
       setBackupMsg({ ok: false, text: "Couldn't read that file." });
@@ -75,7 +75,7 @@ export default function AccountView({
     session.source === "passkey"
       ? "You signed in with a passkey."
       : session.source === "key"
-        ? "You imported a handle key — this session manages only that handle."
+        ? "You imported a name key — this session manages only that name."
         : "You signed in with your seed phrase.";
 
   return (
@@ -95,9 +95,9 @@ export default function AccountView({
           <p className="mg-section-label">Recovery phrase</p>
           <div className="mg-card">
             <p className="mg-sub" style={{ marginTop: 0 }}>
-              These 12 words restore your handles anywhere — even if you lose your
+              These 12 words restore your names anywhere — even if you lose your
               passkey or this device. Write them down and keep them private. Anyone
-              who has them controls your handles.
+              who has them controls your names.
             </p>
             {showPhrase ? (
               <>
@@ -150,7 +150,7 @@ export default function AccountView({
         <p className="mg-section-label">Keystore backup</p>
         <div className="mg-card">
           <p className="mg-sub">
-            Export a portable file of your handles and certificates to move between
+            Export a portable file of your names and certificates to move between
             the app and web. It contains <b>no secrets</b> — your recovery phrase
             and any imported keys are never in it, so keep those separately.
           </p>

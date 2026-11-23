@@ -143,14 +143,14 @@ export default function ClaimFreeView({
       case "short_name_paid":
         return "Short names (4 characters or fewer) are paid-only.";
       default:
-        return "Something went wrong finishing your claim. Try again.";
+        return "Something went wrong finishing up. Try again.";
     }
   };
 
   const submit = async () => {
     setError("");
     if (!canDerive) {
-      setError("Sign in with your seed phrase or passkey to claim a handle.");
+      setError("Sign in with your seed phrase or passkey to get a name.");
       return;
     }
     if (!platform) return setError("Choose an account to verify.");
@@ -193,12 +193,12 @@ export default function ClaimFreeView({
       <>
         <header className="mg-head">
           <button className="mg-link-btn" onClick={onBack}>‹ Handles</button>
-          <div className="mg-row-handle" style={{ fontSize: 16 }}>Claim a handle</div>
+          <div className="mg-row-handle" style={{ fontSize: 16 }}>Get a name</div>
         </header>
         <div className="mg-card">
           <h1 className="mg-title" style={{ fontSize: 22 }}>{claimedHandle} is yours</h1>
           <p className="mg-sub" style={{ marginBottom: 0 }}>
-            It's bound to a new key in this keystore and now appears in your handles.
+            It's bound to a new key in this keystore and now appears in your names.
             Registration commits on the network shortly (usually within a few hours) —
             you can start adding records right away.
           </p>
@@ -214,7 +214,7 @@ export default function ClaimFreeView({
       <>
         <header className="mg-head">
           <button className="mg-link-btn" onClick={onBack}>‹ Handles</button>
-          <div className="mg-row-handle" style={{ fontSize: 16 }}>Claim a free handle</div>
+          <div className="mg-row-handle" style={{ fontSize: 16 }}>Get a free name</div>
         </header>
 
         <div className="mg-card">
@@ -264,7 +264,7 @@ export default function ClaimFreeView({
 
         {onPaidInstead && (
           <button className="mg-btn mg-btn--ghost" style={{ marginTop: 10 }} onClick={onPaidInstead}>
-            Buy a handle instead
+            Buy a name instead
           </button>
         )}
       </>
@@ -276,7 +276,7 @@ export default function ClaimFreeView({
     <>
       <header className="mg-head">
         <button className="mg-link-btn" onClick={() => { setError(""); setStep("name"); }}>‹ Back</button>
-        <div className="mg-row-handle" style={{ fontSize: 16 }}>Verify to claim {handle}</div>
+        <div className="mg-row-handle" style={{ fontSize: 16 }}>Verify to get {handle}</div>
       </header>
 
       <div className="mg-card">
@@ -355,7 +355,7 @@ export default function ClaimFreeView({
         onClick={submit}
       >
         {busy ? <span className="mg-spin" /> : null}
-        {busy ? "Verifying and claiming…" : "Check and claim"}
+        {busy ? "Verifying…" : "Check and get"}
       </button>
 
       {onPaidInstead && !busy && (

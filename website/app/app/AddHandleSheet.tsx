@@ -1,6 +1,6 @@
 "use client";
 
-// The "Add a handle" hub (the web counterpart of the app's RegisterHub). Opened
+// The "Add a name" hub (the web counterpart of the app's RegisterHub). Opened
 // from the dashboard "+". Routes to Shop or Redeem.
 export default function AddHandleSheet({
   onClaimFree,
@@ -15,7 +15,7 @@ export default function AddHandleSheet({
 }) {
   const rows: { title: string; sub: string; icon: React.ReactNode; go: () => void }[] = [
     {
-      title: "Claim a free handle",
+      title: "Get a free name",
       sub: "Free with a verified X, Hacker News or Stacker News account",
       icon: (
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -25,7 +25,7 @@ export default function AddHandleSheet({
       go: onClaimFree,
     },
     {
-      title: "Shop for a handle",
+      title: "Shop for a name",
       sub: "Browse and buy",
       icon: (
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -38,7 +38,7 @@ export default function AddHandleSheet({
     },
     {
       title: "I have a code",
-      sub: "Bind a purchased handle to this keystore",
+      sub: "Bind a purchased name to this keystore",
       icon: (
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
           <path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z" />
