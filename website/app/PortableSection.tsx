@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 
-// "Your page doesn't live with us." — the records are signed with the owner's
-// keys and published to open relays, so any client (a browser, a terminal, any
-// app) can read them. Dotted lines flow from the source pill to each reader.
+// "More than a pretty page." — the records are signed with the owner's keys
+// and published to open relays, so any client (a browser, a terminal, any app)
+// can read them. Dotted lines flow from the source pill to each reader.
 
 function Seal({ size = 16, fill = "#E66C1A" }: { size?: number; fill?: string }) {
   return (
@@ -30,15 +30,15 @@ export function PortableSection({ contentStyle }: { contentStyle: CSSProperties 
   return (
     <section id="open" style={{ ...contentStyle, padding: "0 24px", display: "flex", flexDirection: "column", gap: 28 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 640 }}>
-        <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Your page doesn&apos;t live with us.</h2>
-        <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Your records are signed with your keys and published to open relays, not kept on nacho&apos;s servers. nacho.io is one way to look at them — anyone can build another.</p>
+        <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>More than a pretty page.</h2>
+        <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Your name works beyond nacho. Your records are signed with your keys and published to open relays, not kept on our servers, so any app can read them. nacho.io is just one way to look.</p>
       </div>
 
       <div className="opw">
         <span className="opsrc">
           <Seal size={16} fill="#23995A" />
           <strong style={{ fontWeight: 600 }}>alice@bitcoin</strong>
-          <span style={{ color: "#A39B92" }}>signed records on open relays</span>
+          <span style={{ color: "#CFC7BD" }}>signed records on open relays</span>
         </span>
 
         <svg className="oplines" viewBox="0 0 900 80" preserveAspectRatio="none" fill="none" stroke="#1C1917" strokeWidth={2} strokeLinecap="round" aria-hidden>

@@ -59,7 +59,7 @@ export function StepsSection({ contentStyle }: { contentStyle: CSSProperties }) 
             <span style={{ display: "flex", alignItems: "center", height: 44, padding: "0 6px 0 16px", borderRadius: 999, background: "#F6F2EC", fontSize: 15, fontWeight: 600 }}>you@bitcoin<span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", height: 32, padding: "0 12px", borderRadius: 999, background: "#E3F3E8", color: "#197A43", fontSize: 13 }}>Available</span></span>
             <span style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 40, borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 14, fontWeight: 600 }}>Pay $25 once</span>
           </div>
-          <h3 style={H3}>Claim your name</h3>
+          <h3 style={H3}>Pick your name</h3>
           <p style={P}>$25 once. No renewals, ever.</p>
         </li>
 

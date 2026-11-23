@@ -171,7 +171,7 @@ export function HandleShowcase({ contentStyle }: { contentStyle?: React.CSSPrope
       <div style={{ ...contentStyle, padding: "0 24px", display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "16px 40px" }}>
         <div style={{ maxWidth: 560 }}>
           <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Look who&apos;s here</h2>
-          <p style={{ margin: "10px 0 0", fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>More than 600 people already own their address.</p>
+          <p style={{ margin: "10px 0 0", fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>600+ people. Not a single boring identity.</p>
         </div>
         <a href="/pricing" style={{ display: "inline-flex", alignItems: "center", height: 52, padding: "0 24px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 16, fontWeight: 600, textDecoration: "none" }}>Get your name</a>
       </div>

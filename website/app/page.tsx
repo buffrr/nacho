@@ -430,11 +430,42 @@ export default function Home() {
         {/* ── Proof, not just links ─────────────────────────────────────── */}
         <ProofSection contentStyle={CONTENT} />
 
-        {/* ── A link in bio like no other (interactive) ─────────────────── */}
+        {/* ── More than a pretty page (portability) ─────────────────────── */}
+        <PortableSection contentStyle={CONTENT} />
+
+        {/* ── Ownership ─────────────────────────────────────────────────── */}
+        <section id="own" style={{ ...CONTENT, padding: "0 24px", display: "flex", flexDirection: "column", gap: 40 }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 620 }}>
+            <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Every username you have is borrowed.</h2>
+            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Change platforms, break a rule, or watch a company shut down, and the name goes with it. Add a name and it stays yours for good.</p>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 28, padding: "8px 4px" }}>
+            <div className="ownc ownL" style={{ position: "relative", flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#E9E2D8", border: "2px dashed #B9AFA2", padding: "30px 26px", display: "flex", flexDirection: "column", gap: 18 }}>
+              <span aria-hidden="true" className="ostamp" style={{ borderColor: "#8A8178", color: "#8A8178", transform: "rotate(7deg)" }}>BORROWED</span>
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#5C554E" }}>A username</h3>
+              <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14, fontSize: 16, lineHeight: 1.4, color: "#5C554E" }}>
+                {["Lives on somebody's server", "Can be suspended, reclaimed or renamed", "Disappears if the company does", "Not your keys, not your name"].map((t) => (
+                  <li key={t} style={{ display: "flex", gap: 12 }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F6860" strokeWidth="2.2" strokeLinecap="round" style={{ flex: "0 0 20px", marginTop: 1 }}><path d="M6 12h12" /></svg>{t}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="ownc ownR" style={{ position: "relative", flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#050805", color: "#39FF14", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", textShadow: "0 0 8px rgba(57, 255, 20, 0.35)", boxShadow: "0 24px 52px rgba(5, 8, 5, 0.35)", padding: "30px 26px", display: "flex", flexDirection: "column", gap: 18 }}>
+              <span aria-hidden="true" className="ostamp" style={{ borderColor: "#39FF14", color: "#39FF14", transform: "rotate(-6deg)" }}>YOURS</span>
+              <h3 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, fontWeight: 600, color: "#39FF14" }}><Seal size={18} fill="#23995A" /> <span>A Spaces name</span></h3>
+              <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14, fontSize: 16, lineHeight: 1.4, fontWeight: 500 }}>
+                {["Lives on keys only you hold", "Can't be closed or taken down, not even by us", "Ownership anchored in Bitcoin", "No account, no email, no sign-in"].map((t) => (
+                  <li key={t} style={{ display: "flex", gap: 12 }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#23995A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 20px", marginTop: 1 }}><path d="M5.5 12.5l4.5 4.5 8.5-9.5" /></svg>{t}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Make yourself at home (interactive feature tiles) ─────────── */}
         <section id="what" style={{ ...CONTENT, padding: "0 24px", display: "flex", flexDirection: "column", gap: 40 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 620 }}>
-            <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>More than a pretty page.</h2>
-            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>People can find you, pay you and check it&apos;s really you. And it&apos;s yours.</p>
+            <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Make yourself at home.</h2>
+            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Your accounts, payments, keys, and website. All in one place, just how you like it.</p>
           </div>
           <div style={{ boxSizing: "border-box", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "32px 56px" }}>
             <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "center", gap: 16 }}>
@@ -456,37 +487,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        {/* ── Ownership ─────────────────────────────────────────────────── */}
-        <section id="own" style={{ ...CONTENT, padding: "0 24px", display: "flex", flexDirection: "column", gap: 40 }}>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 620 }}>
-            <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Every username you have is borrowed.</h2>
-            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Change platforms, break a rule, or watch a company shut down, and the name goes with it. Add a handle and your name stays yours for good.</p>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 28, padding: "8px 4px" }}>
-            <div className="ownc ownL" style={{ position: "relative", flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#E9E2D8", border: "2px dashed #B9AFA2", padding: "30px 26px", display: "flex", flexDirection: "column", gap: 18 }}>
-              <span aria-hidden="true" className="ostamp" style={{ borderColor: "#8A8178", color: "#8A8178", transform: "rotate(7deg)" }}>BORROWED</span>
-              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 600, color: "#5C554E" }}>A username</h3>
-              <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14, fontSize: 16, lineHeight: 1.4, color: "#5C554E" }}>
-                {["Lives on somebody's server", "Can be suspended, reclaimed or renamed", "Disappears if the company does", "Not your keys, not your name"].map((t) => (
-                  <li key={t} style={{ display: "flex", gap: 12 }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6F6860" strokeWidth="2.2" strokeLinecap="round" style={{ flex: "0 0 20px", marginTop: 1 }}><path d="M6 12h12" /></svg>{t}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="ownc ownR" style={{ position: "relative", flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#050805", color: "#39FF14", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", textShadow: "0 0 8px rgba(57, 255, 20, 0.35)", boxShadow: "0 24px 52px rgba(5, 8, 5, 0.35)", padding: "30px 26px", display: "flex", flexDirection: "column", gap: 18 }}>
-              <span aria-hidden="true" className="ostamp" style={{ borderColor: "#39FF14", color: "#39FF14", transform: "rotate(-6deg)" }}>YOURS</span>
-              <h3 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, fontWeight: 600, color: "#39FF14" }}><Seal size={18} fill="#23995A" /> <span>A Spaces handle</span></h3>
-              <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14, fontSize: 16, lineHeight: 1.4, fontWeight: 500 }}>
-                {["Lives on keys only you hold", "Can't be closed or taken down, not even by us", "Ownership anchored in Bitcoin", "No account, no email, no sign-in"].map((t) => (
-                  <li key={t} style={{ display: "flex", gap: 12 }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#23995A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 20px", marginTop: 1 }}><path d="M5.5 12.5l4.5 4.5 8.5-9.5" /></svg>{t}</li>
-                ))}
-              </ul>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Your page doesn't live with us (portability) ──────────────── */}
-        <PortableSection contentStyle={CONTENT} />
 
         {/* ── How it works ──────────────────────────────────────────────── */}
         <StepsSection contentStyle={CONTENT} />
@@ -519,7 +519,7 @@ export default function Home() {
       <footer style={{ ...CONTENT, marginTop: "auto", padding: "0 24px 48px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "16px 32px" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={{ display: "inline-flex", color: "#1C1917" }}><LogoMark /></span>
-          <p style={{ margin: 0, fontSize: 13, color: "#6F6860" }}>Handles on the Spaces protocol · © 2026 Impervious Inc</p>
+          <p style={{ margin: 0, fontSize: 13, color: "#6F6860" }}>Names on the Spaces protocol · © 2026 Impervious Inc</p>
         </div>
         <nav aria-label="Footer" style={{ display: "flex", flexWrap: "wrap", gap: "0 4px", fontSize: 14, fontWeight: 500 }}>
           {[
