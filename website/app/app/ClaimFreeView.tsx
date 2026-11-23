@@ -68,6 +68,7 @@ export default function ClaimFreeView({
   const [avail, setAvail] = useState<"idle" | "checking" | "available" | "taken">("idle");
   const [platform, setPlatform] = useState<ClaimPlatform | null>(null);
   const [account, setAccount] = useState("");
+  const [tweetUrl, setTweetUrl] = useState(""); // X only
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -116,7 +117,9 @@ export default function ClaimFreeView({
   const messageFor = (reason: string, metric?: Record<string, number>): string => {
     switch (reason) {
       case "no_proof":
-        return `We couldn't find the verification line on your ${plat?.label} account yet. Make sure you saved it, then check again.`;
+        return platform === "x"
+          ? "We couldn't verify that tweet. Make sure it's posted and starts with the line above (or the handle is in your display name), then paste its link again."
+          : `We couldn't find the verification line on your ${plat?.label} account yet. Make sure you saved it, then check again.`;
       case "below_threshold": {
         const need = plat?.need ?? "the free tier";
         const have =
@@ -155,6 +158,7 @@ export default function ClaimFreeView({
     }
     if (!platform) return setError("Choose an account to verify.");
     if (!account.trim()) return setError(`Enter your ${plat?.accountLabel}.`);
+    if (platform === "x" && !tweetUrl.trim()) return setError("Paste the link to your verification tweet.");
 
     setBusy(true);
     const path = nextDerivedPath(session.handles);
@@ -163,7 +167,13 @@ export default function ClaimFreeView({
       const res = await fetch("/api/claim", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ handle, platform, account: account.trim(), script_pubkey: script }),
+        body: JSON.stringify({
+          handle,
+          platform,
+          account: account.trim(),
+          script_pubkey: script,
+          ...(platform === "x" ? { proof: tweetUrl.trim() } : {}),
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         ok?: boolean;
@@ -325,7 +335,7 @@ export default function ClaimFreeView({
             </label>
 
             <p className="mg-section-label" style={{ margin: "16px 0 8px" }}>
-              Add this line to {plat.where}
+              {plat.id === "x" ? "Post this tweet" : `Add this line to ${plat.where}`}
             </p>
             <div
               style={{
@@ -336,12 +346,49 @@ export default function ClaimFreeView({
             >
               {proofText(handle)}
             </div>
-            <button className="mg-btn mg-btn--white mg-btn--sm" style={{ marginTop: 10 }} onClick={copyProof}>
-              {copied ? "Copied ✓" : "Copy line"}
-            </button>
-            <p className="mg-note" style={{ margin: "10px 2px 0" }}>
-              You can remove the line after you&apos;re verified — you keep the handle.
-            </p>
+            {plat.id === "x" ? (
+              <>
+                <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+                  <button className="mg-btn mg-btn--white mg-btn--sm" onClick={copyProof}>
+                    {copied ? "Copied ✓" : "Copy tweet"}
+                  </button>
+                  <a
+                    className="mg-btn mg-btn--white mg-btn--sm"
+                    href={`https://x.com/intent/post?text=${encodeURIComponent(proofText(handle))}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}
+                  >
+                    Open X composer ↗
+                  </a>
+                </div>
+                <label className="mg-field" style={{ marginTop: 16, marginBottom: 0 }}>
+                  <span className="mg-field-label">Paste the tweet link</span>
+                  <input
+                    className="mg-input"
+                    value={tweetUrl}
+                    onChange={(e) => { setTweetUrl(e.target.value); setError(""); }}
+                    placeholder="https://x.com/you/status/…"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    disabled={busy}
+                  />
+                </label>
+                <p className="mg-note" style={{ margin: "10px 2px 0" }}>
+                  Or put {handle} in your X display name and paste any tweet. You can undo it after — you keep the name.
+                </p>
+              </>
+            ) : (
+              <>
+                <button className="mg-btn mg-btn--white mg-btn--sm" style={{ marginTop: 10 }} onClick={copyProof}>
+                  {copied ? "Copied ✓" : "Copy line"}
+                </button>
+                <p className="mg-note" style={{ margin: "10px 2px 0" }}>
+                  You can remove the line after you&apos;re verified — you keep the name.
+                </p>
+              </>
+            )}
           </>
         )}
       </div>
@@ -351,7 +398,7 @@ export default function ClaimFreeView({
       <button
         className="mg-btn mg-btn--primary"
         style={{ marginTop: 16 }}
-        disabled={busy || !platform || !account.trim()}
+        disabled={busy || !platform || !account.trim() || (platform === "x" && !tweetUrl.trim())}
         onClick={submit}
       >
         {busy ? <span className="mg-spin" /> : null}
