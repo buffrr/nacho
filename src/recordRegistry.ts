@@ -21,6 +21,7 @@ import {
   Terminal,
   Globe,
   FileText,
+  HackerNewsY,
   Hash,
   XTwitter,
   Instagram,
@@ -114,7 +115,8 @@ const REGISTRY: RecordDef[] = [
   { rtype: "txt", key: "discord", label: "Discord", Icon: Discord, color: "#5865F2", gradient: ["#4752C4", "#7983F6"], tier: "identity", action: "copy", group: "socials", slots: ONE("Username") },
   { rtype: "txt", key: "github", label: "GitHub", Icon: Github, color: GITHUB_DARK, gradient: ["#181717", "#464646"], tier: "identity", action: "open", group: "socials", slots: ONE("Username") },
   // Hacker News — no dedicated icon yet; reuse the text glyph with HN orange.
-  { rtype: "txt", key: "hackernews", label: "Hacker News", Icon: FileText, color: "#FF6600", gradient: ["#FB651E", "#FF8A3D"], tier: "identity", action: "open", group: "socials", slots: ONE("Username") },
+  { rtype: "txt", key: "hackernews", label: "Hacker News", Icon: HackerNewsY, color: "#FF6600", gradient: ["#FB651E", "#FF8A3D"], tier: "identity", action: "open", group: "socials", slots: ONE("Username") },
+  { rtype: "txt", key: "stackernews", label: "Stacker News", Icon: Zap, color: "#F5A623", gradient: ["#F5A623", "#F7C948"], tier: "identity", action: "open", group: "socials", slots: ONE("Username") },
   { rtype: "txt", key: "email", label: "Email", Icon: Mail, color: BLUE, gradient: ["#4E86BE", "#7BB4E8"], tier: "identity", action: "copy", group: "socials", slots: ONE("Address", "you@example.com") },
 
   // ── General — pointers and free text ──────────────────────────────────────
@@ -142,6 +144,7 @@ const ALIASES: Record<string, string> = {
   ig: "instagram",
   tg: "telegram",
   gh: "github",
+  sn: "stackernews",
   mail: "email",
   bsky: "bluesky",
 };
@@ -219,6 +222,8 @@ export function recordLink(def: RecordDef, raw: string): string | null {
       return isUrl ? v : `https://bsky.app/profile/${handle}`;
     case "github":
       return isUrl ? v : `https://github.com/${handle}`;
+    case "stackernews":
+      return isUrl ? v : `https://stacker.news/u/${handle}`;
     case "mastodon": {
       // `@user@server` (or `user@server`) → https://server/@user
       if (isUrl) return v;
