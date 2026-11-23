@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { searchHandles } from "@/lib/atbitcoinClient";
 import { nextScriptPubkey, nextDerivedPath } from "@/lib/keys";
 import { POST_PREFIX } from "@/lib/prove/match";
+import { parseTweetUrl } from "@/lib/prove/capture";
+import { addPendingRecord, type PendingRecord } from "./pendingRecords";
 import type { WebSession } from "./types";
 
 // Claim a FREE @bitcoin handle by proving a qualifying social account. Verify,
@@ -51,6 +53,31 @@ const MIN_NAME_LEN = 5;
 const SPACE = "@bitcoin";
 
 const proofText = (handle: string) => `${POST_PREFIX}${handle} on nacho. nacho.io/${handle}`;
+
+// The account just proven becomes a record on the new name (pre-filled once it's
+// live). X carries its tweet proof so the record shows verified; HN verifies via
+// the profile line after publish; SN is a plain record (no portable seal).
+function buildPendingRecord(
+  handle: string,
+  platform: ClaimPlatform,
+  account: string,
+  tweetUrl: string,
+): PendingRecord | null {
+  const acct = account.replace(/^@/, "").trim();
+  if (platform === "x") {
+    const parsed = parseTweetUrl(tweetUrl);
+    const author = parsed?.account || acct;
+    if (!author) return null;
+    return {
+      handle,
+      type: "txt",
+      key: "x",
+      value: parsed?.tweetId ? [author, `tweet:${parsed.tweetId}`] : [author],
+    };
+  }
+  if (!acct) return null;
+  return { handle, type: "txt", key: platform === "hackernews" ? "hackernews" : "stackernews", value: [acct] };
+}
 
 export default function ClaimFreeView({
   session,
@@ -185,6 +212,9 @@ export default function ClaimFreeView({
         if (!session.handles.some((h) => h.handle === data.handle)) {
           onSessionChange({ ...session, handles: [...session.handles, { handle: data.handle, path }] });
         }
+        // Pre-fill the proven account as a record once the name goes live.
+        const rec = platform && buildPendingRecord(data.handle, platform, account.trim(), tweetUrl.trim());
+        if (rec) addPendingRecord(rec);
         setClaimedHandle(data.handle);
         setStep("done");
       } else {
@@ -209,8 +239,8 @@ export default function ClaimFreeView({
           <h1 className="mg-title" style={{ fontSize: 22 }}>{claimedHandle} is yours</h1>
           <p className="mg-sub" style={{ marginBottom: 0 }}>
             It's bound to a new key in this keystore and now appears in your names.
-            Registration commits on the network shortly (usually within a few hours) —
-            you can start adding records right away.
+            Registration commits on the network shortly (usually within a few hours).
+            {plat ? ` Your ${plat.label} account is lined up as a record — open ${claimedHandle} once it's live to publish it in a tap.` : " You can start adding records once it's live."}
           </p>
         </div>
         <button className="mg-btn mg-btn--primary" style={{ marginTop: 16 }} onClick={onBack}>Done</button>

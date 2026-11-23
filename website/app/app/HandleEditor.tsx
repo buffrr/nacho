@@ -10,6 +10,7 @@ import { isProvableKey } from "@/lib/prove/platforms";
 import { proofUrl } from "@/lib/prove/check";
 import { getCachedRecords, setCachedRecords, getCachedVerify, setCachedVerify } from "./cache";
 import ProveSheet from "./ProveSheet";
+import { pendingRecordsFor, clearPendingRecords } from "./pendingRecords";
 import Appearance from "./Appearance";
 import LivePreview from "./LivePreview";
 import { validate, minimal, type ThemeRecord } from "@/lib/theme/theme";
@@ -123,6 +124,7 @@ const CATALOG: { title: string; items: AddItem[] }[] = [
       { type: "txt", key: "x" },
       { type: "txt", key: "github" },
       { type: "txt", key: "hackernews" },
+      { type: "txt", key: "stackernews" },
       { type: "txt", key: "telegram" },
       { type: "txt", key: "instagram" },
       { type: "txt", key: "mastodon" },
@@ -296,6 +298,26 @@ export default function HandleEditor({
     };
   }, [handle]);
 
+  // Pre-fill records proven during a free claim. Once the name is live (resolved,
+  // editable), inject each stashed account as an unsaved row — a verified one for
+  // X (the tweet proof rides along) — so the user publishes it in a tap. Kept
+  // non-destructive: the stash clears only on a successful publish.
+  const prefilledRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (loading || loadError || !canEdit || prefilledRef.current === handle) return;
+    prefilledRef.current = handle;
+    const pend = pendingRecordsFor(handle);
+    if (!pend.length) return;
+    setRows((rs) => {
+      const have = new Set(rs.map((r) => r.key));
+      const fresh = pend.filter((p) => !have.has(p.key));
+      if (!fresh.length) return rs;
+      return [...rs, ...toRows(fresh.map((p) => ({ type: p.type, key: p.key, value: p.value })))];
+    });
+    setDirty(true);
+    dirtyRef.current = true;
+  }, [handle, loading, loadError, canEdit]);
+
   const touched = () => {
     setDirty(true);
     dirtyRef.current = true;
@@ -380,6 +402,7 @@ export default function HandleEditor({
       setDirty(false);
       dirtyRef.current = false;
       loadedThemeRef.current = theme;
+      clearPendingRecords(handle); // the claim pre-fill (if any) is now published
       // Our publish is now the freshest copy — cache it so a reopen is instant.
       setCachedRecords(handle, records, seq);
       setResult({ ok: true, msg: "Published. Your changes are live on the network." });
