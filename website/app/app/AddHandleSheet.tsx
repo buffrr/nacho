@@ -53,10 +53,10 @@ export default function AddHandleSheet({
     <>
       <header className="mg-head">
         <button className="mg-link-btn" onClick={onBack}>
-          ‹ Handles
+          ‹ Keynames
         </button>
         <div className="mg-row-handle" style={{ fontSize: 16 }}>
-          Add a handle
+          Add a keyname
         </div>
       </header>
 

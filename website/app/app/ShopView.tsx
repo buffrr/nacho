@@ -31,6 +31,7 @@ type CardTheme = {
   inFg: string;
   btnBorder: string;
   btnShadow?: string;
+  dashBorder: string; // idle placeholder "Search to see…" pill
 };
 const POP: CardTheme = {
   card: { background: "#FFD25A", border: "2.5px solid #111", boxShadow: "0 5px 0 #111", color: "#111", fontFamily: "Lexend, Inter, sans-serif", transform: "rotate(-1.2deg)" },
@@ -39,6 +40,7 @@ const POP: CardTheme = {
   space: "#5A4300",
   takenFg: "#5A4300",
   addBg: "#111111", addFg: "#FFD25A", inFg: "#111111", btnBorder: "2.5px solid #111",
+  dashBorder: "2.5px dashed rgba(17,17,17,.45)",
 };
 const DUSK: CardTheme = {
   card: { background: "linear-gradient(150deg, #2A2C5A, #5B2E7A)", boxShadow: "0 14px 30px rgba(60, 40, 110, 0.28)", color: "#FFFFFF", transform: "rotate(1deg)" },
@@ -47,6 +49,7 @@ const DUSK: CardTheme = {
   space: "#CFC4F2",
   takenFg: "#CFC4F2",
   addBg: "#FFFFFF", addFg: "#2A2C5A", inFg: "#FFFFFF", btnBorder: "0", btnShadow: "inset 0 0 0 2px #FFFFFF",
+  dashBorder: "2.5px dashed rgba(255,255,255,.5)",
 };
 const THEMES = [POP, DUSK];
 
@@ -187,7 +190,7 @@ export default function ShopView({
                 id="shopq"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={firstTime ? "Search for a keyname" : "yourname"}
+                placeholder="Search for a keyname"
                 aria-label="Find your keyname"
                 autoCapitalize="none"
                 autoCorrect="off"
@@ -198,9 +201,33 @@ export default function ShopView({
                 {searching ? "…" : "Search"}
               </button>
             </form>
-            {!results && <p style={{ margin: 0, padding: "0 6px", fontSize: 14, color: "#6F6860" }}>Letters, numbers and hyphens. $25 once each, no renewals.</p>}
             {searchErr && <p className="mg-err" style={{ margin: "4px 0 0" }}>{searchErr}</p>}
           </section>
+
+          {/* Idle: placeholder cards previewing what a result looks like */}
+          {!results && (
+            <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <p style={{ margin: 0, padding: "0 6px", fontSize: 15, color: "#6F6860" }}>Letters, numbers and hyphens. $25 once each, no renewals.</p>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", gap: 22, padding: "4px 4px 8px" }}>
+                {([["@bitcoin", POP], ["@orbee", DUSK]] as [string, CardTheme][]).map(([space, t]) => {
+                  const nm = q.trim() || "yourname";
+                  return (
+                    <div key={space} style={{ flex: "1 1 200px", minWidth: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 18, padding: 22, borderRadius: 22, ...t.card }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                        <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 46, height: 46, borderRadius: "50%", boxSizing: "border-box", fontSize: 20, fontWeight: 800, textTransform: "uppercase", ...t.avatar }}>{nm.charAt(0)}</span>
+                        <span style={{ display: "inline-flex", alignItems: "center", height: 30, padding: "0 12px", borderRadius: 999, fontSize: 13, fontWeight: 700, ...t.tag }}>$25 once</span>
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                        <span style={{ fontSize: 30, lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.03em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nm}</span>
+                        <span style={{ fontSize: 17, fontWeight: 600, color: t.space }}>{space}</span>
+                      </div>
+                      <span style={{ marginTop: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", height: 50, borderRadius: 999, fontSize: 14, fontWeight: 600, border: t.dashBorder, color: t.takenFg }}>Search to see if it&apos;s available</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
 
           {results && (
             <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>

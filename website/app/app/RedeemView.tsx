@@ -54,7 +54,7 @@ export default function RedeemView({
       <>
         <header className="mg-head">
           <button className="mg-link-btn" onClick={onBack}>
-            ‹ Handles
+            ‹ Keynames
           </button>
           <div className="mg-row-handle" style={{ fontSize: 16 }}>
             Redeem a code
@@ -80,7 +80,7 @@ export default function RedeemView({
     <>
       <header className="mg-head">
         <button className="mg-link-btn" onClick={onBack}>
-          ‹ Handles
+          ‹ Keynames
         </button>
         <div className="mg-row-handle" style={{ fontSize: 16 }}>
           Redeem a code

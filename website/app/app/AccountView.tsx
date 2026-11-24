@@ -82,7 +82,7 @@ export default function AccountView({
     <>
       <header className="mg-head">
         <button className="mg-link-btn" onClick={onBack}>
-          ‹ Handles
+          ‹ Keynames
         </button>
         <div className="mg-row-handle" style={{ fontSize: 16 }}>
           Account

@@ -338,7 +338,12 @@ export default function ClaimFreeView({
                       <input id="cuser" value={account} onChange={(e) => { setAccount(e.target.value); setError(""); }} placeholder="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={busy} style={{ boxSizing: "border-box", width: "100%", height: 56, padding: "0 22px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 17, fontWeight: 600, color: "#1C1917" }} />
                     </div>
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                      <span style={{ fontSize: 14, fontWeight: 600, color: "#3D3833" }}>{plat.how}</span>
+                      <span style={{ fontSize: 14, fontWeight: 600, color: "#3D3833" }}>{plat.id === "x" ? "Prove it on X" : plat.how}</span>
+                      {plat.id === "x" && (
+                        <p style={{ margin: "0 0 2px", fontSize: 14, lineHeight: 1.5, color: "#6F6860" }}>
+                          Add <strong style={{ fontWeight: 600, color: "#1C1917" }}>{handle}</strong> to your X display name, or post the tweet below — then paste a link to any of your tweets.
+                        </p>
+                      )}
                       <div style={{ boxSizing: "border-box", borderRadius: 20, background: "#111111", color: "#FFFFFF", padding: "18px 18px 18px 20px", display: "flex", flexDirection: "column", gap: 14, boxShadow: "0 14px 30px rgba(20, 15, 10, 0.18)" }}>
                         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                           <span aria-hidden="true" style={{ width: 34, height: 34, borderRadius: "50%", background: "#EE5A5A", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, color: "#111", textTransform: "uppercase" }}>{previewInitial}</span>
@@ -353,9 +358,9 @@ export default function ClaimFreeView({
                         </div>
                       </div>
                       {plat.id === "x" && (
-                        <input value={tweetUrl} onChange={(e) => { setTweetUrl(e.target.value); setError(""); }} placeholder="Paste the tweet link" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={busy} style={{ boxSizing: "border-box", width: "100%", height: 52, padding: "0 20px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 15, color: "#1C1917" }} />
+                        <input value={tweetUrl} onChange={(e) => { setTweetUrl(e.target.value); setError(""); }} placeholder="Paste a link to any of your tweets" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={busy} style={{ boxSizing: "border-box", width: "100%", height: 52, padding: "0 20px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 15, color: "#1C1917" }} />
                       )}
-                      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#6F6860", padding: "0 6px" }}>You can remove it once you&apos;re verified. You keep the keyname.</p>
+                      <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#6F6860", padding: "0 6px" }}>Leave it up — it&apos;s how anyone can check the account is really yours on your page. The keyname itself is yours for good.</p>
                     </div>
                     {error && <p className="mg-err" style={{ margin: 0 }}>{error}</p>}
                     <button type="button" onClick={claim} disabled={busy || !account.trim() || (platform === "x" && !tweetUrl.trim())} style={{ ...bigBtn, opacity: busy || !account.trim() || (platform === "x" && !tweetUrl.trim()) ? 0.5 : 1 }}>{busy ? "Verifying…" : "Check and get it"}</button>
