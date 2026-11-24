@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   searchHandles,
   cartAdd,
@@ -9,7 +9,6 @@ import {
   type SpaceMatch,
   type PayMethod,
 } from "@/lib/atbitcoinClient";
-import { recordMeta, glyphBackground } from "@/lib/records";
 import { addPending } from "./pendingClaims";
 
 const dollars = (cents?: number) =>
@@ -19,7 +18,46 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 type CartItem = { handle: string; price?: number };
 
-export default function ShopView({ onBack }: { onBack: () => void }) {
+// Each result renders as a tilted themed card, cycling these two looks (from the
+// "Add a keyname" concept): pop yellow, then dusk purple.
+type CardTheme = {
+  card: CSSProperties;
+  avatar: CSSProperties;
+  tag: CSSProperties;
+  space: string;
+  takenFg: string;
+  addBg: string;
+  addFg: string;
+  inFg: string;
+  btnBorder: string;
+  btnShadow?: string;
+};
+const POP: CardTheme = {
+  card: { background: "#FFD25A", border: "2.5px solid #111", boxShadow: "0 5px 0 #111", color: "#111", fontFamily: "Lexend, Inter, sans-serif", transform: "rotate(-1.2deg)" },
+  avatar: { background: "#EE5A5A", border: "2.5px solid #111", color: "#111" },
+  tag: { border: "2px solid #111", background: "#FFF6D6", color: "#111" },
+  space: "#5A4300",
+  takenFg: "#5A4300",
+  addBg: "#111111", addFg: "#FFD25A", inFg: "#111111", btnBorder: "2.5px solid #111",
+};
+const DUSK: CardTheme = {
+  card: { background: "linear-gradient(150deg, #2A2C5A, #5B2E7A)", boxShadow: "0 14px 30px rgba(60, 40, 110, 0.28)", color: "#FFFFFF", transform: "rotate(1deg)" },
+  avatar: { background: "rgba(255,255,255,.18)", boxShadow: "inset 0 0 0 2px rgba(255,255,255,.55)", color: "#FFFFFF" },
+  tag: { background: "rgba(255,255,255,.16)", color: "#FFFFFF" },
+  space: "#CFC4F2",
+  takenFg: "#CFC4F2",
+  addBg: "#FFFFFF", addFg: "#2A2C5A", inFg: "#FFFFFF", btnBorder: "0", btnShadow: "inset 0 0 0 2px #FFFFFF",
+};
+const THEMES = [POP, DUSK];
+
+// Avatar colours for a cart row, themed by the name's space (pop for @bitcoin,
+// dusk otherwise) to echo the result cards.
+const cartAvatar = (handle: string): CSSProperties =>
+  handle.split("@")[1] === "bitcoin"
+    ? { background: "#FFD25A", color: "#111111", border: "2px solid #111111" }
+    : { background: "linear-gradient(150deg, #2A2C5A, #5B2E7A)", color: "#FFFFFF" };
+
+export default function ShopView({ onBack, onRedeem }: { onBack: () => void; onRedeem?: () => void }) {
   const [q, setQ] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<SpaceMatch[] | null>(null);
@@ -56,7 +94,7 @@ export default function ShopView({ onBack }: { onBack: () => void }) {
     setCartErr("");
     try {
       await cartAdd(m.handle);
-      setCart((c) => (inCart(m.handle) ? c : [...c, { handle: m.handle, price: m.price }]));
+      setCart((c) => (c.some((x) => x.handle === m.handle) ? c : [...c, { handle: m.handle, price: m.price }]));
     } catch (e) {
       setCartErr((e as Error).message || "Couldn’t add that keyname.");
     } finally {
@@ -77,6 +115,8 @@ export default function ShopView({ onBack }: { onBack: () => void }) {
     }
   };
 
+  const toggle = (m: SpaceMatch) => (inCart(m.handle) ? remove(m.handle) : add(m));
+
   const total = cart.reduce((s, c) => s + (c.price ?? 0), 0);
   const needsEmail = method !== "stripe";
   const emailOk = !needsEmail || EMAIL_RE.test(email.trim());
@@ -89,11 +129,8 @@ export default function ShopView({ onBack }: { onBack: () => void }) {
     try {
       const res = await checkout(method, {
         email: email.trim() || undefined,
-        // Used in prod (https nacho.io); dropped on localhost → pending-claims
-        // flow catches it when the buyer returns to /app.
         returnUrl: `${location.origin}/checkout/success`,
       });
-      // Stash the codes so they auto-redeem when the buyer returns to /app.
       addPending(
         (res.codes ?? []).map((c) => ({ token: c.token, handle: c.handle, short_code: c.short_code })),
       );
@@ -109,162 +146,160 @@ export default function ShopView({ onBack }: { onBack: () => void }) {
     }
   };
 
-  const Glyph = ({ handle }: { handle: string }) => {
-    const meta = recordMeta("txt", handle.split("@")[1] === "bitcoin" ? "bitcoin" : "website");
-    return (
-      <span className="mg-shop-chip" style={{ background: glyphBackground(meta) }} aria-hidden="true">
-        {handle.replace(/^@/, "")[0]?.toUpperCase() ?? "@"}
-      </span>
-    );
-  };
+  const availCount = results?.filter((m) => m.status === "available").length ?? 0;
+  const status = !results
+    ? ""
+    : availCount === 0
+      ? "Taken on every space — try another one."
+      : `${availCount} available. Add the one${availCount > 1 ? "s" : ""} you want.`;
 
   return (
     <>
       <header className="mg-head">
-        <button className="mg-link-btn" onClick={onBack}>
-          ‹ Handles
-        </button>
-        <div className="mg-row-handle" style={{ fontSize: 16 }}>
-          Shop
-        </div>
+        <button className="mg-link-btn" onClick={onBack}>‹ Keynames</button>
+        <div className="mg-row-handle" style={{ fontSize: 16 }}>Add a keyname</div>
       </header>
 
-      {/* Search */}
-      <div className="mg-card">
-        <p className="mg-sub">
-          Search for an available <b>@bitcoin</b> handle. One $25 payment, no renewal — yours forever.
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            search();
-          }}
-          style={{ display: "flex", gap: 8 }}
-        >
-          <input
-            className="mg-input"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="e.g. alice"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-          />
-          <button className="mg-btn mg-btn--primary" style={{ width: "auto", flex: "0 0 auto" }} type="submit" disabled={searching || !q.trim()}>
-            {searching ? <span className="mg-spin" /> : "Search"}
-          </button>
-        </form>
-        {searchErr && <p className="mg-err" style={{ margin: "12px 0 0" }}>{searchErr}</p>}
-      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 32 }}>
+        {/* Left: find + results + redeem */}
+        <div style={{ flex: "1 1 460px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
+          <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+            <label htmlFor="shopq" style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em" }}>Find your keyname</label>
+            <form onSubmit={(e) => { e.preventDefault(); search(); }} style={{ display: "flex", alignItems: "center", gap: 8, height: 60, padding: "0 6px 0 22px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)" }}>
+              <input
+                id="shopq"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="yourname"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                style={{ flex: "1 1 auto", minWidth: 0, height: 48, border: 0, outline: 0, background: "transparent", font: "inherit", fontSize: 18, fontWeight: 500, color: "#1C1917" }}
+              />
+              <button type="submit" disabled={searching || !q.trim()} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: 48, padding: "0 22px", border: 0, borderRadius: 999, font: "inherit", fontSize: 15, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", background: "#1C1917", color: "#FFFFFF", opacity: searching || !q.trim() ? 0.55 : 1 }}>
+                {searching ? "…" : "Search"}
+              </button>
+            </form>
+            {!results && <p style={{ margin: 0, padding: "0 6px", fontSize: 14, color: "#6F6860" }}>Letters, numbers and hyphens. $25 once each, no renewals.</p>}
+            {searchErr && <p className="mg-err" style={{ margin: "4px 0 0" }}>{searchErr}</p>}
+          </section>
 
-      {/* Results */}
-      {results && results.length > 0 && (
-        <div className="mg-list" style={{ margin: "16px 0 18px" }}>
-          {results.map((m) => {
-            const available = m.status === "available";
-            return (
-              <div key={m.handle} className="mg-row" style={{ cursor: "default" }}>
-                <Glyph handle={m.handle} />
-                <div className="mg-row-main">
-                  <div className="mg-row-handle">{m.handle}</div>
-                  <div className="mg-row-sub">
-                    {available ? dollars(m.price) : m.status === "taken" ? "Taken" : m.status}
-                  </div>
+          {results && (
+            <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <p role="status" style={{ margin: 0, padding: "0 6px", fontSize: 15, color: "#6F6860" }}>{status}</p>
+              {results.length > 0 && (
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "stretch", gap: 22, padding: "4px 4px 8px" }}>
+                  {results.map((m, i) => {
+                    const t = THEMES[i % THEMES.length];
+                    const name = m.handle.split("@")[0];
+                    const space = `@${m.handle.split("@")[1] ?? "bitcoin"}`;
+                    const available = m.status === "available";
+                    const inc = inCart(m.handle);
+                    const busy = pending === m.handle;
+                    return (
+                      <div key={m.handle} style={{ flex: "1 1 200px", minWidth: 0, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 18, padding: 22, borderRadius: 22, ...t.card }}>
+                        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+                          <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 46, height: 46, borderRadius: "50%", boxSizing: "border-box", fontSize: 20, fontWeight: 800, textTransform: "uppercase", ...t.avatar }}>{name.charAt(0)}</span>
+                          <span style={{ display: "inline-flex", alignItems: "center", height: 30, padding: "0 12px", borderRadius: 999, fontSize: 13, fontWeight: 700, ...t.tag }}>{available ? `${dollars(m.price) || "$25"} once` : "Taken"}</span>
+                        </div>
+                        <div style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+                          <span style={{ fontSize: 30, lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.03em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</span>
+                          <span style={{ fontSize: 17, fontWeight: 600, color: t.space }}>{space}</span>
+                        </div>
+                        {available ? (
+                          <button type="button" onClick={() => toggle(m)} disabled={busy} aria-pressed={inc} style={{ marginTop: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, height: 50, padding: "0 20px", borderRadius: 999, font: "inherit", fontSize: 15, fontWeight: 700, cursor: "pointer", border: t.btnBorder, boxShadow: t.btnShadow, background: inc ? "transparent" : t.addBg, color: inc ? t.inFg : t.addFg, opacity: busy ? 0.6 : 1 }}>
+                            {busy ? "…" : inc ? "✓ In cart" : "Add to cart"}
+                          </button>
+                        ) : (
+                          <span style={{ marginTop: "auto", display: "inline-flex", alignItems: "center", justifyContent: "center", height: 50, borderRadius: 999, fontSize: 15, fontWeight: 600, background: "rgba(0,0,0,.12)", color: t.takenFg }}>Already taken</span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
-                {available ? (
-                  inCart(m.handle) ? (
-                    <span className="mg-verify on">In cart</span>
-                  ) : (
-                    <button className="mg-verify" onClick={() => add(m)} disabled={pending === m.handle} type="button">
-                      {pending === m.handle ? "Adding…" : "Add"}
-                    </button>
-                  )
-                ) : (
-                  <span className="mg-row-sub" style={{ flex: "0 0 auto" }}>—</span>
-                )}
-              </div>
-            );
-          })}
+              )}
+            </section>
+          )}
+          {cartErr && <p className="mg-err">{cartErr}</p>}
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: "0 6px" }}>
+            <p style={{ margin: 0, padding: "10px 0", fontSize: 15, lineHeight: 1.5, color: "#6F6860" }}>
+              Have an X, Hacker News or Stacker News account?{" "}
+              <a href="/claim" style={{ fontWeight: 600, color: "#1C1917", textDecoration: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap" }}>You may get one free</a>
+            </p>
+            {onRedeem && (
+              <button type="button" onClick={onRedeem} style={{ alignSelf: "flex-start", minHeight: 44, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 15, color: "#6F6860", cursor: "pointer" }}>
+                Already bought a keyname? <span style={{ fontWeight: 600, color: "#1C1917", textDecoration: "underline", textUnderlineOffset: 3 }}>Redeem a code</span>
+              </button>
+            )}
+          </div>
         </div>
-      )}
-      {results && results.length === 0 && (
-        <p className="mg-note">No keynames found for “{q.trim()}”.</p>
-      )}
-      {cartErr && <p className="mg-err">{cartErr}</p>}
 
-      {/* Cart + checkout */}
-      {cart.length > 0 && (
-        <>
-          <p className="mg-section-label">Cart · {dollars(total)}</p>
-          <div className="mg-list" style={{ marginBottom: 16 }}>
-            {cart.map((c) => (
-              <div key={c.handle} className="mg-row" style={{ cursor: "default" }}>
-                <Glyph handle={c.handle} />
-                <div className="mg-row-main">
-                  <div className="mg-row-handle">{c.handle}</div>
-                  <div className="mg-row-sub">{dollars(c.price)}</div>
-                </div>
-                <button className="mg-edit-del" onClick={() => remove(c.handle)} disabled={pending === c.handle} aria-label="Remove" type="button">
-                  ✕
-                </button>
-              </div>
-            ))}
+        {/* Right: cart */}
+        <aside aria-label="Your cart" style={{ flex: "1 1 300px", maxWidth: 380, minWidth: 0, position: "sticky", top: 24, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 18, padding: 24, borderRadius: 24, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)" }}>
+          <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
+            <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em" }}>Your cart</h2>
+            <span style={{ fontSize: 14, color: "#6F6860" }}>{cart.length === 1 ? "1 keyname" : `${cart.length} keynames`}</span>
           </div>
 
-          <div className="mg-card">
-            <p className="mg-section-label" style={{ margin: "0 0 10px" }}>Pay with</p>
-            <div className="mg-method-tabs">
-              {([["stripe", "Card"], ["lightning", "Lightning"], ["bitcoin", "Bitcoin"]] as [PayMethod, string][]).map(
-                ([m, label]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={`mg-method-tab${method === m ? " on" : ""}`}
-                    onClick={() => setMethod(m)}
-                  >
-                    {label}
-                  </button>
-                ),
-              )}
-            </div>
-            {needsEmail && (
-              <label className="mg-field" style={{ marginTop: 6 }}>
-                <span className="mg-field-label">Email (for your receipt + redeem codes)</span>
+          {cart.length === 0 ? (
+            <p style={{ margin: 0, padding: "18px 0", fontSize: 15, lineHeight: 1.45, color: "#6F6860" }}>Nothing here yet. Search for a keyname and add it.</p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column" }}>
+                {cart.map((c) => (
+                  <li key={c.handle} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52 }}>
+                    <span aria-hidden="true" style={{ flex: "0 0 34px", width: 34, height: 34, borderRadius: "50%", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 700, textTransform: "uppercase", boxSizing: "border-box", ...cartAvatar(c.handle) }}>{c.handle.charAt(0)}</span>
+                    <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 16, fontWeight: 600 }}>{c.handle}</span>
+                    <span style={{ fontSize: 15, color: "#6F6860" }}>{dollars(c.price) || "$25"}</span>
+                    <button type="button" onClick={() => remove(c.handle)} disabled={pending === c.handle} aria-label={`Remove ${c.handle}`} style={{ flex: "0 0 36px", width: 36, height: 36, marginRight: -8, border: 0, borderRadius: "50%", background: "transparent", color: "#6F6860", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 16, borderTop: "1px solid #EBE3D8" }}>
+                <span style={{ fontSize: 15, color: "#3D3833" }}>Total, paid once</span>
+                <span style={{ fontSize: 30, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.03em" }}>{dollars(total) || "$0"}</span>
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#6F6860" }}>Pay with</span>
+                <div role="group" aria-label="Payment method" style={{ display: "flex", gap: 6 }}>
+                  {([["stripe", "Card"], ["bitcoin", "Bitcoin"], ["lightning", "Lightning"]] as [PayMethod, string][]).map(([m, label]) => {
+                    const on = method === m;
+                    return (
+                      <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={on} style={{ flex: "1 1 0", minWidth: 0, height: 44, padding: "0 8px", border: 0, borderRadius: 999, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", background: on ? "#1C1917" : "#FFFFFF", color: on ? "#FFFFFF" : "#1C1917", boxShadow: `inset 0 0 0 1px ${on ? "#1C1917" : "#E3DACE"}` }}>{label}</button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {needsEmail && (
                 <input
-                  className="mg-input"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
+                  placeholder="Email for your receipt + codes"
                   type="email"
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
+                  aria-label="Email for your receipt and codes"
+                  style={{ height: 48, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FBF6EF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 15, color: "#1C1917" }}
                 />
-              </label>
-            )}
-            <button
-              className="mg-btn mg-btn--primary"
-              style={{ marginTop: 6 }}
-              onClick={pay}
-              disabled={paying || !emailOk}
-            >
-              {paying ? <span className="mg-spin" /> : null}
-              {paying ? "Starting checkout…" : `Pay ${dollars(total)}`}
-            </button>
-            {payErr && <p className="mg-err">{payErr}</p>}
-          </div>
+              )}
 
-          <p className="mg-note">
-            You’ll finish payment on atbitcoin, then come back here — your new
-            keynames bind to this keystore automatically once the payment settles.
-          </p>
-        </>
-      )}
+              <button type="button" onClick={pay} disabled={paying || !emailOk} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, height: 54, borderRadius: 999, border: 0, font: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer", background: "#1C1917", color: "#FFFFFF", opacity: paying || !emailOk ? 0.6 : 1 }}>
+                {paying ? "Starting checkout…" : `Pay ${dollars(total) || "$0"}`}
+              </button>
+              {payErr && <p className="mg-err" style={{ margin: 0 }}>{payErr}</p>}
 
-      <p className="mg-note" style={{ textAlign: "center" }}>
-        Have an X, Hacker News or Stacker News account?{" "}
-        <a href="/claim" style={{ fontWeight: 600 }}>You may get one free ↗</a>
-      </p>
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: "#6F6860" }}>You&apos;ll pay on a secure checkout page and come straight back. Your new keynames show up here as soon as the payment clears.</p>
+            </div>
+          )}
+        </aside>
+      </div>
     </>
   );
 }

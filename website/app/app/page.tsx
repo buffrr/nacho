@@ -235,7 +235,7 @@ export default function AppPage() {
       />
     );
   } else if (view === "shop") {
-    body = <ShopView onBack={() => setView("dashboard")} />;
+    body = <ShopView onBack={() => setView("dashboard")} onRedeem={() => setView("redeem")} />;
   } else if (view === "redeem") {
     body = (
       <RedeemView
