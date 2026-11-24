@@ -57,7 +57,17 @@ const cartAvatar = (handle: string): CSSProperties =>
     ? { background: "#FFD25A", color: "#111111", border: "2px solid #111111" }
     : { background: "linear-gradient(150deg, #2A2C5A, #5B2E7A)", color: "#FFFFFF" };
 
-export default function ShopView({ onBack, onRedeem }: { onBack: () => void; onRedeem?: () => void }) {
+export default function ShopView({
+  onBack,
+  onRedeem,
+  onFree,
+  firstTime = false,
+}: {
+  onBack: () => void;
+  onRedeem?: () => void;
+  onFree?: () => void; // in-app free flow (falls back to the /claim page)
+  firstTime?: boolean; // the zero-keyname "Get your first keyname" variant
+}) {
   const [q, setQ] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<SpaceMatch[] | null>(null);
@@ -155,22 +165,30 @@ export default function ShopView({ onBack, onRedeem }: { onBack: () => void; onR
 
   return (
     <>
-      <header className="mg-head">
-        <button className="mg-link-btn" onClick={onBack}>‹ Keynames</button>
-        <div className="mg-row-handle" style={{ fontSize: 16 }}>Add a keyname</div>
-      </header>
+      {firstTime ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: "4px 0 8px" }}>
+          <h1 style={{ margin: 0, fontSize: "clamp(32px, 5vw, 46px)", lineHeight: 1.05, fontWeight: 700, letterSpacing: "-0.04em" }}>Get your first keyname</h1>
+          <p style={{ margin: 0, maxWidth: 560, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>A name like you@bitcoin that you hold with your own keys. Yours for $25 once, or free with an eligible account.</p>
+        </div>
+      ) : (
+        <header className="mg-head">
+          <button className="mg-link-btn" onClick={onBack}>‹ Keynames</button>
+          <div className="mg-row-handle" style={{ fontSize: 16 }}>Add a keyname</div>
+        </header>
+      )}
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 32 }}>
         {/* Left: find + results + redeem */}
         <div style={{ flex: "1 1 460px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
           <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <label htmlFor="shopq" style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em" }}>Find your keyname</label>
-            <form onSubmit={(e) => { e.preventDefault(); search(); }} style={{ display: "flex", alignItems: "center", gap: 8, height: 60, padding: "0 6px 0 22px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)" }}>
+            {!firstTime && <label htmlFor="shopq" style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em" }}>Find your keyname</label>}
+            <form onSubmit={(e) => { e.preventDefault(); search(); }} style={{ display: "flex", alignItems: "center", gap: 8, height: firstTime ? 68 : 60, padding: `0 6px 0 ${firstTime ? 26 : 22}px`, borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)" }}>
               <input
                 id="shopq"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="yourname"
+                placeholder={firstTime ? "Search for a keyname" : "yourname"}
+                aria-label="Find your keyname"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
@@ -225,7 +243,11 @@ export default function ShopView({ onBack, onRedeem }: { onBack: () => void; onR
           <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: "0 6px" }}>
             <p style={{ margin: 0, padding: "10px 0", fontSize: 15, lineHeight: 1.5, color: "#6F6860" }}>
               Have an X, Hacker News or Stacker News account?{" "}
-              <a href="/claim" style={{ fontWeight: 600, color: "#1C1917", textDecoration: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap" }}>You may get one free</a>
+              {onFree ? (
+                <button type="button" onClick={onFree} style={{ padding: 0, border: 0, background: "transparent", font: "inherit", fontWeight: 600, color: "#1C1917", textDecoration: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap", cursor: "pointer" }}>You may get one free</button>
+              ) : (
+                <a href="/claim" style={{ fontWeight: 600, color: "#1C1917", textDecoration: "underline", textUnderlineOffset: 3, whiteSpace: "nowrap" }}>You may get one free</a>
+              )}
             </p>
             {onRedeem && (
               <button type="button" onClick={onRedeem} style={{ alignSelf: "flex-start", minHeight: 44, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 15, color: "#6F6860", cursor: "pointer" }}>
