@@ -107,7 +107,7 @@ export default function AppPage() {
             setPending(stillPending);
             if (claimed.length) {
               update({ ...(sessionRef.current ?? restored), handles });
-              setClaimNotice(`Added ${claimed.join(", ")} to your names.`);
+              setClaimNotice(`Added ${claimed.join(", ")} to your keynames.`);
             }
           })
           .catch(() => {});
@@ -185,8 +185,8 @@ export default function AppPage() {
             <div className="mg-nudge" style={{ background: "#fff7ec", borderColor: "#f2dcc0", marginBottom: 14 }}>
               <p className="mg-nudge-body" style={{ color: "#8a5a1e", margin: 0 }}>
                 {intent === "claim"
-                  ? "Sign in to get your name — or create a new account below."
-                  : "Sign in or create an account to buy a name."}
+                  ? "Sign in to get your keyname — or create a new account below."
+                  : "Sign in or create an account to buy a keyname."}
               </p>
             </div>
           )}
@@ -250,16 +250,16 @@ export default function AppPage() {
     body =
       session.handles.length === 0 ? (
         <div className="mg-card">
-          <h1 className="mg-page-title" style={{ fontSize: 24, marginBottom: 8 }}>Get your first name</h1>
+          <h1 className="mg-page-title" style={{ fontSize: 24, marginBottom: 8 }}>Get your first keyname</h1>
           <p className="mg-sub" style={{ margin: "0 0 16px" }}>
             A name like you@bitcoin — free with a verified X, Hacker News or Stacker
             News account, or $25 once.
           </p>
           {canBuy && (
             <>
-              <button className="mg-btn mg-btn--accent" onClick={() => setView("claimFree")}>Get a free name</button>
+              <button className="mg-btn mg-btn--accent" onClick={() => setView("claimFree")}>Get a free keyname</button>
               <div style={{ height: 10 }} />
-              <button className="mg-btn mg-btn--ghost" onClick={() => setView("shop")}>Buy a name</button>
+              <button className="mg-btn mg-btn--ghost" onClick={() => setView("shop")}>Buy a keyname</button>
             </>
           )}
         </div>
@@ -309,7 +309,7 @@ export default function AppPage() {
         {drawerOpen && (
           <>
             <div className="mg-scrim" onClick={() => setDrawerOpen(false)} />
-            <div className="mg-drawer" role="dialog" aria-modal="true" aria-label="Your names">
+            <div className="mg-drawer" role="dialog" aria-modal="true" aria-label="Your keynames">
               {sidebar(true)}
             </div>
           </>

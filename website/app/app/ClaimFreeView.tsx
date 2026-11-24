@@ -145,7 +145,7 @@ export default function ClaimFreeView({
     switch (reason) {
       case "no_proof":
         return platform === "x"
-          ? "We couldn't verify that tweet. Make sure it's posted and starts with the line above (or the handle is in your display name), then paste its link again."
+          ? "We couldn't verify that tweet. Make sure it's posted and starts with the line above (or the keyname is in your display name), then paste its link again."
           : `We couldn't find the verification line on your ${plat?.label} account yet. Make sure you saved it, then check again.`;
       case "below_threshold": {
         const need = plat?.need ?? "the free tier";
@@ -163,7 +163,7 @@ export default function ClaimFreeView({
         return `We couldn't find that ${plat?.label} account. Check the username and try again.`;
       case "handle_taken":
       case "handle_unavailable":
-        return `${handle} was just taken. Pick another name.`;
+        return `${handle} was just taken. Pick another keyname.`;
       case "unavailable":
         return platform === "x"
           ? "X verification isn't available yet — try Hacker News or Stacker News, or check back soon."
@@ -171,7 +171,7 @@ export default function ClaimFreeView({
       case "rate_limited":
         return "Too many attempts. Wait a minute and try again.";
       case "short_name_paid":
-        return "Short names (4 characters or fewer) are paid-only.";
+        return "Short keynames (4 characters or fewer) are paid-only.";
       default:
         return "Something went wrong finishing up. Try again.";
     }
@@ -180,7 +180,7 @@ export default function ClaimFreeView({
   const submit = async () => {
     setError("");
     if (!canDerive) {
-      setError("Sign in with your seed phrase or passkey to get a name.");
+      setError("Sign in with your seed phrase or passkey to get a keyname.");
       return;
     }
     if (!platform) return setError("Choose an account to verify.");
@@ -233,12 +233,12 @@ export default function ClaimFreeView({
       <>
         <header className="mg-head">
           <button className="mg-link-btn" onClick={onBack}>‹ Handles</button>
-          <div className="mg-row-handle" style={{ fontSize: 16 }}>Get a name</div>
+          <div className="mg-row-handle" style={{ fontSize: 16 }}>Get a keyname</div>
         </header>
         <div className="mg-card">
           <h1 className="mg-title" style={{ fontSize: 22 }}>{claimedHandle} is yours</h1>
           <p className="mg-sub" style={{ marginBottom: 0 }}>
-            It's bound to a new key in this keystore and now appears in your names.
+            It's bound to a new key in this keystore and now appears in your keynames.
             Registration commits on the network shortly (usually within a few hours).
             {plat ? ` Your ${plat.label} account is lined up as a record — open ${claimedHandle} once it's live to publish it in a tap.` : " You can start adding records once it's live."}
           </p>
@@ -254,7 +254,7 @@ export default function ClaimFreeView({
       <>
         <header className="mg-head">
           <button className="mg-link-btn" onClick={onBack}>‹ Handles</button>
-          <div className="mg-row-handle" style={{ fontSize: 16 }}>Get a free name</div>
+          <div className="mg-row-handle" style={{ fontSize: 16 }}>Get a free keyname</div>
         </header>
 
         <div className="mg-card">
@@ -263,7 +263,7 @@ export default function ClaimFreeView({
             or $25 once.
           </p>
           <label className="mg-field" style={{ marginBottom: 0 }}>
-            <span className="mg-field-label">Your handle</span>
+            <span className="mg-field-label">Your keyname</span>
             <div style={{ display: "flex", alignItems: "center", gap: 2, height: 56, padding: "0 20px", background: "var(--bg)", borderRadius: 999 }}>
               <input
                 value={name}
@@ -282,7 +282,7 @@ export default function ClaimFreeView({
 
           <div style={{ minHeight: 22, marginTop: 10, fontSize: 14 }}>
             {tooShort ? (
-              <span style={{ color: "#b4540f" }}>Short names (4 or fewer) are paid-only.</span>
+              <span style={{ color: "#b4540f" }}>Short keynames (4 or fewer) are paid-only.</span>
             ) : avail === "checking" ? (
               <span style={{ color: "#9b9284" }}>Checking…</span>
             ) : avail === "available" ? (
@@ -304,7 +304,7 @@ export default function ClaimFreeView({
 
         {onPaidInstead && (
           <button className="mg-btn mg-btn--ghost" style={{ marginTop: 10 }} onClick={onPaidInstead}>
-            Buy a name instead
+            Buy a keyname instead
           </button>
         )}
       </>

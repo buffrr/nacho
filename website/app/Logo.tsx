@@ -1,6 +1,9 @@
-// The nacho logo, ported from the app (src/screens/onboarding/Home.tsx). The
-// triangle stays brand orange; the "NACHO" wordmark uses currentColor so it
-// flips white/dark with the theme (set via CSS `color`).
+// The nacho wordmark, ported from the app (src/screens/onboarding/Home.tsx
+// LIGHT_LOGO). The chip stays brand orange; the outer letters (n, o) use
+// currentColor so they flip with the theme, and the letters sitting ON the
+// orange chip (the a, c and the chip's inner notch) are always WHITE so they
+// read against the orange — e.g. light theme = n<ac>ho with black outer letters
+// and a white "ac" on the chip.
 export function Logo({
   height = 60,
   className,
@@ -30,11 +33,11 @@ export function Logo({
       />
       <path
         d="M135.944 60.455H119.653C113.768 60.4552 109.354 63.9764 109.354 69.0224C109.354 74.0162 113.715 77.4334 119.653 77.4336H142.933L135.944 86.4748H119.653C107.462 86.4746 98.4756 78.7477 98.4756 68.5499C98.4756 58.2468 107.462 51.3085 119.653 51.3083H142.933L135.944 60.455Z"
-        fill="currentColor"
+        fill="#ffffff"
       />
       <path
         d="M157.64 63.7656H178.555V51.3083H189.38V86.4748H178.555V72.9123H157.64V86.4748H146.709V51.3083H157.64V63.7656Z"
-        fill="currentColor"
+        fill="#ffffff"
       />
       <path
         fillRule="evenodd"
@@ -46,7 +49,7 @@ export function Logo({
         fillRule="evenodd"
         clipRule="evenodd"
         d="M48.7224 77.8447L65.1481 54.6723C66.589 52.6647 68.6812 50.7314 71.9792 50.7314C75.2771 50.7314 77.3693 52.6647 78.8102 54.6723L95.2359 77.8447C97.8025 81.4653 95.2145 86.4748 90.7775 86.4748H53.1809C48.7438 86.4748 46.1558 81.4653 48.7224 77.8447ZM61.8707 77.4336L71.9792 63.1355L82.0876 77.4336H61.8707Z"
-        fill="currentColor"
+        fill="#ffffff"
       />
     </svg>
   );

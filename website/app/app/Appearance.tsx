@@ -222,7 +222,7 @@ export default function Appearance({ value: r, onChange, onReset, dirty, publish
           <button type="button" className="mg-btn mg-btn--ghost" onClick={onReset} disabled={publishing}>Reset changes</button>
         </div>
       ) : null}
-      {!canEdit ? <p className="ap-note">This name is view-only on this device — import its key to publish.</p> : null}
+      {!canEdit ? <p className="ap-note">This keyname is view-only on this device — import its key to publish.</p> : null}
     </div>
   );
 }

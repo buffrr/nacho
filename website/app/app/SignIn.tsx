@@ -44,7 +44,7 @@ export default function SignIn({
     source: "passkey" | "seed",
     credentialId?: string,
   ) => {
-    setStatus("Finding your names…");
+    setStatus("Finding your keynames…");
     const xpub = xpubFromXprv(xprv);
     const handles = await discoverOwned(xpub).catch(() => []);
     onSignedIn({ xprv, xpub, mnemonic, handles, source, credentialId });
@@ -101,7 +101,7 @@ export default function SignIn({
     const handle = keyHandle.trim().toLowerCase();
     const key = keyHex.trim().toLowerCase();
     if (!HANDLE_RE.test(handle)) {
-      setError("Enter the full name, e.g. alice@bitcoin.");
+      setError("Enter the full keyname, e.g. alice@bitcoin.");
       return;
     }
     if (!isValidPrivkeyHex(key)) {
@@ -109,14 +109,14 @@ export default function SignIn({
       return;
     }
     setBusy("key");
-    setStatus("Checking the key controls this name…");
+    setStatus("Checking the key controls this keyname…");
     try {
       // The key must control the handle: its x-only pubkey → P2TR script must
       // match the handle's on-network controlling script (anchor-verified).
       const ourScript = p2trScriptFromPub(pubFromPrv(key)).toLowerCase();
       const onchain = await resolveScript(handle);
       if (!onchain) {
-        setError("Couldn't find that name on the network. Check the name and try again.");
+        setError("Couldn't find that keyname on the network. Check the keyname and try again.");
         setBusy(null);
         setStatus("");
         return;
@@ -142,7 +142,7 @@ export default function SignIn({
   return (
     <div className="mg-card">
       <h1 className="mg-title">Sign in</h1>
-      <p className="mg-sub">View and edit the names you own.</p>
+      <p className="mg-sub">View and edit the keynames you own.</p>
 
       {/* Passkey — shown on the chooser only */}
       {mode === "choose" && passkeys && (
@@ -222,7 +222,7 @@ export default function SignIn({
       {mode === "key" && (
         <>
           <label className="mg-field">
-            <span className="mg-field-label">Name</span>
+            <span className="mg-field-label">Keyname</span>
             <input
               className="mg-input"
               value={keyHandle}
@@ -254,7 +254,7 @@ export default function SignIn({
             disabled={working || !keyHandle.trim() || !keyHex.trim()}
           >
             {busy === "key" ? <span className="mg-spin" /> : null}
-            {busy === "key" ? status || "Checking…" : "Import name"}
+            {busy === "key" ? status || "Checking…" : "Import keyname"}
           </button>
           <div className="mg-or">or</div>
           <button className="mg-btn mg-btn--ghost" onClick={() => setMode("choose")} disabled={working}>
@@ -267,7 +267,7 @@ export default function SignIn({
 
       <p className="mg-note">
         {mode === "key"
-          ? "Get a name's key from the nacho app → the name → Show secret key. It controls only that one name."
+          ? "Get a keyname's key from the nacho app → the keyname → Show secret key. It controls only that one keyname."
           : "Your keys stay in this browser. Nothing is uploaded, and we never see your seed phrase."}
       </p>
     </div>

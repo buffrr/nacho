@@ -58,7 +58,7 @@ export default function ShopView({ onBack }: { onBack: () => void }) {
       await cartAdd(m.handle);
       setCart((c) => (inCart(m.handle) ? c : [...c, { handle: m.handle, price: m.price }]));
     } catch (e) {
-      setCartErr((e as Error).message || "Couldn’t add that name.");
+      setCartErr((e as Error).message || "Couldn’t add that keyname.");
     } finally {
       setPending(null);
     }
@@ -103,7 +103,7 @@ export default function ShopView({ onBack }: { onBack: () => void }) {
       setPaying(false);
       setPayErr(
         err.status === 409
-          ? err.data?.message ?? "Some names were just taken — refresh your cart."
+          ? err.data?.message ?? "Some keynames were just taken — refresh your cart."
           : err.message ?? "Couldn’t start checkout. Try again.",
       );
     }
@@ -188,7 +188,7 @@ export default function ShopView({ onBack }: { onBack: () => void }) {
         </div>
       )}
       {results && results.length === 0 && (
-        <p className="mg-note">No names found for “{q.trim()}”.</p>
+        <p className="mg-note">No keynames found for “{q.trim()}”.</p>
       )}
       {cartErr && <p className="mg-err">{cartErr}</p>}
 
@@ -256,7 +256,7 @@ export default function ShopView({ onBack }: { onBack: () => void }) {
 
           <p className="mg-note">
             You’ll finish payment on atbitcoin, then come back here — your new
-            names bind to this keystore automatically once the payment settles.
+            keynames bind to this keystore automatically once the payment settles.
           </p>
         </>
       )}

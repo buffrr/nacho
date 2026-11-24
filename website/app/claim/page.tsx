@@ -3,9 +3,9 @@ import type { CSSProperties } from "react";
 import { SiteNav } from "../SiteNav";
 
 export const metadata: Metadata = {
-  title: "Free name · nacho",
+  title: "Free keyname · nacho",
   description:
-    "Register a nacho name for free during early access if you have a verified X, Hacker News or Stacker News account.",
+    "Register a nacho keyname for free during early access if you have a verified X, Hacker News or Stacker News account.",
   robots: { index: false, follow: false },
 };
 
@@ -50,7 +50,7 @@ export default function Claim() {
 
       <section style={{ ...CONTENT, padding: "40px 24px 10px", textAlign: "center" }}>
         <div style={{ display: "inline-block", fontSize: 12.5, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "#8F3610", background: "#FDF1E6", borderRadius: 999, padding: "5px 12px" }}>Early access</div>
-        <h1 style={{ margin: "16px 0 0", fontSize: 44, lineHeight: 1.08, fontWeight: 700, letterSpacing: "-0.03em" }}>Free name with a verified account</h1>
+        <h1 style={{ margin: "16px 0 0", fontSize: 44, lineHeight: 1.08, fontWeight: 700, letterSpacing: "-0.03em" }}>Free keyname with a verified account</h1>
         <p style={{ margin: "16px auto 0", fontSize: 18, lineHeight: 1.5, color: BODY, maxWidth: 560 }}>
           You can register a name for free if you have an account on X, Hacker News or Stacker News. Pick a name, verify your account, and get it — right here on the web.
         </p>
@@ -65,7 +65,7 @@ export default function Claim() {
         </div>
 
         <div style={{ marginTop: 22, background: "#FFFFFF", borderRadius: 20, boxShadow: CARD_SHADOW, padding: 24, textAlign: "center" }}>
-          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.01em" }}>Get your free name</div>
+          <div style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.01em" }}>Get your free keyname</div>
           <p style={{ margin: "8px auto 16px", fontSize: 15, lineHeight: 1.5, color: BODY, maxWidth: 440 }}>
             Pick a name, prove a qualifying account, and it&apos;s yours — right here or in the nacho app. Or buy any name for $25.
           </p>
@@ -78,11 +78,11 @@ export default function Claim() {
 
       <section style={{ ...CONTENT, padding: "16px 24px 48px" }}>
         <h2 style={{ margin: "0 0 2px", fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>The rules</h2>
-        <Rule h="One free name per account." p="Each X, Hacker News or Stacker News account can get one once." />
-        <Rule h="Short names are paid only." p="Names of four characters or fewer cost $25 on every route." />
+        <Rule h="One free keyname per account." p="Each X, Hacker News or Stacker News account can get one once." />
+        <Rule h="Short keynames are paid only." p="Names of four characters or fewer cost $25 on every route." />
         <Rule h="No reservation needed." p="Names aren't held while you verify — you only get one once your account is proven, so nobody can block a name without a qualifying account." />
         <Rule h="The name is yours either way." p="Remove the proof later and you keep the name, but it&apos;s no longer verified." />
-        <Rule h="Get it on the web or in the app." p="Verify and get it here, or enter a redeem code in the nacho app — either attaches the name to your keystore." />
+        <Rule h="Get it on the web or in the app." p="Verify and get it here, or enter a redeem code in the nacho app — either attaches the keyname to your keystore." />
       </section>
 
       <footer style={{ ...CONTENT, maxWidth: 1000, padding: "20px 24px 40px", borderTop: "1px solid #EAE2D6" }}>

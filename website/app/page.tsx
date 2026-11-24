@@ -348,8 +348,8 @@ export default function Home() {
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6F6860" strokeWidth="2" strokeLinecap="round" style={{ flex: "0 0 18px" }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
                 <input
                   type="text"
-                  aria-label="Look up a name"
-                  placeholder="Look up a name"
+                  aria-label="Look up a keyname"
+                  placeholder="Look up a keyname"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   autoCapitalize="none"
@@ -437,7 +437,7 @@ export default function Home() {
         <section id="own" style={{ ...CONTENT, padding: "0 24px", display: "flex", flexDirection: "column", gap: 40 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 620 }}>
             <h2 style={{ margin: 0, fontSize: "clamp(30px, 4vw, 42px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Every username you have is borrowed.</h2>
-            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Change platforms, break a rule, or watch a company shut down, and the name goes with it. Add a name and it stays yours for good.</p>
+            <p style={{ margin: 0, fontSize: 18, lineHeight: 1.5, color: "#3D3833" }}>Change platforms, break a rule, or watch a company shut down, and the name goes with it. Get a keyname and your name stays yours for good.</p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 28, padding: "8px 4px" }}>
             <div className="ownc ownL" style={{ position: "relative", flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#E9E2D8", border: "2px dashed #B9AFA2", padding: "30px 26px", display: "flex", flexDirection: "column", gap: 18 }}>
@@ -451,7 +451,7 @@ export default function Home() {
             </div>
             <div className="ownc ownR" style={{ position: "relative", flex: "1 1 300px", minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#050805", color: "#39FF14", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", textShadow: "0 0 8px rgba(57, 255, 20, 0.35)", boxShadow: "0 24px 52px rgba(5, 8, 5, 0.35)", padding: "30px 26px", display: "flex", flexDirection: "column", gap: 18 }}>
               <span aria-hidden="true" className="ostamp" style={{ borderColor: "#39FF14", color: "#39FF14", transform: "rotate(-6deg)" }}>YOURS</span>
-              <h3 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, fontWeight: 600, color: "#39FF14" }}><Seal size={18} fill="#23995A" /> <span>A Spaces name</span></h3>
+              <h3 style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, fontWeight: 600, color: "#39FF14" }}><Seal size={18} fill="#23995A" /> <span>A keyname</span></h3>
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14, fontSize: 16, lineHeight: 1.4, fontWeight: 500 }}>
                 {["Lives on keys only you hold", "Can't be closed or taken down, not even by us", "Ownership anchored in Bitcoin", "No account, no email, no sign-in"].map((t) => (
                   <li key={t} style={{ display: "flex", gap: 12 }}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#23995A" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 20px", marginTop: 1 }}><path d="M5.5 12.5l4.5 4.5 8.5-9.5" /></svg>{t}</li>
@@ -519,7 +519,7 @@ export default function Home() {
       <footer style={{ ...CONTENT, marginTop: "auto", padding: "0 24px 48px", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "16px 32px" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           <span style={{ display: "inline-flex", color: "#1C1917" }}><LogoMark /></span>
-          <p style={{ margin: 0, fontSize: 13, color: "#6F6860" }}>Names on the Spaces protocol · © 2026 Impervious Inc</p>
+          <p style={{ margin: 0, fontSize: 13, color: "#6F6860" }}>Keynames on the Spaces protocol · © 2026 Impervious Inc</p>
         </div>
         <nav aria-label="Footer" style={{ display: "flex", flexWrap: "wrap", gap: "0 4px", fontSize: 14, fontWeight: 500 }}>
           {[

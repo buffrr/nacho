@@ -71,7 +71,7 @@ export default function CheckoutSuccess() {
     return (
       <Frame>
         <div className="mg-card">
-          <span className="mg-spin" /> Confirming your payment and setting up your names…
+          <span className="mg-spin" /> Confirming your payment and setting up your keynames…
         </div>
       </Frame>
     );
@@ -96,9 +96,9 @@ export default function CheckoutSuccess() {
     return (
       <Frame>
         <div className="mg-card">
-          <p className="mg-sub" style={{ margin: 0 }}>Nothing to set up here. Open your names to manage them.</p>
+          <p className="mg-sub" style={{ margin: 0 }}>Nothing to set up here. Open your keynames to manage them.</p>
         </div>
-        <a className="mg-btn mg-btn--primary" style={{ marginTop: 16 }} href="/app">Go to my names</a>
+        <a className="mg-btn mg-btn--primary" style={{ marginTop: 16 }} href="/app">Go to my keynames</a>
       </Frame>
     );
   }
@@ -108,7 +108,7 @@ export default function CheckoutSuccess() {
     <Frame>
       <div className="mg-card">
         <h1 className="mg-title" style={{ fontSize: 20 }}>
-          {claimed.length > 0 ? "Your names are yours 🎉" : "Payment is processing"}
+          {claimed.length > 0 ? "Your keynames are yours 🎉" : "Payment is processing"}
         </h1>
         {claimed.length > 0 && (
           <p className="mg-section-label" style={{ margin: "10px 0 8px" }}>Added</p>
@@ -118,11 +118,11 @@ export default function CheckoutSuccess() {
         ))}
         <p className="mg-sub" style={{ margin: "14px 0 0" }}>
           {state === "processing"
-            ? "Your payment is still settling (on-chain can take a few minutes). Your names will appear in your list automatically when it clears."
+            ? "Your payment is still settling (on-chain can take a few minutes). Your keynames will appear in your list automatically when it clears."
             : "They’re bound to new keys in this keystore and ready to edit."}
         </p>
       </div>
-      <a className="mg-btn mg-btn--primary" style={{ marginTop: 16 }} href="/app">Go to my names</a>
+      <a className="mg-btn mg-btn--primary" style={{ marginTop: 16 }} href="/app">Go to my keynames</a>
     </Frame>
   );
 }

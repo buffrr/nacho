@@ -5,6 +5,11 @@
 // they always load on the web.
 //
 // TEAMID.bundleId — Team 4MA7A64R76, bundle com.impervious.nacho.
+//
+// The `webcredentials` block authorizes the app to create and use passkeys
+// scoped to nacho.io (WebAuthn RP id = nacho.io). It pairs with the
+// `webcredentials:nacho.io` associated-domains entitlement in app.json; both
+// are required for passkey-held seeds (see src/passkey.ts).
 export const dynamic = "force-static";
 
 const AASA = {
@@ -17,6 +22,9 @@ const AASA = {
         ],
       },
     ],
+  },
+  webcredentials: {
+    apps: ["4MA7A64R76.com.impervious.nacho"],
   },
 };
 

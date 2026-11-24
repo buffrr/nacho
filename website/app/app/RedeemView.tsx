@@ -25,7 +25,7 @@ export default function RedeemView({
     const c = code.trim();
     setError("");
     if (!c) return setError("Enter your redeem code.");
-    if (!session.xpub) return setError("Sign in with your seed phrase to get a name.");
+    if (!session.xpub) return setError("Sign in with your seed phrase to get a keyname.");
 
     setBusy(true);
     const path = nextDerivedPath(session.handles);
@@ -66,7 +66,7 @@ export default function RedeemView({
           </h1>
           <p className="mg-sub" style={{ marginBottom: 0 }}>
             It’s bound to a new key in this keystore and now appears in your
-            names. Open it to add records and verify your accounts.
+            keynames. Open it to add records and verify your accounts.
           </p>
         </div>
         <button className="mg-btn mg-btn--primary" style={{ marginTop: 16 }} onClick={onBack}>
@@ -120,7 +120,7 @@ export default function RedeemView({
 
       <p className="mg-note">
         Your redeem code came from a purchase on atbitcoin (web) or from the app.
-        Redeeming binds that name to a new key here.
+        Redeeming binds that keyname to a new key here.
       </p>
     </>
   );

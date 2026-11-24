@@ -113,8 +113,8 @@ export default async function HandlePage({
       </main>
 
       <footer style={{ position: "relative", marginTop: "auto", padding: "8px 20px 40px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, textAlign: "center" }}>
-        <a href="/#get" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 46, padding: "0 20px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get your own name</a>
-        <p style={{ margin: 0, fontSize: 13, color: "var(--text)", opacity: 0.7 }}>One name for your socials, payments and keys</p>
+        <a href="/#get" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 46, padding: "0 20px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get your own keyname</a>
+        <p style={{ margin: 0, fontSize: 13, color: "var(--text)", opacity: 0.7 }}>One keyname for your socials, payments and keys</p>
       </footer>
     </div>
   );
@@ -156,7 +156,7 @@ function NotFound({ handle, invalid }: { handle: string; invalid?: boolean }) {
       <div aria-hidden="true" style={{ width: 80, height: 80, borderRadius: "50%", background: `linear-gradient(180deg, hsl(${hue} 12% 74%), hsl(${hue} 10% 62%))`, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, fontWeight: 600 }}>{initials(handle)}</div>
       <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: "-0.03em", wordBreak: "break-word" }}>{handle}</h1>
       <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#6F6860", maxWidth: 320 }}>
-        {invalid ? "That isn't a name. Names look like name@example — e.g. grace@key." : "We couldn't find this name. It may be unregistered."}
+        {invalid ? "That isn't a keyname. Keynames look like name@example — e.g. grace@key." : "We couldn't find this keyname. It may be unregistered."}
       </p>
       {!invalid ? (
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 4 }}>

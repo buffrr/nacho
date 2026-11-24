@@ -118,7 +118,7 @@ export default function Dashboard({
       <PasskeyOffer session={session} onSessionChange={onSessionChange} variant="nudge" />
 
       <div className="mg-list-head">
-        <h1 className="mg-page-title">Your names</h1>
+        <h1 className="mg-page-title">Your keynames</h1>
         {canBuy && (
           <button className="mg-link-btn" onClick={refresh} disabled={refreshing}>
             {refreshing ? "Refreshing…" : "Refresh"}
@@ -129,11 +129,11 @@ export default function Dashboard({
       {handles.length === 0 ? (
         <div className="mg-card">
           <p className="mg-sub" style={{ margin: "0 0 16px" }}>
-            You don&apos;t have any names yet. Get one — free with a verified X,
+            You don&apos;t have any keynames yet. Get one — free with a verified X,
             Hacker News or Stacker News account, or $25 once.
           </p>
           {canBuy && (
-            <button className="mg-btn mg-btn--primary" onClick={onAdd}>Get a name</button>
+            <button className="mg-btn mg-btn--primary" onClick={onAdd}>Get a keyname</button>
           )}
         </div>
       ) : (
@@ -158,7 +158,7 @@ export default function Dashboard({
 
       {canBuy && handles.length > 0 && (
         <button className="mg-btn mg-btn--ghost" style={{ marginTop: 12 }} onClick={onAdd}>
-          + Get another name
+          + Get another keyname
         </button>
       )}
 

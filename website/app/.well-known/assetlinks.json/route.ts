@@ -24,7 +24,13 @@ const SHA256_FINGERPRINTS = (
 
 const ASSETLINKS = [
   {
-    relation: ["delegate_permission/common.handle_all_urls"],
+    // App Links (nacho.io/<handle> opens the app) AND passkeys. Android's
+    // Credential Manager requires `get_login_creds` for a passkey scoped to
+    // this domain (RP id = nacho.io; see src/passkey.ts).
+    relation: [
+      "delegate_permission/common.handle_all_urls",
+      "delegate_permission/common.get_login_creds",
+    ],
     target: {
       namespace: "android_app",
       package_name: "com.impervious.nacho",

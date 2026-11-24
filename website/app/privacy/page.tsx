@@ -20,7 +20,7 @@ export default function PrivacyPage() {
       <p className="updated">Last updated: September 8, 2026</p>
 
       <p>
-        nacho (“the app”) is a self-custodial name and identity app for the
+        nacho (“the app”) is a self-custodial keyname and identity app for the
         Spaces protocol, published by Impervious Inc (“we”, “us”). This policy
         explains what information the app handles and how. We built nacho to
         collect as little as possible: <strong>it has no user accounts and
@@ -31,7 +31,7 @@ export default function PrivacyPage() {
         <strong>The short version.</strong> Your private keys and data stay on
         your device. We don’t operate accounts, run ads, or use third-party
         analytics or tracking. The only information that leaves your device is
-        what’s technically required to resolve names, register a name, and
+        what’s technically required to resolve keynames, register a keyname, and
         verify a purchase — described below.
       </div>
 
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           us or anyone else. Signing happens on-device.
         </li>
         <li>
-          <strong>App data.</strong> Your names, their records, resolve
+          <strong>App data.</strong> Your keynames, their records, resolve
           history, and settings are stored locally on the device. Any backup you
           create is a file you control and choose where to save.
         </li>
@@ -58,15 +58,15 @@ export default function PrivacyPage() {
       </p>
       <ul>
         <li>
-          <strong>Resolving names.</strong> When you look up or scan a handle,
-          the name is sent to Spaces-protocol relays and the operator’s
+          <strong>Resolving keynames.</strong> When you look up or scan a handle,
+          the keyname is sent to Spaces-protocol relays and the operator’s
           resolver to fetch its public records and trust status. Standard network
           metadata (such as your IP address) is visible to those servers, as with
           any internet request.
         </li>
         <li>
-          <strong>Registering &amp; managing a name.</strong> Reserving or
-          registering a name sends the name and its public key to the
+          <strong>Registering &amp; managing a keyname.</strong> Reserving or
+          registering a keyname sends the keyname and its public key to the
           operator’s server. No private keys are ever sent.
         </li>
         <li>
@@ -80,7 +80,7 @@ export default function PrivacyPage() {
 
       <h2>Camera</h2>
       <p>
-        The Scan feature uses your camera to read QR codes and printed names.
+        The Scan feature uses your camera to read QR codes and printed keynames.
         Camera frames are processed <strong>entirely on your device</strong> and
         are never uploaded or stored. The camera is only active while the Scan
         screen is open.
@@ -105,8 +105,8 @@ export default function PrivacyPage() {
           purchases.
         </li>
         <li>
-          <strong>Spaces-protocol relays and the name operator</strong> —
-          resolving and registering names.
+          <strong>Spaces-protocol relays and the keyname operator</strong> —
+          resolving and registering keynames.
         </li>
       </ul>
 
@@ -135,7 +135,7 @@ export default function PrivacyPage() {
       <h2>Your choices</h2>
       <p>
         Because there is no account, you control your data directly: delete
-        individual names or your resolve history in the app, erase your
+        individual keynames or your resolve history in the app, erase your
         keystore, or uninstall the app to remove local data from your device.
       </p>
 

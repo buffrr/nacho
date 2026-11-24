@@ -48,7 +48,7 @@ export function CardActions({ handle }: { handle: string }) {
   return (
     <>
       <div className="cardactions">
-        <button type="button" className="shareb" onClick={copyHandle} aria-label={copied ? "Copied" : "Copy name"}>
+        <button type="button" className="shareb" onClick={copyHandle} aria-label={copied ? "Copied" : "Copy keyname"}>
           {copied ? (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 6 9 17l-5-5" />
@@ -86,7 +86,7 @@ export function CardActions({ handle }: { handle: string }) {
             // context (otherwise <main>/records paint over it). Wrapper carries
             // the CSS scope + tokens but is transparent so it doesn't cover.
             <div className="lp lp-sub" style={{ background: "transparent", minHeight: 0 }}>
-              <div className="modalbg" role="dialog" aria-modal="true" aria-label="Verify this name" onClick={() => setVerifyOpen(false)}>
+              <div className="modalbg" role="dialog" aria-modal="true" aria-label="Verify this keyname" onClick={() => setVerifyOpen(false)}>
                 <div className="modal" onClick={(e) => e.stopPropagation()}>
                   <button type="button" className="modalx" onClick={() => setVerifyOpen(false)} aria-label="Close">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -99,7 +99,7 @@ export function CardActions({ handle }: { handle: string }) {
                       <path d="m9 12 2 2 4-4" />
                     </svg>
                   </div>
-                  <h3>Verify this name</h3>
+                  <h3>Verify this keyname</h3>
                   <p>
                     This page reads a single relay. To confirm{" "}
                     <span className="mhandle">{handle}</span> is anchored on Bitcoin,

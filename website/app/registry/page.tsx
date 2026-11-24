@@ -28,11 +28,11 @@ export default function RegistryPage() {
         </a>
         , a Bitcoin-anchored naming protocol. A top-level space (such as{" "}
         <strong>@bitcoin</strong>) is acquired through a permissionless Bitcoin
-        auction, and its operator issues the names under it.
+        auction, and its operator issues the keynames under it.
       </p>
       <p>
         Handles are issued in batches. Each batch is committed to Bitcoin as a
-        single Merkle root, and every name carries an inclusion proof back to
+        single Merkle root, and every keyname carries an inclusion proof back to
         that on-chain root. Records live off-chain on relays and verify against
         the Bitcoin-anchored root, so no server has to be trusted. As operator we
         run this work: producing the proofs, committing the batches, and keeping

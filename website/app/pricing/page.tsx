@@ -134,7 +134,7 @@ export default function Pricing() {
                 <QualRow badge={<QualBadge bg="#F6D24A" color="#1C1917">SN</QualBadge>} name="Stacker News" req="100,000+ sats stacked" />
               </ul>
               <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-                <a href="/claim" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#FFFFFF", color: INK, boxShadow: "inset 0 0 0 2px #1C1917", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your name free</a>
+                <a href="/claim" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#FFFFFF", color: INK, boxShadow: "inset 0 0 0 2px #1C1917", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname free</a>
                 <p style={{ margin: 0, textAlign: "center", fontSize: 14, color: MUTED }}>Verify here and it&apos;s yours.</p>
               </div>
             </div>
@@ -157,7 +157,7 @@ export default function Pricing() {
                 <PayCheck>No Bitcoin or wallet needed to buy</PayCheck>
               </ul>
               <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-                <a href="/app?add=shop" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#111111", color: "#FFFFFF", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your name</a>
+                <a href="/app?add=shop" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#111111", color: "#FFFFFF", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname</a>
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
                   <span style={chip}><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18" /></svg>Card, via Stripe</span>
                   <span style={chip}><span aria-hidden="true" style={{ fontWeight: 700 }}>₿</span>Bitcoin</span>
@@ -169,9 +169,9 @@ export default function Pricing() {
           </div>
         </section>
 
-        {/* Every name includes */}
+        {/* Every keyname includes */}
         <section style={{ display: "flex", flexDirection: "column", gap: 28 }}>
-          <h2 style={{ margin: 0, fontSize: "clamp(28px, 4vw, 38px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Every name includes</h2>
+          <h2 style={{ margin: 0, fontSize: "clamp(28px, 4vw, 38px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Every keyname includes</h2>
           <ul className="inc">
             <IncTile tile={{ background: "#050805", color: "#39FF14", fontFamily: "'IBM Plex Mono', ui-monospace, monospace" }} bodyColor="#B9FFB3" title="A name that's yours forever" body="Once it's issued, nobody can take it back. Not even us." />
             <IncTile tile={{ background: "#FFFFFF", color: INK, boxShadow: "0 0 0 1px rgba(70, 45, 20, 0.06), 0 12px 30px rgba(70, 45, 20, 0.08)" }} bodyColor={BODY} title="One page for everything" body="Your accounts, your site and how to pay you, at one link." />
@@ -186,6 +186,7 @@ export default function Pricing() {
         <section style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 760 }}>
           <h2 style={{ margin: 0, fontSize: "clamp(28px, 3.6vw, 38px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Questions</h2>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <Faq q="What's a keyname?" a="It's what we call your name. A keyname is a name like alice@bitcoin that you hold with your own keys, so no platform can take it back." />
             <Faq q="Is the free name different from the paid one?" a="No. It's the same name with the same features, and it's yours on the same terms. The only difference is how you get it." />
             <Faq q="What do I have to do for the free one?" a="Post one line from your account, or add it to your profile, saying the name is yours. We check it, and the name is yours. It all happens on the web." />
             <Faq q="Is $25 really a one-time payment?" a="Yes. There is no renewal fee and the name doesn't expire." />
