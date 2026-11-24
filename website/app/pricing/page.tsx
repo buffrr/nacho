@@ -5,7 +5,7 @@ import { SiteNav } from "../SiteNav";
 export const metadata: Metadata = {
   title: "Pricing · nacho",
   description:
-    "Your name, yours forever. Pay $25 once, or get it free by proving an account you already have.",
+    "A keyname for life. Pay $25 once, or get it free by proving an account you already have.",
 };
 
 const CONTENT: CSSProperties = { width: "100%", maxWidth: 1088, margin: "0 auto", boxSizing: "border-box" };
@@ -112,7 +112,7 @@ export default function Pricing() {
         {/* Hero + plans */}
         <section style={{ display: "flex", flexDirection: "column", gap: 48 }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 16 }}>
-            <h1 style={{ margin: 0, fontSize: "clamp(40px, 6vw, 68px)", lineHeight: 1.04, fontWeight: 700, letterSpacing: "-0.04em" }}>Your name. Yours forever.</h1>
+            <h1 style={{ margin: 0, fontSize: "clamp(40px, 6vw, 68px)", lineHeight: 1.04, fontWeight: 700, letterSpacing: "-0.04em" }}>A keyname for life.</h1>
             <p style={{ margin: 0, maxWidth: 560, fontSize: 19, lineHeight: 1.5, color: BODY }}>Pay once, no rent. Or free by proving an eligible account.</p>
           </div>
 
