@@ -306,9 +306,24 @@ export default function ShopView({
         </header>
       )}
 
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 32 }}>
+      <style>{`
+        .add-grid { display: grid; grid-template-columns: minmax(0,1fr) 0px; column-gap: 0; align-items: start; transition: grid-template-columns .42s cubic-bezier(.2,.8,.2,1), column-gap .42s cubic-bezier(.2,.8,.2,1); }
+        .add-grid.open { grid-template-columns: minmax(0,1fr) 360px; column-gap: 32px; }
+        .add-cart { position: sticky; top: 24px; overflow: hidden; min-width: 0; opacity: 0; transition: opacity .3s ease .05s; }
+        .add-grid.open .add-cart { opacity: 1; }
+        .add-cart-inner { width: 360px; transform: translateX(10px); transition: transform .42s cubic-bezier(.2,.8,.2,1); }
+        .add-grid.open .add-cart-inner { transform: none; }
+        @media (max-width: 820px) {
+          .add-grid, .add-grid.open { grid-template-columns: minmax(0,1fr); column-gap: 0; }
+          .add-cart { grid-row: 2; position: static; overflow: visible; margin-top: 24px; }
+          .add-cart-inner { width: 100%; }
+          .add-grid:not(.open) .add-cart { display: none; }
+        }
+        @media (prefers-reduced-motion: reduce) { .add-grid, .add-cart, .add-cart-inner { transition: none !important; } }
+      `}</style>
+      <div className={`add-grid${cart.length > 0 ? " open" : ""}`}>
         {/* Left: search + results + redeem */}
-        <div style={{ flex: "1 1 460px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
+        <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
           <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {!firstTime && <label htmlFor="shopq" style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em" }}>Find your keyname</label>}
             <form onSubmit={(e) => { e.preventDefault(); if (!q.trim()) { document.getElementById("shopq")?.focus(); return; } search(); }} style={{ display: "flex", alignItems: "center", gap: 8, height: firstTime ? 68 : 60, padding: `0 6px 0 ${firstTime ? 26 : 22}px`, borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)" }}>
@@ -353,9 +368,10 @@ export default function ShopView({
           </div>
         </div>
 
-        {/* Right: cart (hidden while empty) */}
-        {cart.length > 0 && (
-          <aside aria-label="Your cart" style={{ flex: "1 1 300px", maxWidth: 380, minWidth: 0, position: "sticky", top: 24, boxSizing: "border-box", padding: 24, borderRadius: 24, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)" }}>
+        {/* Right: cart — the grid cell reveals + fades in once it has items */}
+        <div className="add-cart">
+          <aside className="add-cart-inner" aria-label="Your cart" style={{ boxSizing: "border-box", padding: 24, borderRadius: 24, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)" }}>
+            {cart.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
                 <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em" }}>Your cart</h2>
@@ -442,8 +458,9 @@ export default function ShopView({
                   : "You’ll pay on a secure checkout page and come straight back. Your new keynames show up here as soon as the payment clears."}
               </p>
             </div>
+            )}
           </aside>
-        )}
+        </div>
       </div>
       {cartErr && <p className="mg-err" style={{ marginTop: 12 }}>{cartErr}</p>}
     </>
