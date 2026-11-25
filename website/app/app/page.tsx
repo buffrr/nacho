@@ -281,12 +281,17 @@ export default function AppPage() {
         )}
         <PasskeyOffer session={session} onSessionChange={update} variant="nudge" />
 
-        <div className="mg-shell">
-          <aside className="mg-side">{sidebar()}</aside>
+        {/* Zero keynames = the "Get your first keyname" screen: no sidebar. */}
+        {session.handles.length === 0 ? (
           <div className="mg-work">{body}</div>
-        </div>
+        ) : (
+          <div className="mg-shell">
+            <aside className="mg-side">{sidebar()}</aside>
+            <div className="mg-work">{body}</div>
+          </div>
+        )}
 
-        {drawerOpen && (
+        {drawerOpen && session.handles.length > 0 && (
           <>
             <div className="mg-scrim" onClick={() => setDrawerOpen(false)} />
             <div className="mg-drawer" role="dialog" aria-modal="true" aria-label="Your keynames">
