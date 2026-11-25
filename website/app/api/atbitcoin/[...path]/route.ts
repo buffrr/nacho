@@ -53,6 +53,33 @@ async function proxy(req: NextRequest, parts: string[]): Promise<Response> {
     clearTimeout(timer);
   }
 
+  // Self-heal a stale cart session. atbitcoin's backend returns 500 (rather than
+  // 401) when a cart request carries an expired session cookie, which dead-ends
+  // the cart. Retry once WITHOUT the cookie so they mint a fresh session — its
+  // Set-Cookie is relayed below, replacing the stale one — turning the error
+  // into a working (empty) cart. Scoped to cart paths, only when we sent a cookie.
+  if (upstream.status >= 500 && cookie && /^cart\//.test(path)) {
+    const retryHeaders = new Headers(headers);
+    retryHeaders.delete("cookie");
+    const ctrl2 = new AbortController();
+    const timer2 = setTimeout(() => ctrl2.abort(), timeoutFor(path));
+    try {
+      const retry = await fetch(url, {
+        method: req.method,
+        headers: retryHeaders,
+        body,
+        redirect: "manual",
+        signal: ctrl2.signal,
+        cache: "no-store",
+      });
+      if (retry.status < 500) upstream = retry;
+    } catch {
+      /* keep the original 5xx */
+    } finally {
+      clearTimeout(timer2);
+    }
+  }
+
   // Relay the body verbatim (QR is image/png — must NOT be JSON-wrapped).
   const out = new NextResponse(upstream.body, { status: upstream.status });
   const upType = upstream.headers.get("content-type");
