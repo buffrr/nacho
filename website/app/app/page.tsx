@@ -7,7 +7,6 @@ import Sidebar from "./Sidebar";
 import PasskeyOffer from "./PasskeyOffer";
 import HandleEditor from "./HandleEditor";
 import AccountView from "./AccountView";
-import AddHandleSheet from "./AddHandleSheet";
 import ClaimFreeView from "./ClaimFreeView";
 import ShopView from "./ShopView";
 import RedeemView from "./RedeemView";
@@ -18,7 +17,7 @@ import { discoverOwned } from "@/lib/fabric";
 import { Logo } from "../Logo";
 import type { WebSession } from "./types";
 
-type View = "dashboard" | "account" | "add" | "claimFree" | "shop" | "redeem";
+type View = "dashboard" | "account" | "claimFree" | "shop" | "redeem";
 
 export default function AppPage() {
   const [session, setSession] = useState<WebSession | null>(null);
@@ -216,15 +215,6 @@ export default function AppPage() {
     body = (
       <AccountView session={session} onBack={() => setView("dashboard")} onSignOut={signOut} onSessionChange={update} />
     );
-  } else if (view === "add") {
-    body = (
-      <AddHandleSheet
-        onClaimFree={() => setView("claimFree")}
-        onShop={() => setView("shop")}
-        onRedeem={() => setView("redeem")}
-        onBack={() => setView("dashboard")}
-      />
-    );
   } else if (view === "claimFree") {
     body = (
       <ClaimFreeView
@@ -269,7 +259,7 @@ export default function AppPage() {
       session={session}
       selected={editing}
       onSelect={selectHandle}
-      onAdd={() => { if (closeDrawer) setDrawerOpen(false); setEditing(null); setView("add"); }}
+      onAdd={() => { if (closeDrawer) setDrawerOpen(false); setEditing(null); setView("shop"); }}
     />
   );
 
