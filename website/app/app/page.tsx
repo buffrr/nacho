@@ -277,7 +277,10 @@ export default function AppPage() {
           <button className="mg-appbar-logo" onClick={goHome} aria-label="nacho"><Logo height={32} /></button>
           <nav className="mg-appbar-nav">
             {session.handles.length === 1 && view !== "shop" && (
-              <button onClick={() => { setEditing(null); setView("shop"); }}>Add keyname</button>
+              <button className="mg-appbar-add" onClick={() => { setEditing(null); setView("shop"); }}>
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 1 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z" /><circle cx="16.5" cy="7.5" r="0.6" fill="currentColor" /></svg>
+                Add keyname
+              </button>
             )}
             <button className={view === "account" ? "on" : ""} onClick={() => { setEditing(null); setView("account"); }}>Account</button>
             <button onClick={signOut}>Sign out</button>
