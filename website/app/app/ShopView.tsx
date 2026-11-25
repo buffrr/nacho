@@ -229,8 +229,13 @@ export default function ShopView({
       : `Available in ${availCount} of ${results!.length}.`;
 
   const idleName = q.trim() || "yourname";
-  const heroName = idleName;
-  const heroInitial = (q.trim() || "y").charAt(0);
+  // The first-keyname hero previews the keyname being picked: it follows the
+  // search box, but once something's in the cart it shows the last one added
+  // (its name + real suffix) so the pop card matches what you just chose.
+  const lastCart = cart.length ? cart[cart.length - 1].handle : null;
+  const heroName = lastCart ? lastCart.split("@")[0] : idleName;
+  const heroSuffix = lastCart ? tldOf(lastCart) : "bitcoin";
+  const heroInitial = (heroName || "y").charAt(0);
   const sortedResults = results
     ? [...results].sort((a, b) => (a.status === "available" ? 0 : 1) - (b.status === "available" ? 0 : 1))
     : [];
@@ -291,7 +296,7 @@ export default function ShopView({
                 <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", background: "#EE5A5A", border: "2.5px solid #111", fontSize: 20, fontWeight: 800, textTransform: "uppercase" }}>{heroInitial}</span>
                 <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
                   <span style={{ fontSize: 26, lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.03em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{heroName}</span>
-                  <span style={{ fontSize: 16, fontWeight: 600, color: "#5A4300" }}>@bitcoin</span>
+                  <span style={{ fontSize: 16, fontWeight: 600, color: "#5A4300" }}>@{heroSuffix}</span>
                 </span>
               </div>
               <svg className="fzap" width="34" height="34" viewBox="0 0 24 24" fill="#FFD25A" stroke="#111" strokeWidth="1.8" strokeLinejoin="round" style={{ position: "absolute", right: -6, top: -8, transform: "rotate(14deg)" }}><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>
