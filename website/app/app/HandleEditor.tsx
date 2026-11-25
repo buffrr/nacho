@@ -10,6 +10,7 @@ import { isProvableKey } from "@/lib/prove/platforms";
 import { proofUrl } from "@/lib/prove/check";
 import { getCachedRecords, setCachedRecords, getCachedVerify, setCachedVerify } from "./cache";
 import ProveSheet from "./ProveSheet";
+import CertificateView from "./CertificateView";
 import { pendingRecordsFor, clearPendingRecords } from "./pendingRecords";
 import Appearance from "./Appearance";
 import LivePreview from "./LivePreview";
@@ -221,6 +222,7 @@ export default function HandleEditor({
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [proving, setProving] = useState<{ rowId: number; key: string; account: string } | null>(null);
   const [shared, setShared] = useState(false);
+  const [showCert, setShowCert] = useState(false);
 
   const share = async () => {
     // Handles are URL-path-safe ([a-z0-9._-]+@[a-z0-9._-]+); keep the "@"
@@ -555,6 +557,11 @@ export default function HandleEditor({
     );
   };
 
+  // The certificate view takes over the pane (resolves its own chain).
+  if (showCert) {
+    return <CertificateView handle={handle} onBack={() => setShowCert(false)} />;
+  }
+
   // Prove flow takes over the view; returns the record's SIP-7 values.
   if (proving) {
     return (
@@ -605,6 +612,10 @@ export default function HandleEditor({
           <button className="mg-pill mg-pill--white" type="button" onClick={share}>
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M8 8l4-4 4 4" /><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" /></svg>
             {shared ? "Copied" : "Share"}
+          </button>
+          <button className="mg-pill mg-pill--white" type="button" onClick={() => setShowCert(true)}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z" /><path d="M9.5 12l1.8 1.8 3.2-3.6" /></svg>
+            Certificate
           </button>
         </div>
       </header>

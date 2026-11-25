@@ -1,0 +1,145 @@
+// Browser fabric client for web nacho. Everything the signed-in client needs
+// from the network goes through fabric-web (WASM) IN THE BROWSER — discover,
+// resolve, and publish — directly against the relay pool. No nacho server sits
+// in the middle: the relays send permissive CORS, and fabric does its own anchor
+// verification, so the browser is a first-class Spaces client.
+//
+// fabric-web and libveritas are ESM + WASM and touch browser APIs, so they're
+// loaded via lazy dynamic import() — they never evaluate during Next's server
+// render, only in the browser on first use.
+
+import {
+  discoverOwnedHandles,
+  type DiscoverClient,
+  type DiscoverOptions,
+  type DiscoveredHandle,
+} from "./restore";
+import { editableFromZone, type EditableRecord } from "./recordEdit";
+import type { CertResolved, ZoneJson } from "./cert";
+
+// Structural view of fabric-web's Fabric — the methods we use.
+interface FabricClient extends DiscoverClient {
+  resolve(handle: string): Promise<{ toJson(): unknown } | null>;
+  // One round trip for the handle's zone + its parent chain (each carries its
+  // own commitment/sovereignty via toJson()). Null if the handle doesn't resolve.
+  resolveWithCerts(handle: string): Promise<{
+    zone: { toJson(): unknown };
+    parents: { toJson(): unknown }[];
+  } | null>;
+  export(handle: string): Promise<Uint8Array>;
+  publish(opts: {
+    cert: Uint8Array;
+    records: { toBytes(): Uint8Array } | Uint8Array;
+    secretKey: string | Uint8Array;
+    primary?: boolean;
+  }): Promise<void>;
+}
+
+let clientPromise: Promise<FabricClient> | null = null;
+
+async function getClient(): Promise<FabricClient> {
+  if (!clientPromise) {
+    clientPromise = (async () => {
+      const [{ Fabric, init }] = await Promise.all([
+        import("@spacesprotocol/fabric-web"),
+        // Side-effect import: auto-registers the BIP-340 Schnorr signer so
+        // publish() works. Must load before the first publish.
+        import("@spacesprotocol/fabric-web/signing"),
+      ]);
+      await init(); // ensure WASM is ready before the first network call
+      // No seeds → fabric uses its built-in DEFAULT_SEEDS (the same relay pool
+      // the app defaults to).
+      return new Fabric() as unknown as FabricClient;
+    })();
+  }
+  return clientPromise;
+}
+
+// libveritas Record/RecordSet (web build), loaded once for packing record sets.
+let libPromise: Promise<{
+  Record: { seq(v: bigint): unknown; txt(k: string, v: unknown): unknown; addr(k: string, v: unknown): unknown };
+  RecordSet: { pack(records: unknown[]): { toBytes(): Uint8Array } };
+}> | null = null;
+
+async function getLib() {
+  if (!libPromise) {
+    libPromise = import("@spacesprotocol/libveritas").then((m) => ({
+      Record: m.Record as never,
+      RecordSet: m.RecordSet as never,
+    }));
+  }
+  return libPromise;
+}
+
+// --- public API --------------------------------------------------------------
+
+// Discover the derived handles controlled by this seed's xpub, forward-verified,
+// entirely in the browser.
+export async function discoverOwned(
+  xpub: string,
+  opts?: DiscoverOptions,
+): Promise<DiscoveredHandle[]> {
+  return discoverOwnedHandles(await getClient(), xpub, opts);
+}
+
+// Fetch a handle's certificate chain (.spacecert bytes) from the certrelay.
+// Used both before publishing and to bundle certs into a keystore export.
+export async function exportCert(handle: string): Promise<Uint8Array> {
+  return (await getClient()).export(handle);
+}
+
+// Resolve a handle's on-network controlling script-pubkey (anchor-verified by
+// fabric), or null. Used to confirm an imported per-handle key really controls
+// the handle before accepting it.
+export async function resolveScript(handle: string): Promise<string | null> {
+  const zone = await (await getClient()).resolve(handle);
+  if (!zone) return null;
+  const spk = (zone.toJson() as { script_pubkey?: unknown }).script_pubkey;
+  return typeof spk === "string" ? spk.trim().toLowerCase() : null;
+}
+
+// Resolve a handle (anchor-verified by fabric) into its editable records + the
+// current sequence number. null if it doesn't resolve.
+export async function resolveEditable(
+  handle: string,
+): Promise<{ records: EditableRecord[]; seq: number } | null> {
+  const zone = await (await getClient()).resolve(handle);
+  if (!zone) return null;
+  return editableFromZone(zone.toJson() as Parameters<typeof editableFromZone>[0]);
+}
+
+// Resolve a handle's certificate chain — its zone plus the parent zones up to
+// the root, each with its commitment/sovereignty — for the certificate view.
+// Anchor-verified by fabric. null if it doesn't resolve.
+export async function resolveCerts(handle: string): Promise<CertResolved | null> {
+  const res = await (await getClient()).resolveWithCerts(handle);
+  if (!res) return null;
+  return {
+    handle,
+    zone: res.zone.toJson() as ZoneJson,
+    parents: res.parents.map((p) => p.toJson() as ZoneJson),
+  };
+}
+
+// Sign the records with the handle's key and broadcast them to certrelay — all
+// in the browser. Fetches the handle's current certificate from fabric, packs
+// the record set (with the new seq), and publishes.
+export async function publishRecords(
+  handle: string,
+  records: EditableRecord[],
+  seq: number,
+  secretKey: string,
+): Promise<void> {
+  const [client, { Record, RecordSet }] = await Promise.all([getClient(), getLib()]);
+  const cert = await client.export(handle);
+  const rs = RecordSet.pack([
+    Record.seq(BigInt(seq)),
+    ...records.map((r) =>
+      r.type === "txt" ? Record.txt(r.key, r.value) : Record.addr(r.key, r.value),
+    ),
+  ]);
+  await client.publish({ cert, records: rs, secretKey, primary: true });
+}
+
+export type { DiscoveredHandle, DiscoverOptions };
+export type { EditableRecord } from "./recordEdit";
