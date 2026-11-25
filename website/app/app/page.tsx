@@ -281,9 +281,10 @@ export default function AppPage() {
         )}
         <PasskeyOffer session={session} onSessionChange={update} variant="nudge" />
 
-        {/* Zero keynames = the "Get your first keyname" screen: no sidebar. */}
+        {/* Zero keynames = the "Get your first keyname" screen: no sidebar, a
+            single column capped + centered (matches the AppEmpty board). */}
         {session.handles.length === 0 ? (
-          <div className="mg-work">{body}</div>
+          <div className="mg-work" style={{ maxWidth: 820, margin: "0 auto", width: "100%" }}>{body}</div>
         ) : (
           <div className="mg-shell">
             <aside className="mg-side">{sidebar()}</aside>
