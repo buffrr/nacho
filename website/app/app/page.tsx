@@ -199,6 +199,10 @@ export default function AppPage() {
     ? session.handles.find((h) => h.handle === editing)
     : null;
   const canBuy = typeof session.xpub === "string";
+  // Keys the workspace content so React remounts it on every switch (between a
+  // keyname editor, Account, the shop, redeem) — that replays the rise+fade in
+  // manage.css. Distinct per handle too, so moving between keynames animates.
+  const viewKey = selected ? `h:${selected.handle}` : view;
 
   let body;
   if (selected) {
@@ -284,11 +288,15 @@ export default function AppPage() {
         {/* Zero keynames = the "Get your first keyname" screen: no sidebar, a
             single column capped + centered (matches the AppEmpty board). */}
         {session.handles.length === 0 ? (
-          <div className="mg-work" style={{ maxWidth: 820, margin: "0 auto", width: "100%" }}>{body}</div>
+          <div className="mg-work" style={{ maxWidth: 820, margin: "0 auto", width: "100%" }}>
+            <div className="mg-view" key={viewKey}>{body}</div>
+          </div>
         ) : (
           <div className="mg-shell">
             <aside className="mg-side">{sidebar()}</aside>
-            <div className="mg-work">{body}</div>
+            <div className="mg-work">
+              <div className="mg-view" key={viewKey}>{body}</div>
+            </div>
           </div>
         )}
 

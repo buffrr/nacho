@@ -149,6 +149,7 @@
   padding: 0 16px;
   border-radius: 999px;
   cursor: pointer;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
 .mg-tab.on {
   background: #fff;
@@ -336,6 +337,7 @@
   cursor: pointer;
   text-align: left;
   font: inherit;
+  transition: background 0.14s ease, box-shadow 0.14s ease;
 }
 .mg-side-item:hover {
   background: var(--bg);
@@ -405,6 +407,7 @@
   color: var(--ink);
   cursor: pointer;
   text-decoration: none;
+  transition: background 0.14s ease;
 }
 .mg-side-add:hover {
   background: var(--bg);
@@ -649,6 +652,10 @@
    footer rests at the bottom. */
 html:has(.lp-manage) {
   background: #f6f2ec;
+  /* Always reserve the scrollbar's width so switching between a short page
+     (no scroll) and a tall one (scroll) doesn't shunt the whole layout
+     sideways. No-op on overlay-scrollbar systems. */
+  scrollbar-gutter: stable;
 }
 body:has(.lp-manage) {
   min-height: 100dvh;
@@ -700,6 +707,7 @@ body:has(.lp-manage) {
   cursor: pointer;
   padding: 7px 4px;
   border-radius: 8px;
+  transition: color 0.14s ease;
 }
 .mg-link-btn:hover:not(:disabled) {
   color: var(--ink);
@@ -985,6 +993,7 @@ body:has(.lp-manage) {
   text-decoration: none;
   cursor: pointer;
   border-radius: 10px;
+  transition: color 0.14s ease, background 0.14s ease;
 }
 .mg-appbar-nav button:hover,
 .mg-appbar-nav a:hover {
@@ -1889,4 +1898,25 @@ body:has(.lp-manage) {
 @keyframes mgPrevUp { from { transform: translateY(100%); } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .mg-prev-scrim, .mg-prev-sheet { animation: none; }
+}
+
+/* ── Motion: smooth view switches ─────────────────────────────────────── */
+/* The workspace content is keyed by view (see page.tsx), so React remounts it
+   on every switch between a keyname editor, Account, the shop and redeem. This
+   replays a gentle rise + fade so moving between pages reads as one continuous
+   motion instead of a hard cut. */
+@keyframes mgViewIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.mg-view {
+  animation: mgViewIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Banners inserted after load (claim notices) fade in rather than shoving the
+   layout down in one jump. */
+.mg-nudge--strip {
+  animation: mgViewIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mg-view, .mg-nudge--strip { animation: none; }
 }
