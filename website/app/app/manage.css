@@ -1918,8 +1918,13 @@ body:has(.lp-manage) {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+/* `backwards`, not `both`: a forwards-filled transform animation leaves an
+   identity matrix on the element, which makes it the containing block for any
+   position:fixed descendant (it would trap the add-record modal + drawer inside
+   this column). `backwards` reverts to the base style once the fade ends, so the
+   element stops being a containing block while the fade still plays going in. */
 .mg-view {
-  animation: mgViewIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: mgViewIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 /* Banners inserted after load (claim notices) fade in rather than shoving the
    layout down in one jump. */
