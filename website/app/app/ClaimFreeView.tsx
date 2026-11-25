@@ -69,7 +69,8 @@ export default function ClaimFreeView({
   onSetup?: (handle: string) => void; // open the editor for the claimed keyname
 }) {
   const [step, setStep] = useState<"prove" | "done">("prove");
-  const [platform, setPlatform] = useState<ClaimPlatform | null>(null);
+  // X is the default pick (the most common), so the prove step is ready to go.
+  const [platform, setPlatform] = useState<ClaimPlatform | null>("x");
   const [account, setAccount] = useState("");
   const [tweetUrl, setTweetUrl] = useState("");
   const [copied, setCopied] = useState(false);
@@ -241,7 +242,7 @@ export default function ClaimFreeView({
                 {PLATFORMS.map((p) => {
                   const on = platform === p.id;
                   return (
-                    <button key={p.id} type="button" onClick={() => { setPlatform(p.id); setError(""); }} aria-pressed={on} style={{ flex: "1 1 150px", minWidth: 0, display: "flex", alignItems: "center", gap: 10, minHeight: 64, padding: "10px 12px", border: 0, borderRadius: 18, background: on ? "#FFFFFF" : "#FBF6EF", boxShadow: on ? "inset 0 0 0 2px #1C1917" : "inset 0 0 0 2px rgba(28,25,23,0)", color: "#1C1917", font: "inherit", textAlign: "left", cursor: "pointer", transition: "box-shadow .18s ease, background .18s ease" }}>
+                    <button key={p.id} type="button" onClick={() => { setPlatform(p.id); setError(""); }} aria-pressed={on} style={{ flex: "1 1 150px", minWidth: 0, display: "flex", alignItems: "center", gap: 10, minHeight: 64, padding: "10px 12px", border: 0, borderRadius: 18, background: "#FFFFFF", boxShadow: on ? "inset 0 0 0 2px #1C1917" : "inset 0 0 0 1px #E3DACE", color: "#1C1917", font: "inherit", textAlign: "left", cursor: "pointer", transition: "box-shadow .18s ease" }}>
                       <Badge p={p} />
                       <span style={{ display: "flex", flexDirection: "column", gap: 1 }}>
                         <span style={{ fontSize: 15, fontWeight: 600 }}>{p.label}</span>
