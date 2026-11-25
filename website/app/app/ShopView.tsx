@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   searchHandles,
   cartAdd,
   cartRemove,
   checkout,
   claimCode,
+  fetchNamespaces,
   type SpaceMatch,
   type PayMethod,
 } from "@/lib/atbitcoinClient";
@@ -19,11 +20,11 @@ const dollars = (cents?: number) =>
   typeof cents === "number" ? `$${(cents / 100).toFixed(cents % 100 ? 2 : 0)}` : "$25";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const isBitcoin = (h: string) => h.split("@")[1] === "bitcoin";
+const tldOf = (h: string) => h.split("@")[1] ?? "";
 
-// Placeholder rows shown before a search (the real suffixes + prices arrive with
-// results). Keep these to the suffixes the registrar actually offers.
-const IDLE_SUFFIXES = ["bitcoin", "orbee"];
+// Suffixes shown before a search / before the namespace list loads (the real
+// suffixes + prices arrive with results). Both currently allow free claims.
+const DEFAULT_TLDS = ["bitcoin", "orbee"];
 
 type CartItem = { handle: string; price?: number };
 
@@ -61,10 +62,24 @@ export default function ShopView({
   const [redeeming, setRedeeming] = useState(false);
   const [redeemMsg, setRedeemMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // Namespaces + per-TLD free-claim flag (the registrar gates free claims per TLD).
+  const [freeTlds, setFreeTlds] = useState<Set<string>>(new Set(DEFAULT_TLDS));
+  const [allTlds, setAllTlds] = useState<string[]>(DEFAULT_TLDS);
+  useEffect(() => {
+    fetchNamespaces()
+      .then((ns) => {
+        if (!ns.length) return;
+        setFreeTlds(new Set(ns.filter((n) => n.free).map((n) => n.tld)));
+        setAllTlds(ns.map((n) => n.tld));
+      })
+      .catch(() => {});
+  }, []);
+
   const inCart = (h: string) => cart.some((c) => c.handle === h);
   const priceOf = (h: string) => cart.find((c) => c.handle === h)?.price ?? 2500;
   const effectiveFree = freeId && inCart(freeId) ? freeId : null;
-  const bitcoinItems = cart.filter((c) => isBitcoin(c.handle));
+  const isFreeEligible = (h: string) => freeTlds.has(tldOf(h));
+  const freeItems = cart.filter((c) => isFreeEligible(c.handle));
 
   const search = async () => {
     const query = q.trim();
@@ -110,9 +125,9 @@ export default function ShopView({
 
   const toggleRow = (m: SpaceMatch) => (inCart(m.handle) ? remove(m.handle) : add(m));
 
-  // Free = a discount applied in the cart, obtained by proving an account. The
-  // free-claim registrar only mints @bitcoin keynames, so only @bitcoin items
-  // are eligible. Keep the paid (atbitcoin) cart to the items actually being
+  // Free = a discount applied in the cart, obtained by proving an account. Only
+  // items whose TLD allows free claims are eligible (gated per-TLD by the
+  // registrar — see freeTlds). Keep the paid cart to the items actually being
   // paid for: the free item leaves it, and a previous free item rejoins it.
   const makeFree = async (handle: string) => {
     const prev = freeId;
@@ -277,7 +292,7 @@ export default function ShopView({
             <p role="status" style={{ margin: 0, padding: "16px 20px", fontSize: 14, color: "#6F6860" }}>{status}</p>
             <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column" }}>
               {idle
-                ? IDLE_SUFFIXES.map((sfx) => row(`idle-${sfx}`, idleName, sfx, {}))
+                ? allTlds.map((sfx) => row(`idle-${sfx}`, idleName, sfx, {}))
                 : sortedResults.map((m) =>
                     row(m.handle, m.handle.split("@")[0], m.handle.split("@")[1] ?? "bitcoin", { taken: m.status !== "available", price: m.price, m }),
                   )}
@@ -317,7 +332,7 @@ export default function ShopView({
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column" }}>
                 {cart.map((c) => {
                   const free = c.handle === effectiveFree;
-                  const canFree = !!effectiveFree && !free && isBitcoin(c.handle);
+                  const canFree = !!effectiveFree && !free && isFreeEligible(c.handle);
                   return (
                     <li key={c.handle} style={{ display: "flex", flexDirection: "column", padding: "8px 0" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40 }}>
@@ -337,12 +352,12 @@ export default function ShopView({
               </ul>
 
               {/* Free-as-discount box (only @bitcoin items are eligible) */}
-              {!effectiveFree && bitcoinItems.length > 0 && (
+              {!effectiveFree && freeItems.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 16, borderRadius: 18, background: "#F3FAF5", boxShadow: "inset 0 0 0 1px #CFE8D8" }}>
                   <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, color: "#3D3833" }}>
                     <strong style={{ fontWeight: 700, color: "#1C1917" }}>{cart.length === 1 ? "This one can be free." : "One of these can be free."}</strong> Prove an X, Hacker News or Stacker News account you own.
                   </p>
-                  <button type="button" onClick={() => makeFree([...bitcoinItems].sort((a, b) => (b.price ?? 2500) - (a.price ?? 2500))[0].handle)} style={{ alignSelf: "flex-start", height: 40, padding: "0 16px", border: 0, borderRadius: 999, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", background: "#FFFFFF", color: "#197A43", boxShadow: "inset 0 0 0 1.5px #23995A" }}>{cart.length === 1 ? "Make it free" : "Make one free"}</button>
+                  <button type="button" onClick={() => makeFree([...freeItems].sort((a, b) => (b.price ?? 2500) - (a.price ?? 2500))[0].handle)} style={{ alignSelf: "flex-start", height: 40, padding: "0 16px", border: 0, borderRadius: 999, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", background: "#FFFFFF", color: "#197A43", boxShadow: "inset 0 0 0 1.5px #23995A" }}>{cart.length === 1 ? "Make it free" : "Make one free"}</button>
                 </div>
               )}
               {effectiveFree && (

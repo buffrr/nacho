@@ -6,14 +6,15 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifyClaim, CLAIM_PLATFORMS, type ClaimPlatform } from "@/lib/claim/verify";
-import { issueFreeCode, redeemCode } from "@/lib/claim/issue";
+import { issueFreeCode, redeemCode, freeClaimTlds } from "@/lib/claim/issue";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Free handles are name@bitcoin with a name of 5+ label chars (short names ≤4 are
-// paid-only, enforced here and in the UI).
-const HANDLE_RE = /^([a-z0-9][a-z0-9-]{0,61})@bitcoin$/;
+// Free keynames are name@<tld> with a name of 5+ label chars (short names ≤4 are
+// paid-only). Which TLDs allow free claims is gated per-TLD by the registrar
+// (checked below against /api/namespaces).
+const HANDLE_RE = /^([a-z0-9][a-z0-9-]{0,61})@([a-z0-9][a-z0-9-]*)$/;
 const SCRIPT_RE = /^5120[0-9a-f]{64}$/;
 const MIN_NAME_LEN = 5;
 
@@ -61,6 +62,12 @@ export async function POST(req: NextRequest) {
   if (!CLAIM_PLATFORMS.includes(platform)) return err(400, "invalid_platform");
   if (!account) return err(400, "missing_account");
   if (!SCRIPT_RE.test(scriptPubkey)) return err(400, "invalid_script_pubkey");
+
+  // The TLD must allow partner free claims (gated per-TLD by the registrar). If
+  // we can read the list and it's explicitly not enabled, refuse here; if we
+  // can't read it, the partner endpoint is the authoritative gate.
+  const freeTlds = await freeClaimTlds();
+  if (freeTlds && !freeTlds.has(m[2])) return err(400, "tld_not_free");
 
   // 1. Eligibility: control (the proof line / tweet) + threshold. nacho owns this.
   const v = await verifyClaim(platform, account, handle, proof);
