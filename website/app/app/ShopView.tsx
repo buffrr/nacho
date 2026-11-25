@@ -277,7 +277,7 @@ export default function ShopView({
             .fstar { animation: fTw 2.4s .5s ease-in-out infinite; }
             @media (prefers-reduced-motion: reduce) { .fc, .fc3, .fzap, .fstar { animation: none !important; transition: none !important; } }
           `}</style>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px 40px", paddingTop: 20 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px 40px", paddingTop: 28, marginBottom: 28 }}>
             <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
               <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 14px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70,45,20,.06)", fontSize: 13, fontWeight: 600, color: "#3D3833" }}>
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#FFD25A" stroke="#111" strokeWidth="2" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>You&apos;re in
