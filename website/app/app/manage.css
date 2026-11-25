@@ -139,6 +139,9 @@
   border-radius: 999px;
 }
 .mg-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -151,6 +154,9 @@
   cursor: pointer;
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
+/* The tab icon is quiet until the tab is active, so the pair doesn't shout. */
+.mg-tab svg { opacity: 0.6; transition: opacity 0.16s ease; }
+.mg-tab.on svg { opacity: 1; }
 .mg-tab.on {
   background: #fff;
   color: var(--ink);
@@ -1585,6 +1591,9 @@ body:has(.lp-manage) {
     max-width: none;
     max-height: 86vh;
     border-radius: 28px 28px 0 0;
+    /* A bottom sheet here, so rise from the edge rather than the desktop pop
+       (which carries a translateX(-50%) that would shove it off-screen). */
+    animation: mgPrevUp 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   .mg-add-grid {
     grid-template-columns: 1fr;
@@ -1917,6 +1926,32 @@ body:has(.lp-manage) {
 .mg-nudge--strip {
   animation: mgViewIn 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+
+/* Overlays enter instead of popping: the handle drawer slides in from the left,
+   the add-record modal fades + pops (desktop) or rises (mobile, below), and both
+   scrims fade. */
+.mg-scrim,
+.mg-add-scrim {
+  animation: mgPrevFade 0.2s both;
+}
+.mg-drawer {
+  animation: mgDrawerIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.mg-add-panel {
+  animation: mgPanelIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes mgDrawerIn {
+  from { transform: translateX(-100%); }
+  to { transform: none; }
+}
+/* Keeps the translateX(-50%) centering while popping, so the panel doesn't jump
+   sideways as it animates in. */
+@keyframes mgPanelIn {
+  from { opacity: 0; transform: translateX(-50%) translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .mg-view, .mg-nudge--strip { animation: none; }
+  .mg-view, .mg-nudge--strip, .mg-scrim, .mg-add-scrim, .mg-drawer, .mg-add-panel {
+    animation: none;
+  }
 }

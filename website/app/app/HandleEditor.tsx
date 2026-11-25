@@ -604,13 +604,18 @@ export default function HandleEditor({
       </header>
 
       <nav className="mg-tabs" role="tablist" aria-label="Edit keyname">
-        <button type="button" role="tab" aria-selected={tab === "records"} className={`mg-tab${tab === "records" ? " on" : ""}`} onClick={() => setTab("records")}>Records</button>
-        <button type="button" role="tab" aria-selected={tab === "appearance"} className={`mg-tab${tab === "appearance" ? " on" : ""}`} onClick={() => setTab("appearance")}>Appearance</button>
+        <button type="button" role="tab" aria-selected={tab === "records"} className={`mg-tab${tab === "records" ? " on" : ""}`} onClick={() => setTab("records")}>
+          <Icon name="rows" size={16} />Records
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "appearance"} className={`mg-tab${tab === "appearance" ? " on" : ""}`} onClick={() => setTab("appearance")}>
+          <Icon name="sparkles" size={16} />Appearance
+        </button>
       </nav>
       <div className="mg-ws-rule" aria-hidden />
 
       <div className="mg-cols">
         <main className="mg-ws-editor">
+          <div className="mg-view" key={tab}>
           {loading ? (
             <div className="mg-card"><span className="mg-spin" /> Loading…</div>
           ) : loadError ? (
@@ -672,6 +677,7 @@ export default function HandleEditor({
               {result ? <p className={result.ok ? "mg-ok-note" : "mg-err"}>{result.msg}</p> : null}
             </>
           )}
+          </div>
         </main>
 
         <aside className="mg-ws-prev">

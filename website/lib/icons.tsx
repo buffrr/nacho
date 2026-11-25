@@ -101,6 +101,19 @@ const Mail = ({ size = 20 }: P) =>
     <path key="2" d="M22 7L13.03 12.7C12.7213 12.8934 12.3643 12.996 12 12.996C11.6357 12.996 11.2787 12.8934 10.97 12.7L2 7" stroke="currentColor" strokeWidth={2} {...round} />,
   ]);
 
+// ── small UI glyphs (not record types) ─────────────────────────────────────
+const Rows = ({ size = 20 }: P) =>
+  S({ size }, [
+    <path key="1" d="M8 6h13M8 12h13M8 18h13" stroke="currentColor" strokeWidth={2} {...round} />,
+    <path key="2" d="M3.5 6h.01M3.5 12h.01M3.5 18h.01" stroke="currentColor" strokeWidth={2.4} {...round} />,
+  ]);
+
+const Sparkles = ({ size = 20 }: P) =>
+  S({ size }, [
+    <path key="1" d="M12 3l1.6 4.8a2 2 0 0 0 1.27 1.27L19.5 10.7a.4.4 0 0 1 0 .76l-4.63 1.63a2 2 0 0 0-1.27 1.27L12 19.1l-1.6-4.74a2 2 0 0 0-1.27-1.27L4.5 11.46a.4.4 0 0 1 0-.76l4.63-1.63a2 2 0 0 0 1.27-1.27z" stroke="currentColor" strokeWidth={1.8} {...round} />,
+    <path key="2" d="M19 3.5v3M20.5 5h-3" stroke="currentColor" strokeWidth={1.8} {...round} />,
+  ]);
+
 // ── brand marks (fill) ─────────────────────────────────────────────────────
 const XTwitter = ({ size = 20 }: P) =>
   S({ size }, <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" fill="currentColor" />);
@@ -126,17 +139,21 @@ const Github = ({ size = 20 }: P) =>
 const Nostr = ({ size = 20 }: P) =>
   S({ size }, <text x={12} y={18} fill="currentColor" fontSize={18} fontWeight={800} textAnchor="middle" fontFamily="-apple-system, Segoe UI, sans-serif">n</text>);
 
+const Hackernews = ({ size = 20 }: P) =>
+  S({ size }, <text x={12} y={17.5} fill="currentColor" fontSize={16} fontWeight={700} textAnchor="middle" fontFamily="-apple-system, Segoe UI, sans-serif">Y</text>);
+
 export type IconName =
   | "bitcoin" | "zap" | "eyeoff" | "droplet" | "anchor" | "globe" | "lock"
   | "terminal" | "hash" | "file" | "key" | "mail" | "x" | "instagram"
-  | "mastodon" | "telegram" | "bluesky" | "discord" | "github" | "nostr";
+  | "mastodon" | "telegram" | "bluesky" | "discord" | "github" | "nostr"
+  | "hackernews" | "rows" | "sparkles";
 
 const REGISTRY: Record<IconName, (p: P) => React.JSX.Element> = {
   bitcoin: Bitcoin, zap: Zap, eyeoff: EyeOff, droplet: Droplet, anchor: Anchor,
   globe: Globe, lock: Lock, terminal: Terminal, hash: Hash, file: FileText,
   key: Key, mail: Mail, x: XTwitter, instagram: Instagram, mastodon: Mastodon,
   telegram: Telegram, bluesky: Bluesky, discord: Discord, github: Github,
-  nostr: Nostr,
+  nostr: Nostr, hackernews: Hackernews, rows: Rows, sparkles: Sparkles,
 };
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
