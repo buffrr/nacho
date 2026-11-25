@@ -268,48 +268,47 @@ export default function ShopView({
 
   return (
     <>
-      {firstTime ? (
-        <>
-          <style>{`
-            .fc { transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
-            .fstack:hover .fc1 { transform: rotate(14deg) translate(22px,-6px) !important; }
-            .fstack:hover .fc2 { transform: rotate(-13deg) translate(-20px,-4px) !important; }
-            .fstack:hover .fc3 { transform: rotate(0deg) translateY(-4px) !important; }
-            @keyframes fBob { 0%,100% { translate: 0 0; } 50% { translate: 0 -6px; } }
-            .fc3 { animation: fBob 4s ease-in-out infinite; }
-            @keyframes fTw { 0%,100% { scale: 1; opacity: 1; } 50% { scale: .8; opacity: .6; } }
-            .fzap { animation: fTw 1.8s ease-in-out infinite; }
-            .fstar { animation: fTw 2.4s .5s ease-in-out infinite; }
-            @media (prefers-reduced-motion: reduce) { .fc, .fc3, .fzap, .fstar { animation: none !important; transition: none !important; } }
-          `}</style>
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px 40px", paddingTop: 28, marginBottom: 28 }}>
-            <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
-              <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 14px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70,45,20,.06)", fontSize: 13, fontWeight: 600, color: "#3D3833" }}>
-                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#FFD25A" stroke="#111" strokeWidth="2" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>You&apos;re in
-              </span>
-              <h1 style={{ margin: 0, fontSize: "clamp(30px, 4.2vw, 44px)", lineHeight: 1.05, fontWeight: 700, letterSpacing: "-0.04em" }}>Now pick your first keyname.</h1>
-            </div>
-            <div className="fstack" aria-hidden="true" style={{ flex: "0 0 300px", position: "relative", height: 210 }}>
-              <div className="fc fc1" style={{ position: "absolute", left: 34, top: 6, width: 230, height: 150, borderRadius: 20, background: "#050805", boxShadow: "inset 0 0 0 1.5px #39FF14, 0 10px 24px rgba(20,60,10,.25)", transform: "rotate(9deg)", padding: 16, boxSizing: "border-box", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", fontSize: 13, color: "#39FF14" }}>&gt; {heroName}@dev_</div>
-              <div className="fc fc2" style={{ position: "absolute", left: 4, top: 22, width: 230, height: 150, borderRadius: 20, background: "linear-gradient(150deg, #2A2C5A, #5B2E7A)", boxShadow: "0 12px 26px rgba(60,40,110,.3)", transform: "rotate(-8deg)", padding: 16, boxSizing: "border-box", fontSize: 14, fontWeight: 600, color: "#CFC4F2" }}>{heroName}@key</div>
-              <div className="fc fc3" style={{ position: "absolute", left: 30, top: 40, width: 240, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 12, padding: 18, borderRadius: 20, background: "#FFD25A", border: "2.5px solid #111", boxShadow: "0 5px 0 #111", color: "#111", fontFamily: "Lexend, Inter, sans-serif", transform: "rotate(-2deg)" }}>
-                <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", background: "#EE5A5A", border: "2.5px solid #111", fontSize: 20, fontWeight: 800, textTransform: "uppercase" }}>{heroInitial}</span>
-                <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                  <span style={{ fontSize: 26, lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.03em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{heroName}</span>
-                  <span style={{ fontSize: 16, fontWeight: 600, color: "#5A4300" }}>@{heroSuffix}</span>
-                </span>
-              </div>
-              <svg className="fzap" width="34" height="34" viewBox="0 0 24 24" fill="#FFD25A" stroke="#111" strokeWidth="1.8" strokeLinejoin="round" style={{ position: "absolute", right: -6, top: -8, transform: "rotate(14deg)" }}><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>
-              <svg className="fstar" width="22" height="22" viewBox="0 0 24 24" fill="#EE5A5A" stroke="#111" strokeWidth="1.8" strokeLinejoin="round" style={{ position: "absolute", left: -10, bottom: 6 }}><path d="M12 2l2.6 6.9L22 9.5l-5.6 4.6L18.2 22 12 17.8 5.8 22l1.8-7.9L2 9.5l7.4-.6z" /></svg>
-            </div>
-          </div>
-        </>
-      ) : (
-        <header className="mg-head">
-          <button className="mg-link-btn" onClick={onBack}>‹ Keynames</button>
-          <div className="mg-row-handle" style={{ fontSize: 16 }}>Add a keyname</div>
-        </header>
+      <style>{`
+        .fc { transition: transform .35s cubic-bezier(.3,1.5,.5,1); }
+        .fstack:hover .fc1 { transform: rotate(14deg) translate(22px,-6px) !important; }
+        .fstack:hover .fc2 { transform: rotate(-13deg) translate(-20px,-4px) !important; }
+        .fstack:hover .fc3 { transform: rotate(0deg) translateY(-4px) !important; }
+        @keyframes fBob { 0%,100% { translate: 0 0; } 50% { translate: 0 -6px; } }
+        .fc3 { animation: fBob 4s ease-in-out infinite; }
+        @keyframes fTw { 0%,100% { scale: 1; opacity: 1; } 50% { scale: .8; opacity: .6; } }
+        .fzap { animation: fTw 1.8s ease-in-out infinite; }
+        .fstar { animation: fTw 2.4s .5s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) { .fc, .fc3, .fzap, .fstar { animation: none !important; transition: none !important; } }
+      `}</style>
+      {!firstTime && (
+        <button className="mg-link-btn" onClick={onBack} style={{ marginLeft: -4 }}>‹ Keynames</button>
       )}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px 40px", paddingTop: firstTime ? 28 : 6, marginBottom: 28 }}>
+        <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+          {firstTime ? (
+            <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 14px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70,45,20,.06)", fontSize: 13, fontWeight: 600, color: "#3D3833" }}>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#FFD25A" stroke="#111" strokeWidth="2" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>You&apos;re in
+            </span>
+          ) : null}
+          <h1 style={{ margin: 0, fontSize: "clamp(30px, 4.2vw, 44px)", lineHeight: 1.05, fontWeight: 700, letterSpacing: "-0.04em" }}>{firstTime ? "Now pick your first keyname." : "Add another keyname."}</h1>
+          {firstTime ? null : (
+            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "#6F6860" }}>Grab another one and point it anywhere you like.</p>
+          )}
+        </div>
+        <div className="fstack" aria-hidden="true" style={{ flex: "0 0 300px", position: "relative", height: 210 }}>
+          <div className="fc fc1" style={{ position: "absolute", left: 34, top: 6, width: 230, height: 150, borderRadius: 20, background: "#050805", boxShadow: "inset 0 0 0 1.5px #39FF14, 0 10px 24px rgba(20,60,10,.25)", transform: "rotate(9deg)", padding: 16, boxSizing: "border-box", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", fontSize: 13, color: "#39FF14" }}>&gt; {heroName}@dev_</div>
+          <div className="fc fc2" style={{ position: "absolute", left: 4, top: 22, width: 230, height: 150, borderRadius: 20, background: "linear-gradient(150deg, #2A2C5A, #5B2E7A)", boxShadow: "0 12px 26px rgba(60,40,110,.3)", transform: "rotate(-8deg)", padding: 16, boxSizing: "border-box", fontSize: 14, fontWeight: 600, color: "#CFC4F2" }}>{heroName}@key</div>
+          <div className="fc fc3" style={{ position: "absolute", left: 30, top: 40, width: 240, boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 12, padding: 18, borderRadius: 20, background: "#FFD25A", border: "2.5px solid #111", boxShadow: "0 5px 0 #111", color: "#111", fontFamily: "Lexend, Inter, sans-serif", transform: "rotate(-2deg)" }}>
+            <span style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 44, height: 44, borderRadius: "50%", background: "#EE5A5A", border: "2.5px solid #111", fontSize: 20, fontWeight: 800, textTransform: "uppercase" }}>{heroInitial}</span>
+            <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+              <span style={{ fontSize: 26, lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.03em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{heroName}</span>
+              <span style={{ fontSize: 16, fontWeight: 600, color: "#5A4300" }}>@{heroSuffix}</span>
+            </span>
+          </div>
+          <svg className="fzap" width="34" height="34" viewBox="0 0 24 24" fill="#FFD25A" stroke="#111" strokeWidth="1.8" strokeLinejoin="round" style={{ position: "absolute", right: -6, top: -8, transform: "rotate(14deg)" }}><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>
+          <svg className="fstar" width="22" height="22" viewBox="0 0 24 24" fill="#EE5A5A" stroke="#111" strokeWidth="1.8" strokeLinejoin="round" style={{ position: "absolute", left: -10, bottom: 6 }}><path d="M12 2l2.6 6.9L22 9.5l-5.6 4.6L18.2 22 12 17.8 5.8 22l1.8-7.9L2 9.5l7.4-.6z" /></svg>
+        </div>
+      </div>
 
       <style>{`
         .add-grid { display: grid; grid-template-columns: minmax(0,1fr) 0px; column-gap: 0; align-items: start; transition: grid-template-columns .42s cubic-bezier(.2,.8,.2,1), column-gap .42s cubic-bezier(.2,.8,.2,1); }

@@ -192,10 +192,14 @@ export default function HandleEditor({
   session,
   entry,
   onBack,
+  hasList = true,
 }: {
   session: WebSession;
   entry: HandleEntry;
   onBack: () => void;
+  // Whether a keynames list exists to go back to (the mobile drawer). False when
+  // there's only one keyname, so the back/burger control is hidden.
+  hasList?: boolean;
 }) {
   const handle = entry.handle;
   // Editable when we can sign: an imported key, or a derived path under the
@@ -575,9 +579,11 @@ export default function HandleEditor({
     <div className="mg-ws">
       <header className="mg-ws-head">
         <div className="mg-ws-head-main">
-          <button className="mg-burger" onClick={onBack} aria-label="Your keynames" type="button">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-          </button>
+          {hasList && (
+            <button className="mg-burger" onClick={onBack} aria-label="Your keynames" type="button">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+            </button>
+          )}
           <h1 className="mg-page-title mg-ws-name">{handle}</h1>
           {canEdit ? (
             <span className={`mg-status ${dirty ? "mg-status--dirty" : "mg-status--live"}`} role="status">

@@ -203,6 +203,11 @@ export default function AppPage() {
   // keyname editor, Account, the shop, redeem) — that replays the rise+fade in
   // manage.css. Distinct per handle too, so moving between keynames animates.
   const viewKey = selected ? `h:${selected.handle}` : view;
+  // The keynames sidebar only earns its space once there's a list to show. With
+  // a single keyname (the common case) we drop it and let the editor use the
+  // full width; "Add keyname" moves to the app bar. Zero keynames is the
+  // first-keyname screen, which has never had a sidebar.
+  const hasSidebar = session.handles.length > 1;
 
   let body;
   if (selected) {
@@ -212,6 +217,7 @@ export default function AppPage() {
         session={session}
         entry={selected}
         onBack={() => setDrawerOpen(true)}
+        hasList={hasSidebar}
       />
     );
   } else if (view === "account") {
@@ -270,6 +276,9 @@ export default function AppPage() {
         <div className="mg-appbar-inner">
           <button className="mg-appbar-logo" onClick={goHome} aria-label="nacho"><Logo height={32} /></button>
           <nav className="mg-appbar-nav">
+            {session.handles.length === 1 && view !== "shop" && (
+              <button onClick={() => { setEditing(null); setView("shop"); }}>Add keyname</button>
+            )}
             <button className={view === "account" ? "on" : ""} onClick={() => { setEditing(null); setView("account"); }}>Account</button>
             <button onClick={signOut}>Sign out</button>
           </nav>
@@ -287,8 +296,11 @@ export default function AppPage() {
 
         {/* Zero keynames = the "Get your first keyname" screen: no sidebar, a
             single column capped + centered (matches the AppEmpty board). */}
-        {session.handles.length === 0 ? (
-          <div className="mg-work" style={{ maxWidth: 820, margin: "0 auto", width: "100%" }}>
+        {!hasSidebar ? (
+          <div
+            className="mg-work"
+            style={session.handles.length === 0 ? { maxWidth: 820, margin: "0 auto", width: "100%" } : undefined}
+          >
             <div className="mg-view" key={viewKey}>{body}</div>
           </div>
         ) : (
@@ -300,7 +312,7 @@ export default function AppPage() {
           </div>
         )}
 
-        {drawerOpen && session.handles.length > 0 && (
+        {drawerOpen && hasSidebar && (
           <>
             <div className="mg-scrim" onClick={() => setDrawerOpen(false)} />
             <div className="mg-drawer" role="dialog" aria-modal="true" aria-label="Your keynames">
