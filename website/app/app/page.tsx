@@ -7,7 +7,6 @@ import Sidebar from "./Sidebar";
 import PasskeyOffer from "./PasskeyOffer";
 import HandleEditor from "./HandleEditor";
 import AccountView from "./AccountView";
-import ClaimFreeView from "./ClaimFreeView";
 import ShopView from "./ShopView";
 import RedeemView from "./RedeemView";
 import { loadSession, saveSession, clearSession } from "./sessionStore";
@@ -17,7 +16,7 @@ import { discoverOwned } from "@/lib/fabric";
 import { Logo } from "../Logo";
 import type { WebSession } from "./types";
 
-type View = "dashboard" | "account" | "claimFree" | "shop" | "redeem";
+type View = "dashboard" | "account" | "shop" | "redeem";
 
 export default function AppPage() {
   const [session, setSession] = useState<WebSession | null>(null);
@@ -132,7 +131,7 @@ export default function AppPage() {
   useEffect(() => {
     if (session && intent) {
       setEditing(null);
-      setView(intent === "claim" ? "claimFree" : "shop");
+      setView("shop");
       setIntent(null);
     }
   }, [session, intent]);
@@ -215,18 +214,15 @@ export default function AppPage() {
     body = (
       <AccountView session={session} onBack={() => setView("dashboard")} onSignOut={signOut} onSessionChange={update} />
     );
-  } else if (view === "claimFree") {
+  } else if (view === "shop") {
     body = (
-      <ClaimFreeView
+      <ShopView
         session={session}
         onSessionChange={update}
         onBack={() => setView("dashboard")}
-        onPaidInstead={() => setView("shop")}
         onSetup={(h) => { setView("dashboard"); setEditing(h); }}
       />
     );
-  } else if (view === "shop") {
-    body = <ShopView onBack={() => setView("dashboard")} onRedeem={() => setView("redeem")} onFree={() => setView("claimFree")} />;
   } else if (view === "redeem") {
     body = (
       <RedeemView
@@ -242,9 +238,10 @@ export default function AppPage() {
       session.handles.length === 0 && canBuy ? (
         <ShopView
           firstTime
+          session={session}
+          onSessionChange={update}
           onBack={() => setDrawerOpen(true)}
-          onRedeem={() => setView("redeem")}
-          onFree={() => setView("claimFree")}
+          onSetup={(h) => { setView("dashboard"); setEditing(h); }}
         />
       ) : null;
   }
