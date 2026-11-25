@@ -282,7 +282,7 @@ export default function ShopView({
               <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 14px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70,45,20,.06)", fontSize: 13, fontWeight: 600, color: "#3D3833" }}>
                 <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#FFD25A" stroke="#111" strokeWidth="2" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>You&apos;re in
               </span>
-              <h1 style={{ margin: 0, fontSize: "clamp(34px, 5.5vw, 56px)", lineHeight: 1, fontWeight: 700, letterSpacing: "-0.045em" }}>Now pick your first keyname.</h1>
+              <h1 style={{ margin: 0, fontSize: "clamp(30px, 4.2vw, 44px)", lineHeight: 1.05, fontWeight: 700, letterSpacing: "-0.04em" }}>Now pick your first keyname.</h1>
             </div>
             <div className="fstack" aria-hidden="true" style={{ flex: "0 0 300px", position: "relative", height: 210 }}>
               <div className="fc fc1" style={{ position: "absolute", left: 34, top: 6, width: 230, height: 150, borderRadius: 20, background: "#050805", boxShadow: "inset 0 0 0 1.5px #39FF14, 0 10px 24px rgba(20,60,10,.25)", transform: "rotate(9deg)", padding: 16, boxSizing: "border-box", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", fontSize: 13, color: "#39FF14" }}>&gt; {heroName}@dev_</div>
@@ -388,7 +388,7 @@ export default function ShopView({
               {!effectiveFree && freeItems.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 16, borderRadius: 18, background: "#F3FAF5", boxShadow: "inset 0 0 0 1px #CFE8D8" }}>
                   <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, color: "#3D3833" }}>
-                    <strong style={{ fontWeight: 700, color: "#1C1917" }}>{cart.length === 1 ? "This one can be free." : "One of these can be free."}</strong> Prove an X, Hacker News or Stacker News account you own.
+                    <strong style={{ fontWeight: 700, color: "#1C1917" }}>{cart.length === 1 ? "This one can be free." : "One of these can be free."}</strong> Prove an eligible X, Hacker News or Stacker News account you own.
                   </p>
                   <button type="button" onClick={() => makeFree([...freeItems].sort((a, b) => (b.price ?? 2500) - (a.price ?? 2500))[0].handle)} style={{ alignSelf: "flex-start", height: 40, padding: "0 16px", border: 0, borderRadius: 999, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", background: "#FFFFFF", color: "#197A43", boxShadow: "inset 0 0 0 1.5px #23995A" }}>{cart.length === 1 ? "Make it free" : "Make one free"}</button>
                 </div>
