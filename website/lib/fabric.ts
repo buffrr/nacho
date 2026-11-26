@@ -129,9 +129,19 @@ export async function publishRecords(
   records: EditableRecord[],
   seq: number,
   secretKey: string,
+  // A locally-imported certificate (Replace certificate), used only when the
+  // relay doesn't have the handle's cert yet — e.g. a freshly claimed keyname.
+  fallbackCert?: Uint8Array,
 ): Promise<void> {
   const [client, { Record, RecordSet }] = await Promise.all([getClient(), getLib()]);
-  const cert = await client.export(handle);
+  let cert: Uint8Array;
+  try {
+    cert = await client.export(handle);
+    if (!cert || cert.length === 0) throw new Error("empty certificate");
+  } catch (e) {
+    if (fallbackCert && fallbackCert.length) cert = fallbackCert;
+    else throw e;
+  }
   const rs = RecordSet.pack([
     Record.seq(BigInt(seq)),
     ...records.map((r) =>

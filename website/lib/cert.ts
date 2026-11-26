@@ -148,6 +148,20 @@ export function chainRows(r: CertResolved): ChainRow[] {
   return rows;
 }
 
+// In-memory cache of the last resolved chain per keyname, so re-opening the
+// Certificate tab doesn't repeat the expensive multi-zone query. A final chain
+// is immutable, so once final we never re-fetch.
+const chainCache = new Map<string, CertResolved>();
+export const getCachedChain = (handle: string): CertResolved | null =>
+  chainCache.get(handle) ?? null;
+export const setCachedChain = (handle: string, r: CertResolved): void => {
+  chainCache.set(handle, r);
+};
+export const isFinalCached = (handle: string): boolean => {
+  const c = chainCache.get(handle);
+  return !!c && certStateOf(c.zone) === "final";
+};
+
 // Finality is 144 confirmations (final on the 145th block), ~10 min/block.
 export const FINALITY_BLOCKS = 144;
 export function etaText(confirmations: number): string {

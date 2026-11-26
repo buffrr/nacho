@@ -1,21 +1,27 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { resolveCerts, exportCert } from "@/lib/fabric";
+import { bytesToBase64, base64ToBytes } from "@/lib/keystore-format";
 import {
   certStateOf,
   chainRows,
   anchoringCommitment,
   committedAtFromHeight,
   etaText,
+  getCachedChain,
+  setCachedChain,
+  isFinalCached,
   type CertResolved,
   type CertState,
   type ChainRow,
 } from "@/lib/cert";
+import { getCachedCert, setCachedCert } from "./cache";
 
 // The certificate behind a keyname: its lifecycle state (provisional →
-// confirming → final) and the anchoring chain (which parent zone's on-chain
-// commitment covers it). Mirrors the app's CertificateView + CertificateChain,
+// confirming → final), the anchoring chain (which parent zone's on-chain
+// commitment covers it), export, and replace. Rendered as the editor's
+// "Certificate" tab. Mirrors the app's CertificateView + CertificateChain,
 // resolved in the browser via fabric (resolveWithCerts). "handle" = keyname.
 
 const GREEN = "#197A43";
@@ -36,9 +42,6 @@ const Clock = () => (
 );
 const Seal = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8.5 12.2l2.3 2.3 4.7-5" /></svg>
-);
-const Shield = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z" /><path d="M9.5 12l1.8 1.8 3.2-3.6" /></svg>
 );
 const ArrowDown = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
@@ -76,7 +79,7 @@ function heroFor(state: CertState, r: CertResolved): Hero {
       tone: "green",
       icon: <Seal />,
       title: at ? `Final · anchored ${fmtDate(at)}` : "Final",
-      desc: "Ownership is proven on-chain and can’t be revoked. Nothing further gets issued.",
+      desc: "Ownership is proven on-chain and can’t be revoked.",
     };
   }
   if (state === "confirming") {
@@ -112,32 +115,39 @@ const ROLE: Record<"leaf" | "parent" | "root", string> = {
   root: "Root zone",
 };
 
-export default function CertificateView({
-  handle,
-  onBack,
-}: {
-  handle: string;
-  onBack: () => void;
-}) {
+export default function CertificateView({ handle }: { handle: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [resolved, setResolved] = useState<CertResolved | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const [exportErr, setExportErr] = useState("");
+  const [imported, setImported] = useState(false);
+  const [importErr, setImportErr] = useState("");
   const [nonce, setNonce] = useState(0);
+  const fileRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
+    // Seed instantly from the in-memory cache; only re-fetch when it isn't final
+    // (a final chain is immutable).
+    const cached = getCachedChain(handle);
+    if (cached) {
+      setResolved(cached);
+      setLoading(false);
+    }
+    if (cached && isFinalCached(handle) && nonce === 0) return;
+    setLoading(!cached);
     setError(false);
     resolveCerts(handle)
       .then((r) => {
         if (!active) return;
-        if (r) setResolved(r);
-        else setError(true);
+        if (r) {
+          setResolved(r);
+          setCachedChain(handle, r);
+        } else if (!cached) setError(true);
       })
-      .catch(() => active && setError(true))
+      .catch(() => active && !cached && setError(true))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
@@ -158,7 +168,16 @@ export default function CertificateView({
     setExportErr("");
     setExporting(true);
     try {
-      const bytes = await exportCert(handle);
+      let bytes: Uint8Array;
+      try {
+        bytes = await exportCert(handle);
+        if (!bytes || !bytes.length) throw new Error("empty");
+      } catch {
+        // Fall back to a locally-imported certificate, if any.
+        const cached = getCachedCert(handle);
+        if (!cached) throw new Error("no cert");
+        bytes = base64ToBytes(cached);
+      }
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/octet-stream" }));
       const a = document.createElement("a");
       a.href = url;
@@ -168,33 +187,41 @@ export default function CertificateView({
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch {
-      setExportErr("Couldn’t export the certificate. Try again in a moment.");
+      setExportErr("No certificate to export yet. It’ll be here once your keyname is anchored.");
     } finally {
       setExporting(false);
     }
   };
 
-  const back = (
-    <button
-      type="button"
-      onClick={onBack}
-      style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 4, minHeight: 44, marginLeft: -4, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 15, fontWeight: 500, color: MUTED, cursor: "pointer" }}
-    >
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
-      {handle}
-    </button>
-  );
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow re-selecting the same file
+    if (!file) return;
+    setImportErr("");
+    setImported(false);
+    try {
+      if (file.size === 0 || file.size > 2_000_000) {
+        setImportErr("That file doesn’t look like a certificate.");
+        return;
+      }
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!bytes.length) {
+        setImportErr("That file doesn’t look like a certificate.");
+        return;
+      }
+      setCachedCert(handle, bytesToBase64(bytes));
+      setImported(true);
+    } catch {
+      setImportErr("Couldn’t read that file. Try again.");
+    }
+  };
 
-  const shell = (children: ReactNode) => (
-    <div style={{ display: "flex", flexDirection: "column", gap: 20, maxWidth: 680 }}>
-      {back}
-      <h1 style={{ margin: 0, fontSize: "clamp(26px, 4vw, 34px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.03em" }}>Certificate</h1>
-      {children}
-    </div>
+  const container = (children: ReactNode) => (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24, maxWidth: 680 }}>{children}</div>
   );
 
   if (loading) {
-    return shell(
+    return container(
       <div style={{ ...card, padding: "20px 22px", display: "flex", alignItems: "center", gap: 12, color: MUTED }}>
         <span className="mg-spin" /> Loading certificate…
       </div>,
@@ -202,7 +229,7 @@ export default function CertificateView({
   }
 
   if (error || !resolved) {
-    return shell(
+    return container(
       <div style={{ ...card, padding: "22px 22px", display: "flex", flexDirection: "column", gap: 14 }}>
         <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#3D3833" }}>
           Couldn’t load this keyname’s certificate. It may not have one yet, or the relays are unreachable right now.
@@ -264,7 +291,7 @@ export default function CertificateView({
     );
   };
 
-  return shell(
+  return container(
     <>
       {/* Status hero */}
       <div style={{ ...card, padding: "20px 22px", display: "flex", gap: 14 }}>
@@ -278,7 +305,7 @@ export default function CertificateView({
 
       {/* Chain */}
       <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        <h2 style={{ margin: "4px 2px 0", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em" }}>How this keyname is anchored</h2>
+        <h2 style={{ margin: "0 2px", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em" }}>How this keyname is anchored</h2>
         <div style={{ ...card, overflow: "hidden" }}>
           {rows.map((row, i) => {
             if (row.kind === "zone") {
@@ -296,7 +323,7 @@ export default function CertificateView({
             return <div key={`e${i}`} style={{ borderTop: `1px solid ${LINE}`, background: "#FCFAF6" }}>{edgeRow(row, `e${i}`)}</div>;
           })}
         </div>
-        <p style={{ margin: "2px 6px 0", fontSize: 13, lineHeight: 1.5, color: MUTED }}>A zone is included in the commitment its parent publishes. Tap a root to copy it.</p>
+        <p style={{ margin: "0 6px", fontSize: 13, lineHeight: 1.5, color: MUTED }}>A zone is included in the commitment its parent publishes. Tap a root to copy it.</p>
       </div>
 
       {/* Export */}
@@ -311,6 +338,21 @@ export default function CertificateView({
             : "Worth waiting — the final certificate supersedes this one, and that’s the copy to keep."}
         </p>
         {exportErr && <p className="mg-err" style={{ margin: 0 }}>{exportErr}</p>}
+      </div>
+
+      {/* Replace / import */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 20, borderTop: `1px solid ${LINE}` }}>
+        <h2 style={{ margin: "0 2px", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em" }}>Replace certificate</h2>
+        <input ref={fileRef} type="file" accept=".spacecert,application/octet-stream,application/json" onChange={onFile} style={{ display: "none" }} />
+        <button type="button" onClick={() => fileRef.current?.click()} style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, height: 48, padding: "0 20px", border: 0, borderRadius: 999, font: "inherit", fontSize: 15, fontWeight: 600, cursor: "pointer", background: "#F3ECDF", color: INK, boxShadow: "inset 0 0 0 1px #E0D4BF" }}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3M8 7l4-4 4 4" /><path d="M5 21h14" /></svg>
+          Upload certificate file
+        </button>
+        <p style={{ margin: "0 2px", fontSize: 13, lineHeight: 1.5, color: MUTED }}>
+          Only needed if the certificate didn’t arrive on its own — upload the <code style={{ fontFamily: "var(--font-mono, ui-monospace), monospace", fontSize: 12.5 }}>.spacecert</code> you were sent for <strong style={{ fontWeight: 600, color: INK }}>{handle}</strong>. It’s used to publish if the network copy isn’t ready yet.
+        </p>
+        {imported && <p className="mg-ok-note" style={{ margin: 0 }}>Certificate added.</p>}
+        {importErr && <p className="mg-err" style={{ margin: 0 }}>{importErr}</p>}
       </div>
     </>,
   );

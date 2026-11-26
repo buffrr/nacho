@@ -8,7 +8,8 @@ import { recordMeta, recordGroup, glyphBackground, displayValue } from "@/lib/re
 import { Icon } from "@/lib/icons";
 import { isProvableKey } from "@/lib/prove/platforms";
 import { proofUrl } from "@/lib/prove/check";
-import { getCachedRecords, setCachedRecords, getCachedVerify, setCachedVerify } from "./cache";
+import { getCachedRecords, setCachedRecords, getCachedVerify, setCachedVerify, getCachedCert } from "./cache";
+import { base64ToBytes } from "@/lib/keystore-format";
 import ProveSheet from "./ProveSheet";
 import CertificateView from "./CertificateView";
 import { pendingRecordsFor, clearPendingRecords } from "./pendingRecords";
@@ -212,7 +213,7 @@ export default function HandleEditor({
   const [baseSeq, setBaseSeq] = useState(0);
   const [dirty, setDirty] = useState(false);
   const dirtyRef = useRef(false); // read inside async revalidation without stale closure
-  const [tab, setTab] = useState<"records" | "appearance">("records");
+  const [tab, setTab] = useState<"records" | "appearance" | "certificate">("records");
   const [previewOpen, setPreviewOpen] = useState(false); // mobile: preview in a sheet
   const [theme, setTheme] = useState<ThemeRecord | null>(null);
   const loadedThemeRef = useRef<ThemeRecord | null>(null); // for Reset + dirty check
@@ -222,7 +223,6 @@ export default function HandleEditor({
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [proving, setProving] = useState<{ rowId: number; key: string; account: string } | null>(null);
   const [shared, setShared] = useState(false);
-  const [showCert, setShowCert] = useState(false);
 
   const share = async () => {
     // Handles are URL-path-safe ([a-z0-9._-]+@[a-z0-9._-]+); keep the "@"
@@ -403,7 +403,11 @@ export default function HandleEditor({
       const seq = nextSeq(baseSeq);
       // Imported handle → its raw key; derived handle → derive from the seed.
       const secretKey = entry.privkey ?? prvFromPath(session.xprv!, entry.path!);
-      await publishRecords(handle, records, seq, secretKey);
+      // A locally-imported certificate (Replace certificate) lets a freshly
+      // claimed keyname publish before its cert reaches the relay.
+      const certB64 = getCachedCert(handle);
+      const fallbackCert = certB64 ? base64ToBytes(certB64) : undefined;
+      await publishRecords(handle, records, seq, secretKey, fallbackCert);
       setBaseSeq(seq);
       setDirty(false);
       dirtyRef.current = false;
@@ -557,11 +561,6 @@ export default function HandleEditor({
     );
   };
 
-  // The certificate view takes over the pane (resolves its own chain).
-  if (showCert) {
-    return <CertificateView handle={handle} onBack={() => setShowCert(false)} />;
-  }
-
   // Prove flow takes over the view; returns the record's SIP-7 values.
   if (proving) {
     return (
@@ -613,10 +612,6 @@ export default function HandleEditor({
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4M8 8l4-4 4 4" /><path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" /></svg>
             {shared ? "Copied" : "Share"}
           </button>
-          <button className="mg-pill mg-pill--white" type="button" onClick={() => setShowCert(true)}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z" /><path d="M9.5 12l1.8 1.8 3.2-3.6" /></svg>
-            Certificate
-          </button>
         </div>
       </header>
 
@@ -627,9 +622,17 @@ export default function HandleEditor({
         <button type="button" role="tab" aria-selected={tab === "appearance"} className={`mg-tab${tab === "appearance" ? " on" : ""}`} onClick={() => setTab("appearance")}>
           <Icon name="sparkles" size={16} />Appearance
         </button>
+        <button type="button" role="tab" aria-selected={tab === "certificate"} className={`mg-tab${tab === "certificate" ? " on" : ""}`} onClick={() => setTab("certificate")}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z" /><path d="M9.5 12l1.8 1.8 3.2-3.6" /></svg>Certificate
+        </button>
       </nav>
       <div className="mg-ws-rule" aria-hidden />
 
+      {tab === "certificate" ? (
+        <div className="mg-view" key="certificate">
+          <CertificateView handle={handle} />
+        </div>
+      ) : (
       <div className="mg-cols">
         <main className="mg-ws-editor">
           <div className="mg-view" key={tab}>
@@ -707,12 +710,15 @@ export default function HandleEditor({
           <LivePreview handle={handle} recs={previewRecs} theme={theme} />
         </aside>
       </div>
+      )}
 
       {/* Mobile: the preview column is hidden — a floating button opens it in a sheet. */}
-      <button type="button" className="mg-prev-fab" onClick={() => setPreviewOpen(true)} aria-label="Show live preview">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
-        Preview
-      </button>
+      {tab !== "certificate" && (
+        <button type="button" className="mg-prev-fab" onClick={() => setPreviewOpen(true)} aria-label="Show live preview">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" /><circle cx="12" cy="12" r="3" /></svg>
+          Preview
+        </button>
+      )}
 
       {previewOpen && (
         <>
