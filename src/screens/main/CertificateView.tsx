@@ -192,8 +192,7 @@ export default function CertificateView() {
     heroIcon = "checkmark.seal.fill";
     heroColor = colors.statusGreenFg;
     heroTitle = committedAt ? `Final · anchored ${fmtDate(committedAt)}` : "Final";
-    heroDesc =
-      "Ownership is proven on-chain and can’t be revoked. Nothing further gets issued.";
+    heroDesc = "Ownership is proven on-chain and can’t be revoked.";
     note = null;
   }
   const isFinal = state === "final";
