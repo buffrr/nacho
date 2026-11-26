@@ -11,7 +11,8 @@ import {
   type SpaceMatch,
   type PayMethod,
 } from "@/lib/atbitcoinClient";
-import { nextScriptPubkey, nextDerivedPath } from "@/lib/keys";
+import { nextScriptPubkey, nextDerivedPath, isValidPrivkeyHex, pubFromPrv, p2trScriptFromPub } from "@/lib/keys";
+import { resolveScript } from "@/lib/fabric";
 import { addPending } from "./pendingClaims";
 import ClaimFreeView from "./ClaimFreeView";
 import type { WebSession } from "./types";
@@ -61,6 +62,14 @@ export default function ShopView({
   const [code, setCode] = useState("");
   const [redeeming, setRedeeming] = useState(false);
   const [redeemMsg, setRedeemMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  // Advanced: import a single keyname you own by its secret key (the app's "Show
+  // secret key"), added alongside the session's existing keynames.
+  const [showAdv, setShowAdv] = useState(false);
+  const [impHandle, setImpHandle] = useState("");
+  const [impKey, setImpKey] = useState("");
+  const [impBusy, setImpBusy] = useState(false);
+  const [impErr, setImpErr] = useState("");
 
   // Namespaces + per-TLD free-claim flag (the registrar gates free claims per TLD).
   const [freeTlds, setFreeTlds] = useState<Set<string>>(new Set(DEFAULT_TLDS));
@@ -201,6 +210,30 @@ export default function ShopView({
       setRedeemMsg({ ok: false, text: "Couldn’t redeem that code. Try again." });
     } finally {
       setRedeeming(false);
+    }
+  };
+
+  const importKey = async () => {
+    const h = impHandle.trim().toLowerCase();
+    const k = impKey.trim().toLowerCase();
+    setImpErr("");
+    if (!/^[a-z0-9._-]+@[a-z0-9._-]+$/.test(h)) return setImpErr("Enter the full keyname, e.g. alice@bitcoin.");
+    if (!isValidPrivkeyHex(k)) return setImpErr("That doesn’t look like a valid secret key (64 hex characters).");
+    if (session.handles.some((x) => x.handle === h)) return setImpErr(`${h} is already in your keynames.`);
+    setImpBusy(true);
+    try {
+      // The key must control the keyname: its x-only pubkey → P2TR script must
+      // match the keyname's on-network controlling script (anchor-verified).
+      const ourScript = p2trScriptFromPub(pubFromPrv(k)).toLowerCase();
+      const onchain = await resolveScript(h);
+      if (!onchain) return setImpErr("Couldn’t find that keyname on the network. Check it and try again.");
+      if (onchain !== ourScript) return setImpErr(`That key doesn’t control ${h}.`);
+      onSessionChange({ ...session, handles: [...session.handles, { handle: h, privkey: k }] });
+      onSetup?.(h);
+    } catch {
+      setImpErr("Couldn’t verify the key right now. Try again.");
+    } finally {
+      setImpBusy(false);
     }
   };
 
@@ -367,6 +400,23 @@ export default function ShopView({
                 ) : (
                   <p style={{ flex: "1 1 100%", margin: 0, fontSize: 14, color: "#6F6860" }}>This adds a keyname you&apos;ve already paid for to this account.</p>
                 )}
+              </div>
+            )}
+
+            <button type="button" onClick={() => setShowAdv((v) => !v)} aria-expanded={showAdv} style={{ alignSelf: "flex-start", minHeight: 36, marginTop: 2, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13.5, color: "#9B9284", cursor: "pointer" }}>
+              Advanced {showAdv ? "▾" : "▸"}
+            </button>
+            {showAdv && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 460 }}>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#6F6860" }}>
+                  Have a keyname&apos;s secret key? Import it to manage that one keyname here. Get it from the nacho app → the keyname → Show secret key.
+                </p>
+                <input value={impHandle} onChange={(e) => { setImpHandle(e.target.value); setImpErr(""); }} aria-label="Keyname" placeholder="alice@bitcoin" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={impBusy} style={{ height: 52, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 16, color: "#1C1917" }} />
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  <input value={impKey} onChange={(e) => { setImpKey(e.target.value); setImpErr(""); }} aria-label="Secret key" placeholder="64-character hex key" type="password" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={impBusy} style={{ flex: "1 1 200px", minWidth: 0, height: 52, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 16, color: "#1C1917" }} />
+                  <button type="button" onClick={importKey} disabled={impBusy || !impHandle.trim() || !impKey.trim()} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: 52, padding: "0 22px", border: 0, borderRadius: 999, font: "inherit", fontSize: 15, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", background: "#1C1917", color: "#FFFFFF", opacity: impBusy || !impHandle.trim() || !impKey.trim() ? 0.6 : 1 }}>{impBusy ? "Checking…" : "Import keyname"}</button>
+                </div>
+                {impErr && <p style={{ margin: 0, fontSize: 14, color: "#B4540F" }}>{impErr}</p>}
               </div>
             )}
           </div>
