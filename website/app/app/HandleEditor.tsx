@@ -223,6 +223,30 @@ export default function HandleEditor({
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [proving, setProving] = useState<{ rowId: number; key: string; account: string } | null>(null);
   const [shared, setShared] = useState(false);
+  // Advanced: reveal this keyname's own secret key (derived from the seed, or the
+  // imported per-keyname key). Auto-hidden when leaving the Records tab.
+  const [showAdv, setShowAdv] = useState(false);
+  const [showSecret, setShowSecret] = useState(false);
+  const [secretCopied, setSecretCopied] = useState(false);
+
+  const revealSecret = (): string => {
+    try {
+      return entry.privkey ?? prvFromPath(session.xprv!, entry.path!);
+    } catch {
+      return "";
+    }
+  };
+  const copySecret = async () => {
+    const k = revealSecret();
+    if (!k) return;
+    try {
+      await navigator.clipboard.writeText(k);
+      setSecretCopied(true);
+      setTimeout(() => setSecretCopied(false), 1800);
+    } catch {
+      /* clipboard blocked */
+    }
+  };
 
   const share = async () => {
     // Handles are URL-path-safe ([a-z0-9._-]+@[a-z0-9._-]+); keep the "@"
@@ -362,6 +386,11 @@ export default function HandleEditor({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [adding]);
+
+  // Never leave the secret key revealed behind another tab.
+  useEffect(() => {
+    if (tab !== "records") setShowSecret(false);
+  }, [tab]);
 
   // Close the mobile preview sheet on Escape.
   useEffect(() => {
@@ -695,6 +724,33 @@ export default function HandleEditor({
               )}
 
               {result ? <p className={result.ok ? "mg-ok-note" : "mg-err"}>{result.msg}</p> : null}
+
+              {canEdit && (
+                <section className="mg-rec-sec" style={{ marginTop: 16 }}>
+                  <button type="button" onClick={() => setShowAdv((v) => !v)} aria-expanded={showAdv} style={{ minHeight: 36, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13.5, color: "#9B9284", cursor: "pointer" }}>
+                    Advanced {showAdv ? "▾" : "▸"}
+                  </button>
+                  {showAdv && (
+                    <div className="mg-card" style={{ marginTop: 10 }}>
+                      <p className="mg-section-label" style={{ margin: "0 0 6px" }}>Secret key</p>
+                      <p className="mg-sub" style={{ marginTop: 0 }}>
+                        The key that controls <b>{handle}</b>. Anyone who has it controls this keyname — treat it like your recovery phrase and never share it.
+                      </p>
+                      {showSecret ? (
+                        <>
+                          <div className="mg-reveal">{revealSecret()}</div>
+                          <div className="mg-phrase-actions">
+                            <button className="mg-btn mg-btn--ghost" type="button" onClick={copySecret}>{secretCopied ? "Copied" : "Copy"}</button>
+                            <button className="mg-btn mg-btn--ghost" type="button" onClick={() => setShowSecret(false)}>Hide</button>
+                          </div>
+                        </>
+                      ) : (
+                        <button className="mg-btn mg-btn--primary" type="button" onClick={() => setShowSecret(true)}>Reveal secret key</button>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
             </>
           )}
           </div>
