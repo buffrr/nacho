@@ -13,10 +13,44 @@
       "bundleIdentifier": "com.impervious.nacho",
       "buildNumber": "8",
       "associatedDomains": [
-        "applinks:nacho.io"
+        "applinks:nacho.io",
+        "webcredentials:nacho.io"
       ],
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "LSSupportsOpeningDocumentsInPlace": true,
+        "UTExportedTypeDeclarations": [
+          {
+            "UTTypeIdentifier": "com.impervious.nacho.keystore",
+            "UTTypeDescription": "nacho keystore",
+            "UTTypeConformsTo": ["public.json"],
+            "UTTypeTagSpecification": {
+              "public.filename-extension": ["nacho"]
+            }
+          },
+          {
+            "UTTypeIdentifier": "com.impervious.nacho.spacecert",
+            "UTTypeDescription": "nacho certificate",
+            "UTTypeConformsTo": ["public.data"],
+            "UTTypeTagSpecification": {
+              "public.filename-extension": ["spacecert"]
+            }
+          }
+        ],
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "nacho keystore",
+            "LSHandlerRank": "Owner",
+            "LSItemContentTypes": ["com.impervious.nacho.keystore"]
+          },
+          {
+            "CFBundleTypeName": "nacho certificate",
+            "LSHandlerRank": "Owner",
+            "LSItemContentTypes": ["com.impervious.nacho.spacecert"]
+          }
+        ]
       }
     },
     "android": {
@@ -37,6 +71,22 @@
           "autoVerify": true,
           "data": [{ "scheme": "https", "host": "nacho.io", "pathPattern": ".*@.*" }],
           "category": ["BROWSABLE", "DEFAULT"]
+        },
+        {
+          "action": "VIEW",
+          "category": ["DEFAULT", "BROWSABLE"],
+          "data": [
+            { "scheme": "content", "mimeType": "application/json", "pathPattern": ".*\\.nacho" },
+            { "scheme": "file", "mimeType": "application/json", "pathPattern": ".*\\.nacho" }
+          ]
+        },
+        {
+          "action": "VIEW",
+          "category": ["DEFAULT", "BROWSABLE"],
+          "data": [
+            { "scheme": "content", "mimeType": "application/octet-stream", "pathPattern": ".*\\.spacecert" },
+            { "scheme": "file", "mimeType": "application/octet-stream", "pathPattern": ".*\\.spacecert" }
+          ]
         }
       ]
     },

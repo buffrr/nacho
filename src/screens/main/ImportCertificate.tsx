@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { View, StyleSheet } from "react-native";
 import { useLocalSearchParams, useRouter, useIsFocused } from "expo-router";
-import { open } from "@/file";
-import { useStore } from "@/Store";
-import { scriptForHandle } from "@/keys";
-import { isCert, extractCertData } from "@/cert";
+import { openBinary } from "@/file";
+import { saveCert } from "@/certStore";
 import { Colors, useTheme } from "@/theme";
 import { Layout } from "@/ui/Layout";
 import { ScreenSubtitle } from "@/ui/ScreenSubtitle";
@@ -12,19 +10,20 @@ import { Button } from "@/ui/Button";
 import { Message } from "@/ui/Message";
 import { QrScanner } from "@/ui/QrScanner";
 
+// Import a handle's certificate — the binary `.spacecert` chain, the same file
+// the app exports and the certrelay serves. Two ways in: upload the file, or
+// scan a QR that links to it. Stored via saveCert (the publish/export store), so
+// a handle whose cert didn't arrive on its own can still publish.
+
 type ImportError =
   | "downloadFailed"
-  | "invalidJson"
   | "fileLoadFailed"
   | "invalidCert"
-  | "wrongHandle"
-  | "invalidHandle"
   | null;
 
 export default function ImportCertificate() {
   const router = useRouter();
   const { handle } = useLocalSearchParams<{ handle: string }>();
-  const { xpub, handles, setHandleCertData } = useStore();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const isFocused = useIsFocused();
@@ -41,20 +40,30 @@ export default function ImportCertificate() {
   const getMessage = (error: ImportError): string => {
     switch (error) {
       case "downloadFailed":
-        return "Failed to download data from URL";
-      case "invalidJson":
-        return "That QR code isn't a certificate";
+        return "Failed to download the certificate from that link";
       case "fileLoadFailed":
         return "Failed to load file";
       case "invalidCert":
-        return "Invalid certificate format";
-      case "wrongHandle":
-        return `This certificate is for a different handle, not ${handle}`;
-      case "invalidHandle":
-        return "Invalid handle / pubkey combination";
+        return "That file doesn’t look like a certificate";
       default:
         return "";
     }
+  };
+
+  // Store the raw .spacecert bytes for this handle. Minimal validation (non-empty,
+  // sane size); a wrong or corrupt cert simply fails when publishing/resolving.
+  const applyCertBytes = (bytes: Uint8Array): boolean => {
+    if (!bytes || bytes.length === 0 || bytes.length > 2_000_000) {
+      setError("invalidCert");
+      return false;
+    }
+    saveCert(handle, bytes).then(() => {
+      // Re-root onto the Handles tab so Back returns to the list, not this form.
+      if (router.canDismiss()) router.dismissAll();
+      router.navigate("/(main)/(tabs)/handles");
+      router.push({ pathname: "/(main)/(tabs)/handles/show-handle", params: { handle } });
+    });
+    return true;
   };
 
   const onScan = (data: string) => {
@@ -66,71 +75,30 @@ export default function ImportCertificate() {
     };
     const p =
       data.startsWith("http://") || data.startsWith("https://")
-        ? downloadAndApplyJson(data)
-        : applyJson(data);
-    p.finally(done);
+        ? downloadAndApply(data)
+        : Promise.resolve(setError("downloadFailed"));
+    Promise.resolve(p).finally(done);
   };
 
-  const downloadAndApplyJson = async (url: string) => {
+  const downloadAndApply = async (url: string) => {
     try {
       const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-      const jsonData = await response.text();
-      await applyJson(jsonData);
-    } catch (error) {
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const buffer = await response.arrayBuffer();
+      applyCertBytes(new Uint8Array(buffer));
+    } catch {
       setError("downloadFailed");
-    }
-  };
-
-  const applyJson = async (jsonString: string) => {
-    try {
-      const data = JSON.parse(jsonString);
-      applyJsonData(data);
-    } catch (error) {
-      setError("invalidJson");
     }
   };
 
   const handleFileImport = async () => {
     try {
-      const { data } = await open();
-      applyJsonData(data);
+      const { bytes } = await openBinary();
+      applyCertBytes(bytes);
     } catch (error) {
-      if (error instanceof Error && error.name === "UserCancel") {
-        return;
-      }
+      if (error instanceof Error && error.name === "UserCancel") return;
       setError("fileLoadFailed");
     }
-  };
-
-  const applyJsonData = async (data: unknown) => {
-    if (!isCert(data)) {
-      setError("invalidCert");
-      return;
-    }
-    if (data.handle !== handle) {
-      setError("wrongHandle");
-      return;
-    }
-    const certData = extractCertData(data);
-    const { script_pubkey } = data;
-    const handleData = handles?.[handle];
-    if (
-      handleData === undefined ||
-      xpub === null ||
-      scriptForHandle(xpub, handleData) !== script_pubkey
-    ) {
-      setError("invalidHandle");
-      return;
-    }
-    setHandleCertData(handle, certData).then(() => {
-      // Re-root onto the Handles tab so Back returns to the list, not to this form.
-      if (router.canDismiss()) router.dismissAll();
-      router.navigate("/(main)/(tabs)/handles");
-      router.push({ pathname: "/(main)/(tabs)/handles/show-handle", params: { handle } });
-    });
   };
 
   return (
@@ -145,7 +113,7 @@ export default function ImportCertificate() {
       }
     >
       <ScreenSubtitle>
-        {`Scan a QR code or upload a file to add the certificate for ${handle}.`}
+        {`Scan a QR code or upload the .spacecert file for ${handle}.`}
       </ScreenSubtitle>
 
       <View style={styles.frame}>
@@ -154,7 +122,7 @@ export default function ImportCertificate() {
             key={scanNonce}
             active={isFocused && !busy}
             onScan={onScan}
-            onError={(m) => setError(m as ImportError)}
+            onError={() => setError("downloadFailed")}
           />
         </View>
         <View style={[styles.corner, styles.tl]} />

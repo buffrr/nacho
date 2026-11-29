@@ -8,6 +8,8 @@ import {
 } from "expo-router";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StoreProvider, useStore } from "@/Store";
+import { useKeystoreFileImport } from "@/useKeystoreFileImport";
+import { useCertFileImport } from "@/useCertFileImport";
 import { ThemeProvider, useTheme } from "@/theme";
 import { useKarla, applyKarlaDefault } from "@/fonts";
 
@@ -27,6 +29,12 @@ function RootLayoutNav() {
   const { xpub, handles } = useStore();
   const { colors, scheme } = useTheme();
   const isConfigured = xpub !== null && handles !== null;
+
+  // Import a keystore (.nacho) or certificate (.spacecert) opened from outside
+  // the app (Open with nacho / AirDrop / Files). Passive + guarded — never
+  // touches normal routing.
+  useKeystoreFileImport();
+  useCertFileImport();
 
   // The navigator's own theme paints BEHIND screens during native transitions
   // (the slide). Expo Router defaults to react-navigation's light theme (white
