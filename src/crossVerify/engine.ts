@@ -96,4 +96,25 @@ export async function verifyProof(
   return mapOutcome(outcome);
 }
 
+// Verifier-side check: verify an ALREADY-PUBLISHED record's claim (its stored
+// `[account, proof…]` values) against the handle — no fresh capture. For showing
+// cross-verify seals when resolving someone else's profile. Mirrors the web's
+// /api/verify. Does live third-party network I/O.
+export async function verifyRecordClaim(
+  key: string,
+  values: string[],
+  handle: string,
+): Promise<ProofResult> {
+  const p = provePlatform(key);
+  if (!p) return { status: "unavailable", message: "Not a verifiable account." };
+  const options = notaryContext();
+  const needsNotary = p.methods.some((m) => m.artifact === "telegramNotary");
+  if (needsNotary && !options) {
+    return { status: "unavailable", message: "Telegram verification isn't configured yet." };
+  }
+  const claim = parseClaim(key, values);
+  const outcome = await verifyClaim(claim, canonicalHandle(handle), options);
+  return mapOutcome(outcome);
+}
+
 export const engine: CrossVerifyEngine = { verifyProof };

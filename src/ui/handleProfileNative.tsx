@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { WEB_TOP_INSET } from "@/ui/webInset";
 import { Linking, View, StyleSheet } from "react-native";
 import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
@@ -22,6 +22,22 @@ import { NativeEmpty } from "@/ui/nativeEmpty";
 import { ResolvedHandle } from "@/fabricResolver";
 import { lookupRecord, paymentUri, recordLink, RecordDef } from "@/recordRegistry";
 import { refreshable } from "@/ui/rowModifiers";
+import { isProvableKey, provePlatform, verifyRecordClaim, type ProofResult } from "@/crossVerify";
+
+// The URL to "view the proof" for a provable social record — its account's
+// profile (where the back-link lives), or the specific verification tweet when
+// the stored proof is a tweet ref. Lets a viewer check the proof themselves.
+function proofLinkFor(key: string, values: string[]): string | null {
+  const p = provePlatform(key);
+  if (!p || !values.length) return null;
+  const account = p.normalizeAccount(values[0]);
+  const base = p.profileUrl(account);
+  for (const ref of values.slice(1)) {
+    const tw = /^tweet:(\d+)$/.exec(ref);
+    if (tw && key === "x") return `${base}/status/${tw[1]}`;
+  }
+  return base;
+}
 
 // The handle view rendered with @expo/ui's cross-platform native widgets
 // (FieldGroup / ListItem / Icon). Renders real SwiftUI on iOS, Compose on
@@ -159,6 +175,9 @@ export function ResolvedProfileNative({
   // SSL-style interstitial until the user explicitly chooses to proceed.
   const unverified = result.badge === "unverified";
   const [revealed, setRevealed] = useState(false);
+  // Cross-verify seals: each provable social record's live proof check, keyed by
+  // row id. Filled in asynchronously after resolve (live third-party fetches).
+  const [verify, setVerify] = useState<Record<string, ProofResult>>({});
 
   const copy = useCallback((id: string, text: string) => {
     Clipboard.setStringAsync(text);
@@ -174,12 +193,16 @@ export function ResolvedProfileNative({
   const rows = useMemo(() => {
     const out: {
       id: string;
+      recKey: string;
       label: string;
       def: RecordDef;
       color: string;
       primary: string;
+      values: string[];
       known: boolean;
       openUrl: string | null;
+      provable: boolean;
+      proofUrl: string | null;
     }[] = [];
     let i = 0;
     for (const rec of result.zone.records ?? []) {
@@ -192,18 +215,42 @@ export function ResolvedProfileNative({
       // website/tor → the URL itself); null falls back to copy.
       const openUrl =
         def.action === "open" && known ? recordLink(def, values[0]) : null;
+      const provable = isProvableKey(rec.key);
       out.push({
         id: `${rec.key}:${i++}`,
+        recKey: rec.key,
         label: def.label,
         def,
         color: def.color,
         primary: values[0],
+        values,
         known,
         openUrl,
+        provable,
+        proofUrl: provable ? proofLinkFor(rec.key, values) : null,
       });
     }
     return out;
   }, [result]);
+
+  // Run cross-verify on each provable social record and surface a seal. Each is
+  // an independent live check; results stream in as they resolve. Reset on a new
+  // handle so stale seals never carry over.
+  useEffect(() => {
+    let active = true;
+    setVerify({});
+    for (const row of rows) {
+      if (!row.provable) continue;
+      verifyRecordClaim(row.recKey, row.values, result.handle)
+        .then((res) => {
+          if (active) setVerify((prev) => ({ ...prev, [row.id]: res }));
+        })
+        .catch(() => {});
+    }
+    return () => {
+      active = false;
+    };
+  }, [rows, result.handle]);
 
   const payUri = useMemo(
     () =>
@@ -367,33 +414,37 @@ export function ResolvedProfileNative({
         {rows.length > 0 ? (
           <FieldGroup.Section title={first === "records" ? undefined : "Records"}>
             {first === "records" ? profileHeader : null}
-            {rows.map((row) => (
-              <ListItem
-                key={row.id}
-                leading={<RecordGlyph def={row.def} size={28} color={row.color} />}
-                trailing={
-                  row.openUrl ? (
+            {rows.map((row) => {
+              const verified = verify[row.id]?.status === "verified";
+              // A verified social opens its proof (the verification tweet, else
+              // the account's profile) so a viewer can check it themselves;
+              // everything else keeps its open-or-copy behaviour.
+              const tapUrl = verified && row.proofUrl ? row.proofUrl : row.openUrl;
+              return (
+                <ListItem
+                  key={row.id}
+                  leading={<RecordGlyph def={row.def} size={28} color={row.color} />}
+                  trailing={
                     <Row alignment="center" spacing={5}>
+                      {verified ? (
+                        <Icon name="checkmark.seal.fill" size={14} color={colors.statusGreenFg} />
+                      ) : null}
                       <Text textStyle={{ color: colors.textSecondary }}>
                         {copied === row.id ? "Copied ✓" : shorten(row.primary)}
                       </Text>
-                      <Icon name="arrow.up.right" size={13} color={colors.chevron} />
+                      {tapUrl ? (
+                        <Icon name="arrow.up.right" size={13} color={colors.chevron} />
+                      ) : null}
                     </Row>
-                  ) : (
-                    <Text textStyle={{ color: colors.textSecondary }}>
-                      {copied === row.id ? "Copied ✓" : shorten(row.primary)}
-                    </Text>
-                  )
-                }
-                onPress={() =>
-                  row.openUrl
-                    ? openUri(row.openUrl, row.primary, row.id)
-                    : copy(row.id, row.primary)
-                }
-              >
-                <Text>{row.label}</Text>
-              </ListItem>
-            ))}
+                  }
+                  onPress={() =>
+                    tapUrl ? openUri(tapUrl, row.primary, row.id) : copy(row.id, row.primary)
+                  }
+                >
+                  <Text>{row.label}</Text>
+                </ListItem>
+              );
+            })}
           </FieldGroup.Section>
         ) : null}
 

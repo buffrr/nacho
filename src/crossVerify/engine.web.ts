@@ -20,4 +20,16 @@ export async function verifyProof(
   };
 }
 
+// Viewer-side seals on the web profile are a separate, later task (see header).
+export async function verifyRecordClaim(
+  _key: string,
+  _values: string[],
+  _handle: string,
+): Promise<ProofResult> {
+  return {
+    status: "unavailable",
+    message: "Verifying links is available in the nacho app.",
+  };
+}
+
 export const engine: CrossVerifyEngine = { verifyProof };

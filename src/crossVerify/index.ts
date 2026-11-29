@@ -7,4 +7,4 @@ export * from "./capture";
 export * from "./engine.types";
 export { textMentions, postClaims, profileMentions, POST_PREFIX } from "./match";
 // `engine` resolves to engine.ts (native) or engine.web.ts (web) via Metro.
-export { engine, verifyProof } from "./engine";
+export { engine, verifyProof, verifyRecordClaim } from "./engine";
