@@ -1,4 +1,3 @@
-import { Cert, CertData, isCert, isCertData } from "@/cert";
 import { activeApiUrl } from "@/config";
 
 // The API base comes from the user-editable network config (mainnet or dev set),
@@ -75,12 +74,6 @@ export type HandleStatus = (
       status: "taken";
       script_pubkey: string;
     }
-  | {
-      handle: string;
-      status: "taken";
-      script_pubkey: string;
-      certificate: Cert;
-    }
 ) & { price?: number };
 
 export function isHandleStatus(obj: unknown): obj is HandleStatus {
@@ -106,9 +99,6 @@ export function isHandleStatus(obj: unknown): obj is HandleStatus {
     return typeof h.script_pubkey === "string";
   }
   if (h.status === "taken") {
-    if (h.certificate !== undefined) {
-      return typeof h.script_pubkey === "string" && isCert(h.certificate);
-    }
     return h.script_pubkey === undefined || typeof h.script_pubkey === "string";
   }
   return true;

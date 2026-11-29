@@ -20,7 +20,6 @@ import {
 } from "react-native";
 import { useStore } from "@/Store";
 import { pubkeyForHandle, p2trScriptFromPub } from "@/keys";
-import { extractCertData } from "@/cert";
 import { saveBinary } from "@/file";
 import * as Clipboard from "expo-clipboard";
 import { saveCert, loadCert, deleteCert } from "@/certStore";
@@ -137,7 +136,6 @@ export default function ShowHandle() {
     createHandle,
     nextHandleData,
     removeHandle,
-    setHandleCertData,
     setHandleResolution,
     setCertRef,
     setHandleOnboarded,
@@ -249,7 +247,6 @@ export default function ShowHandle() {
 
   const pubkey = pubkeyForHandle(xpub, handleData);
   const script_pubkey = p2trScriptFromPub(pubkey);
-  const cert = handleData.cert;
 
   const iapApi = iap
     ? iap.hook({
@@ -409,7 +406,7 @@ export default function ShowHandle() {
       // decentralized network, so we only resolve (below) and never poll the
       // server again. This also means a server outage can't mislabel an
       // established handle as "not available to buy".
-      const hasCertYet = !!handleData.certRef || !!handleData.cert;
+      const hasCertYet = !!handleData.certRef;
       // An OWNED demo (@example) is always "available" on the server (it's the
       // sandbox-purchasable review handle), so probing its status would flip a
       // seeded, locally-manageable handle into the Buy view. Skip it for owned
@@ -430,7 +427,7 @@ export default function ShowHandle() {
         refreshResolution();
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [handle, handleData.certRef, handleData.cert]),
+    }, [handle, handleData.certRef]),
   );
 
   useEffect(() => {
@@ -619,10 +616,6 @@ export default function ShowHandle() {
     if ("script_pubkey" in status) {
       if (status.script_pubkey === script_pubkey) {
         setIsScriptPubkeyValid(true);
-        if ("certificate" in status) {
-          const certData = extractCertData(status.certificate);
-          await setHandleCertData(handle, certData);
-        }
       } else {
         setIsScriptPubkeyValid(false);
       }
@@ -886,7 +879,7 @@ export default function ShowHandle() {
   // manages instead of showing Buy.
   const owned = resolvable || isImported || isScriptPubkeyValid === true || demoOwned;
   // We've already grabbed + stored this handle's certificate.
-  const hasCert = !!handleData.certRef || !!cert;
+  const hasCert = !!handleData.certRef;
   // Once we hold the cert we can show + manage records regardless of a flapping
   // live resolution (e.g. the semi-trusted anchor lagging the handle's block),
   // so the view doesn't bounce back to "waiting for certificate".
@@ -981,7 +974,7 @@ export default function ShowHandle() {
   const pill = handlePill(colors, {
     resolution,
     keyMismatch,
-    hasCert: !!handleData.certRef || !!cert,
+    hasCert: !!handleData.certRef,
     status: handleStatusString,
     scriptMatches: isScriptPubkeyValid,
   });

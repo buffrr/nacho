@@ -22,7 +22,12 @@ import { clearHistory } from "@/resolveHistory";
 import { migrateLegacyStore } from "@/migrateLegacy";
 import { loadNetConfig, resetNetConfig } from "@/config";
 import { wipeTrust, discoverOwned } from "@/fabric";
-import { CertData, isCertData, areCertDataEqual } from "@/cert";
+import {
+  buildManifest,
+  parseManifest,
+  applyManifest,
+  type KeystoreManifest,
+} from "@/keystoreBackup";
 import {
   xpubFromXprv,
   pubFromPrv,
@@ -197,7 +202,6 @@ export type HandleData =
   | {
       source: "derived";
       path: string;
-      cert?: CertData;
       resolution?: HandleResolution;
       certRef?: CertRef;
       // Whether the user has walked through the post-purchase onboarding states
@@ -215,7 +219,6 @@ export type HandleData =
   | {
       source: "imported";
       pubkey: string;
-      cert?: CertData;
       resolution?: HandleResolution;
       certRef?: CertRef;
       onboarded?: boolean;
@@ -254,11 +257,7 @@ function normalizeHandleData(obj: unknown): HandleData | null {
   }
   const handle = obj as Record<string, unknown>;
 
-  if (handle.cert !== undefined && !isCertData(handle.cert)) {
-    return null;
-  }
   const extra: {
-    cert?: CertData;
     resolution?: HandleResolution;
     certRef?: CertRef;
     onboarded?: boolean;
@@ -271,9 +270,6 @@ function normalizeHandleData(obj: unknown): HandleData | null {
         typeof p === "string" && /^m(\/(?:0|[1-9]\d*))+$/.test(p),
     );
     if (paths.length) extra.pendingPaths = paths;
-  }
-  if (handle.cert !== undefined) {
-    extra.cert = handle.cert as CertData;
   }
   if (isHandleResolution(handle.resolution)) {
     extra.resolution = handle.resolution;
@@ -343,7 +339,7 @@ export type HandlesMap = Record<string, HandleData>;
 export function backupSignature(handles: HandlesMap | null): string {
   if (!handles) return "";
   return Object.entries(handles)
-    .filter(([, d]) => !!(d.certRef || d.cert))
+    .filter(([, d]) => !!d.certRef)
     .map(([name, d]) => `${name}:${d.certRef?.sovereignty ?? "cert"}`)
     .sort()
     .join("|");
@@ -432,6 +428,8 @@ type StoreContextType = {
     mnemonic?: string,
   ) => Promise<void>;
   importBackupFile: (bytes: Uint8Array) => Promise<void>;
+  exportKeystore: () => Promise<KeystoreManifest>;
+  importKeystore: (data: unknown) => Promise<{ added: number }>;
   syncHandles: () => Promise<void>;
   createHandle: (handle: string) => Promise<void>;
   nextScriptPubkey: () => string | null;
@@ -445,7 +443,6 @@ type StoreContextType = {
   addPendingRotation: (
     handle: string,
   ) => Promise<{ path: string; pubkey: string; script: string } | null>;
-  setHandleCertData: (handle: string, cert: CertData | null) => Promise<void>;
   setHandleResolution: (
     handle: string,
     resolution: HandleResolution,
@@ -462,6 +459,12 @@ type StoreContextType = {
   // the last file export. Re-drives the backup nudge even after the seed is saved.
   backupStale: boolean;
   markBackupSaved: () => Promise<void>;
+  // The credential id of the passkey that holds this keystore's seed, if the
+  // keystore was created via (or later protected by) a passkey. Null = seed-only
+  // keystore. Lets the app show "passkey on" and offer web sign-in. The 12-word
+  // seed is the real root either way (a passkey just derives it via PRF).
+  passkeyId: string | null;
+  recordPasskey: (credentialId: string) => Promise<void>;
   // Dev/testing: reset the app to fresh onboarding (keeps network config).
   wipeEverything: () => Promise<void>;
 };
@@ -473,6 +476,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [handles, setHandles] = useState<HandlesMap | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
   const [seedBackedUp, setSeedBackedUp] = useState(false);
+  const [passkeyId, setPasskeyId] = useState<string | null>(null);
   // Signature of the keystore state captured at the last .sqlite backup. When it
   // differs from the current signature, the backup file is stale.
   const [backupSig, setBackupSig] = useState<string>("");
@@ -518,6 +522,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         }
       }
       if ((await kvGet("seedBackedUp")) === "1") setSeedBackedUp(true);
+      setPasskeyId((await kvGet("passkeyId")) ?? null);
       setBackupSig((await kvGet("backupSig")) ?? "");
     } catch (error) {
       console.error("Failed to load data:", error);
@@ -563,6 +568,14 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     await kvSet("seedBackedUp", "1");
   };
 
+  // Remember that a passkey holds this keystore's seed (its credential id). The
+  // seed is still the 12-word root; the passkey just re-derives it via PRF for
+  // web / new-device sign-in (see src/passkey.ts).
+  const recordPasskey = async (credentialId: string): Promise<void> => {
+    setPasskeyId(credentialId);
+    await kvSet("passkeyId", credentialId);
+  };
+
   // Current backup-worthy signature vs. the one captured at the last file export.
   const currentBackupSig = backupSignature(handles);
   const backupStale = currentBackupSig !== "" && currentBackupSig !== backupSig;
@@ -600,6 +613,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     }
     await kvRemove("keystore");
     await kvRemove("seedBackedUp");
+    await kvRemove("passkeyId");
+    setPasskeyId(null);
     await kvRemove("backupSig");
     try {
       await clearHistory();
@@ -640,6 +655,22 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   // already holds the seed, so this just restores the sovereign handles+certs the
   // backup carries. Guarded to the same account (xpub). Handles the backup lacks
   // can be re-discovered; a wrong-account backup is rejected.
+  // Export the unified keystore manifest (portable JSON: public keystore + certs,
+  // no secrets) — interoperable with the web app. See src/keystoreBackup.ts.
+  const exportKeystore = async (): Promise<KeystoreManifest> => {
+    return buildManifest(xpub, currentHandles() ?? {});
+  };
+
+  // Import a keystore manifest (from the web, or another device): merge in handles
+  // we don't have + their certificates. Derived handles need the matching seed.
+  const importKeystore = async (data: unknown): Promise<{ added: number }> => {
+    const manifest = parseManifest(data);
+    if (!manifest) throw new Error("This isn't a valid nacho keystore file.");
+    const { handles, added } = await applyManifest(manifest, currentHandles() ?? {}, xpub);
+    await saveKeystore(handles);
+    return { added };
+  };
+
   const importBackupFile = async (bytes: Uint8Array): Promise<void> => {
     const json = await readKeystoreFromBytes(bytes);
     if (!json) throw new Error("Not a valid nacho backup file.");
@@ -791,34 +822,6 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     return prvFromPath(xprv, handleData.path);
   };
 
-  const setHandleCertData = async (
-    handle: string,
-    cert: CertData | null,
-  ): Promise<void> => {
-    const base = currentHandles();
-    const handleData = base?.[handle];
-    if (!base || handleData === undefined) {
-      return;
-    }
-
-    if (handleData.cert && cert && areCertDataEqual(handleData.cert, cert)) {
-      return;
-    }
-
-    const updatedHandleData = { ...handleData };
-
-    if (cert === null) {
-      delete updatedHandleData.cert;
-    } else {
-      updatedHandleData.cert = cert;
-    }
-
-    await saveKeystore({
-      ...base,
-      [handle]: updatedHandleData,
-    });
-  };
-
   const setHandleResolution = async (
     handle: string,
     resolution: HandleResolution,
@@ -846,7 +849,6 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
           source: "derived",
           path: match,
           resolution,
-          ...(handleData.cert ? { cert: handleData.cert } : {}),
           ...(handleData.certRef ? { certRef: handleData.certRef } : {}),
           ...(handleData.onboarded !== undefined
             ? { onboarded: handleData.onboarded }
@@ -936,6 +938,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         getSigningKey,
         setupKeystore,
         importBackupFile,
+        exportKeystore,
+        importKeystore,
         syncHandles,
         createHandle,
         nextScriptPubkey,
@@ -943,13 +947,14 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         importKeypair,
         removeHandle,
         addPendingRotation,
-        setHandleCertData,
         setHandleResolution,
         setCertRef,
         setHandleOnboarded,
         setHandlePurchase,
         seedBackedUp,
         markSeedBackedUp,
+        passkeyId,
+        recordPasskey,
         backupStale,
         markBackupSaved,
         wipeEverything,

@@ -47,7 +47,7 @@ export default function ListHandles() {
   // there's something new to back up. Hidden while filtering.
   const needsBackup =
     !q &&
-    allHandles.some(([, d]) => !!(d.certRef || d.cert)) &&
+    allHandles.some(([, d]) => !!d.certRef) &&
     (!seedBackedUp || backupStale);
 
   // Pull-to-refresh: EXPLICITLY refresh the semi-trusted anchor (the only place we
@@ -128,7 +128,7 @@ export default function ListHandles() {
     return handleTileInfo({
       resolution,
       keyMismatch,
-      hasCert: !!handleData.certRef || !!handleData.cert,
+      hasCert: !!handleData.certRef,
       isImported: handleData.source === "imported",
       recordCount: counts[name] ?? 0,
     });
