@@ -21,6 +21,17 @@
       },
       "infoPlist": {
         "LSSupportsOpeningDocumentsInPlace": true,
+        "UIApplicationSceneManifest": {
+          "UIApplicationSupportsMultipleScenes": false,
+          "UISceneConfigurations": {
+            "UIWindowSceneSessionRoleApplication": [
+              {
+                "UISceneConfigurationName": "Default Configuration",
+                "UISceneDelegateClassName": "$(PRODUCT_MODULE_NAME).SceneDelegate"
+              }
+            ]
+          }
+        },
         "UTExportedTypeDeclarations": [
           {
             "UTTypeIdentifier": "com.impervious.nacho.keystore",

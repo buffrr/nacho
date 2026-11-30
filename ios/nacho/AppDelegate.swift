@@ -20,13 +20,8 @@ class AppDelegate: ExpoAppDelegate {
     reactNativeDelegate = delegate
     reactNativeFactory = factory
 
-#if os(iOS) || os(tvOS)
-    window = UIWindow(frame: UIScreen.main.bounds)
-    factory.startReactNative(
-      withModuleName: "main",
-      in: window,
-      launchOptions: launchOptions)
-#endif
+    // The window is created and handed to the factory by SceneDelegate, which
+    // the UIScene life cycle (required by iOS 26+ SDKs) connects after launch.
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
