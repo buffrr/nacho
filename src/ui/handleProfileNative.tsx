@@ -374,8 +374,53 @@ export function ResolvedProfileNative({
     </FieldGroup.SectionHeader>
   );
 
+  // Verified socials move into their own "Verified accounts" section (like the
+  // web); everything else stays in Records. Verification streams in async, so a
+  // row hops up to Verified as its check lands.
+  const verifiedRows = rows.filter((r) => verify[r.id]?.status === "verified");
+  const otherRows = rows.filter((r) => verify[r.id]?.status !== "verified");
+
+  const renderRow = (row: (typeof rows)[number]) => {
+    const verified = verify[row.id]?.status === "verified";
+    // A verified social opens its proof (the verification tweet, else the
+    // account's profile) so a viewer can check it themselves; everything else
+    // keeps its open-or-copy behaviour.
+    const tapUrl = verified && row.proofUrl ? row.proofUrl : row.openUrl;
+    return (
+      <ListItem
+        key={row.id}
+        leading={<RecordGlyph def={row.def} size={28} color={row.color} />}
+        trailing={
+          <Row alignment="center" spacing={5}>
+            <Text textStyle={{ color: colors.textSecondary }}>
+              {copied === row.id ? "Copied ✓" : shorten(row.primary)}
+            </Text>
+            {/* Verified → orange seal (last, like the web); otherwise the
+                open-arrow for tappable rows. */}
+            {verified ? (
+              <Icon name="checkmark.seal.fill" size={14} color={colors.accent} />
+            ) : tapUrl ? (
+              <Icon name="arrow.up.right" size={13} color={colors.chevron} />
+            ) : null}
+          </Row>
+        }
+        onPress={() =>
+          tapUrl ? openUri(tapUrl, row.primary, row.id) : copy(row.id, row.primary)
+        }
+      >
+        <Text>{row.label}</Text>
+      </ListItem>
+    );
+  };
+
   // Which section renders first (gets the profile header).
-  const first = payUri ? "pay" : rows.length > 0 ? "records" : "details";
+  const first = payUri
+    ? "pay"
+    : verifiedRows.length > 0
+      ? "verified"
+      : otherRows.length > 0
+        ? "records"
+        : "details";
 
   // Protective interstitial — records stay hidden until "Show anyway". The safe
   // path (Trust settings) is the prominent button; proceeding is the muted one.
@@ -411,41 +456,17 @@ export function ResolvedProfileNative({
           </FieldGroup.Section>
         ) : null}
 
-        {rows.length > 0 ? (
+        {verifiedRows.length > 0 ? (
+          <FieldGroup.Section title={first === "verified" ? undefined : "Verified accounts"}>
+            {first === "verified" ? profileHeader : null}
+            {verifiedRows.map(renderRow)}
+          </FieldGroup.Section>
+        ) : null}
+
+        {otherRows.length > 0 ? (
           <FieldGroup.Section title={first === "records" ? undefined : "Records"}>
             {first === "records" ? profileHeader : null}
-            {rows.map((row) => {
-              const verified = verify[row.id]?.status === "verified";
-              // A verified social opens its proof (the verification tweet, else
-              // the account's profile) so a viewer can check it themselves;
-              // everything else keeps its open-or-copy behaviour.
-              const tapUrl = verified && row.proofUrl ? row.proofUrl : row.openUrl;
-              return (
-                <ListItem
-                  key={row.id}
-                  leading={<RecordGlyph def={row.def} size={28} color={row.color} />}
-                  trailing={
-                    <Row alignment="center" spacing={5}>
-                      <Text textStyle={{ color: colors.textSecondary }}>
-                        {copied === row.id ? "Copied ✓" : shorten(row.primary)}
-                      </Text>
-                      {/* Verified → orange seal (last, like the web); otherwise
-                          the open-arrow for tappable rows. */}
-                      {verified ? (
-                        <Icon name="checkmark.seal.fill" size={14} color={colors.accent} />
-                      ) : tapUrl ? (
-                        <Icon name="arrow.up.right" size={13} color={colors.chevron} />
-                      ) : null}
-                    </Row>
-                  }
-                  onPress={() =>
-                    tapUrl ? openUri(tapUrl, row.primary, row.id) : copy(row.id, row.primary)
-                  }
-                >
-                  <Text>{row.label}</Text>
-                </ListItem>
-              );
-            })}
+            {otherRows.map(renderRow)}
           </FieldGroup.Section>
         ) : null}
 
