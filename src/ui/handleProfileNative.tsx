@@ -426,13 +426,14 @@ export function ResolvedProfileNative({
                   leading={<RecordGlyph def={row.def} size={28} color={row.color} />}
                   trailing={
                     <Row alignment="center" spacing={5}>
-                      {verified ? (
-                        <Icon name="checkmark.seal.fill" size={14} color={colors.statusGreenFg} />
-                      ) : null}
                       <Text textStyle={{ color: colors.textSecondary }}>
                         {copied === row.id ? "Copied ✓" : shorten(row.primary)}
                       </Text>
-                      {tapUrl ? (
+                      {/* Verified → orange seal (last, like the web); otherwise
+                          the open-arrow for tappable rows. */}
+                      {verified ? (
+                        <Icon name="checkmark.seal.fill" size={14} color={colors.accent} />
+                      ) : tapUrl ? (
                         <Icon name="arrow.up.right" size={13} color={colors.chevron} />
                       ) : null}
                     </Row>
