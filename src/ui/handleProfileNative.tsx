@@ -9,6 +9,7 @@ import {
   Row,
   Spacer,
   RNHostView,
+  Button,
 } from "@expo/ui";
 import { FieldGroup } from "@/ui/fieldGroup";
 import { Text } from "@/ui/text";
@@ -16,7 +17,7 @@ import { ListItem } from "@/ui/listItem";
 import { Icon } from "@/ui/icon";
 import type { SFSymbol } from "sf-symbols-typescript";
 import { useRouter } from "expo-router";
-import { useTheme, boundedHost } from "@/theme";
+import { useTheme, boundedHost, type Colors } from "@/theme";
 import { Avatar } from "@/ui/Avatar";
 import { NativeEmpty } from "@/ui/nativeEmpty";
 import { ResolvedHandle } from "@/fabricResolver";
@@ -37,6 +38,44 @@ function proofLinkFor(key: string, values: string[]): string | null {
     if (tw && key === "x") return `${base}/status/${tw[1]}`;
   }
   return base;
+}
+
+// A verified-account row, built on the iOS "accessory" pattern (the ⓘ button in
+// the Wi-Fi list): tapping the row Visits the account, tapping the trailing seal
+// opens its proof. The seal stays small but its tap zone is the full row height
+// and ~60pt wide from the right edge (padding on a borderless Button, which also
+// gives the scoped press-dim on just that end). Orange seal = the verified mark.
+function VerifiedRow({
+  row,
+  colors,
+  onVisit,
+  onProof,
+}: {
+  row: { id: string; label: string; def: RecordDef; color: string; primary: string };
+  colors: Colors;
+  onVisit: () => void;
+  onProof: () => void;
+}) {
+  return (
+    <ListItem
+      leading={<RecordGlyph def={row.def} size={28} color={row.color} />}
+      trailing={
+        <Row alignment="center" spacing={0}>
+          <Text textStyle={{ color: colors.textSecondary }}>{shorten(row.primary)}</Text>
+          <Button
+            variant="text"
+            onPress={onProof}
+            style={{ paddingLeft: 22, paddingRight: 6, paddingVertical: 12 }}
+          >
+            <Icon name="checkmark.seal.fill" size={18} color={colors.accent} />
+          </Button>
+        </Row>
+      }
+      onPress={onVisit}
+    >
+      <Text>{row.label}</Text>
+    </ListItem>
+  );
 }
 
 // The handle view rendered with @expo/ui's cross-platform native widgets
@@ -381,11 +420,7 @@ export function ResolvedProfileNative({
   const otherRows = rows.filter((r) => verify[r.id]?.status !== "verified");
 
   const renderRow = (row: (typeof rows)[number]) => {
-    const verified = verify[row.id]?.status === "verified";
-    // A verified social opens its proof (the verification tweet, else the
-    // account's profile) so a viewer can check it themselves; everything else
-    // keeps its open-or-copy behaviour.
-    const tapUrl = verified && row.proofUrl ? row.proofUrl : row.openUrl;
+    const tapUrl = row.openUrl;
     return (
       <ListItem
         key={row.id}
@@ -395,11 +430,7 @@ export function ResolvedProfileNative({
             <Text textStyle={{ color: colors.textSecondary }}>
               {copied === row.id ? "Copied ✓" : shorten(row.primary)}
             </Text>
-            {/* Verified → orange seal (last, like the web); otherwise the
-                open-arrow for tappable rows. */}
-            {verified ? (
-              <Icon name="checkmark.seal.fill" size={14} color={colors.accent} />
-            ) : tapUrl ? (
+            {tapUrl ? (
               <Icon name="arrow.up.right" size={13} color={colors.chevron} />
             ) : null}
           </Row>
@@ -459,7 +490,23 @@ export function ResolvedProfileNative({
         {verifiedRows.length > 0 ? (
           <FieldGroup.Section title={first === "verified" ? undefined : "Verified accounts"}>
             {first === "verified" ? profileHeader : null}
-            {verifiedRows.map(renderRow)}
+            {verifiedRows.map((row) => (
+              <VerifiedRow
+                key={row.id}
+                row={row}
+                colors={colors}
+                onVisit={() => {
+                  // Row tap → Visit the account (the common action).
+                  if (row.openUrl) openUri(row.openUrl, row.primary, row.id);
+                }}
+                onProof={() => {
+                  // Seal tap → the proof: the verification tweet, else the
+                  // account's profile, so the viewer can check it themselves.
+                  const url = row.proofUrl ?? row.openUrl;
+                  if (url) openUri(url, row.primary, row.id);
+                }}
+              />
+            ))}
           </FieldGroup.Section>
         ) : null}
 
