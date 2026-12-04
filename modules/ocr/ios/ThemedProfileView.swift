@@ -1,0 +1,792 @@
+import ExpoModulesCore
+import SwiftUI
+
+// Native themed-profile renderer (see THEMED_PROFILE_SPEC.md). A PURE renderer:
+// decodes `theme` + `profile` JSON built in JS and draws with SwiftUI's native
+// List — including scrollContentBackground(.hidden), which @expo/ui's Form can't
+// do, so the themed background actually fills. No logic here; taps are reported
+// to JS via onAction. Keep this in lockstep with the Android/Compose version.
+
+// MARK: - Decoded models (mirror src/profileTheme Tokens + the profile JSON)
+
+private struct TGradient: Decodable { let from: String; let to: String; let toStop: Double }
+private struct TBackground: Decodable { let color: String; let gradient: TGradient?; let radial: Bool }
+private struct TLink: Decodable { let fill: String?; let text: String; let borderColor: String?; let borderWidth: Double; let shadow: String; let shadowColor: String?; let radius: Double; let clipped: Bool; let clipSize: Double; let gap: Double }
+private struct TPay: Decodable { let fill: String?; let text: String; let borderColor: String?; let borderWidth: Double; let shadow: String; let shadowColor: String?; let glow: String? }
+private struct TSeal: Decodable { let fill: String; let tick: String; let outline: String? }
+private struct TSovereign: Decodable { let fill: String; let outline: String? }
+private struct TPicture: Decodable { let shape: String; let ring: Bool; let outline: String?; let glow: String? }
+private struct TFx: Decodable { let wobble: Bool; let scanlines: String?; let glow: String? }
+private struct TFont: Decodable { let name: String }
+private struct Theme: Decodable {
+  let isDefault: Bool
+  let dark: Bool
+  let background: TBackground
+  let text: String
+  let accent: String?
+  let labels: String
+  let font: TFont
+  let link: TLink
+  let icons: String
+  let pay: TPay
+  let picture: TPicture
+  let seal: TSeal
+  let sovereign: TSovereign
+  let details: String?
+  let fx: TFx
+}
+
+private struct PGlyphShape: Decodable { let mode: String; let d: [String]?; let text: String?; let size: Double? }
+private struct PGlyph: Decodable { let gradient: [String]; let shape: PGlyphShape? }
+private struct PRow: Decodable, Identifiable {
+  let id: String; let kind: String; let label: String; let value: String; let verified: Bool; let glyph: PGlyph
+}
+private struct PDetail: Decodable, Identifiable { let label: String; let value: String; var id: String { label } }
+private struct PPay: Decodable { let label: String }
+private struct Profile: Decodable {
+  let handle: String; let local: String; let sovereign: Bool
+  let verifiedOwn: Bool; let trustText: String; let note: String?
+  let pay: PPay?; let verified: [PRow]; let other: [PRow]; let details: [PDetail]
+}
+
+// MARK: - Helpers
+
+private extension Color {
+  init(hexString: String) {
+    let s = hexString.hasPrefix("#") ? String(hexString.dropFirst()) : hexString
+    var n: UInt64 = 0
+    Scanner(string: s).scanHexInt64(&n)
+    let r, g, b, a: Double
+    if s.count == 8 {
+      r = Double((n >> 24) & 0xff) / 255; g = Double((n >> 16) & 0xff) / 255
+      b = Double((n >> 8) & 0xff) / 255; a = Double(n & 0xff) / 255
+    } else {
+      r = Double((n >> 16) & 0xff) / 255; g = Double((n >> 8) & 0xff) / 255
+      b = Double(n & 0xff) / 255; a = 1
+    }
+    self.init(.sRGB, red: r, green: g, blue: b, opacity: a)
+  }
+}
+
+private func sfSymbol(for kind: String) -> String {
+  // Phase 1: SF Symbols keyed by record kind. Phase 2 swaps in bundled brand
+  // glyphs (X / GitHub / Nostr …). Keep the mapping identical on Android.
+  switch kind {
+  case "btc", "lightning": return "bitcoinsign.circle.fill"
+  case "website", "web": return "globe"
+  case "x", "twitter": return "at"
+  case "github": return "chevron.left.forwardslash.chevron.right"
+  case "nostr": return "key.fill"
+  case "email": return "envelope.fill"
+  case "telegram": return "paperplane.fill"
+  default: return "link"
+  }
+}
+
+// Minimal SVG path parser (M/L/H/V/C/S/Q/T/Z, absolute + relative) building a
+// Path in the 0–24 viewBox. No arcs — arc-using logos aren't in the glyph map and
+// fall back to an SF Symbol.
+private func appendSVG(_ d: String, to path: inout Path) {
+  let chars = Array(d)
+  var idx = 0
+  var cur = CGPoint.zero
+  var startPt = CGPoint.zero
+  var lastCtrl: CGPoint?
+  var cmd: Character = " "
+
+  func skipSep() {
+    while idx < chars.count, " ,\n\t\r".contains(chars[idx]) { idx += 1 }
+  }
+  func peekNum() -> Bool {
+    skipSep()
+    guard idx < chars.count else { return false }
+    let c = chars[idx]
+    return c.isNumber || c == "-" || c == "+" || c == "."
+  }
+  func num() -> CGFloat {
+    skipSep()
+    var s = ""
+    if idx < chars.count, chars[idx] == "-" || chars[idx] == "+" { s.append(chars[idx]); idx += 1 }
+    var dot = false
+    while idx < chars.count {
+      let c = chars[idx]
+      if c.isNumber { s.append(c); idx += 1 }
+      else if c == "." { if dot { break }; dot = true; s.append(c); idx += 1 }
+      else if c == "e" || c == "E" {
+        s.append(c); idx += 1
+        if idx < chars.count, chars[idx] == "-" || chars[idx] == "+" { s.append(chars[idx]); idx += 1 }
+      } else { break }
+    }
+    return CGFloat(Double(s) ?? 0)
+  }
+  func pt(_ rel: Bool) -> CGPoint {
+    let x = num(); let y = num()
+    return rel ? CGPoint(x: cur.x + x, y: cur.y + y) : CGPoint(x: x, y: y)
+  }
+
+  while idx < chars.count {
+    skipSep()
+    guard idx < chars.count else { break }
+    if chars[idx].isLetter { cmd = chars[idx]; idx += 1 }
+    let rel = cmd.isLowercase
+    switch Character(cmd.lowercased()) {
+    case "m":
+      let p = pt(rel); cur = p; startPt = p; path.move(to: p); lastCtrl = nil
+      while peekNum() { let q = pt(rel); path.addLine(to: q); cur = q }
+    case "l":
+      repeat { let p = pt(rel); path.addLine(to: p); cur = p } while peekNum(); lastCtrl = nil
+    case "h":
+      repeat { let x = num(); let p = CGPoint(x: rel ? cur.x + x : x, y: cur.y); path.addLine(to: p); cur = p } while peekNum(); lastCtrl = nil
+    case "v":
+      repeat { let y = num(); let p = CGPoint(x: cur.x, y: rel ? cur.y + y : y); path.addLine(to: p); cur = p } while peekNum(); lastCtrl = nil
+    case "c":
+      repeat { let c1 = pt(rel); let c2 = pt(rel); let e = pt(rel); path.addCurve(to: e, control1: c1, control2: c2); cur = e; lastCtrl = c2 } while peekNum()
+    case "s":
+      repeat {
+        let c1 = lastCtrl.map { CGPoint(x: 2 * cur.x - $0.x, y: 2 * cur.y - $0.y) } ?? cur
+        let c2 = pt(rel); let e = pt(rel); path.addCurve(to: e, control1: c1, control2: c2); cur = e; lastCtrl = c2
+      } while peekNum()
+    case "q":
+      repeat { let c1 = pt(rel); let e = pt(rel); path.addQuadCurve(to: e, control: c1); cur = e; lastCtrl = c1 } while peekNum()
+    case "t":
+      repeat {
+        let c1 = lastCtrl.map { CGPoint(x: 2 * cur.x - $0.x, y: 2 * cur.y - $0.y) } ?? cur
+        let e = pt(rel); path.addQuadCurve(to: e, control: c1); cur = e; lastCtrl = c1
+      } while peekNum()
+    case "z":
+      path.closeSubpath(); cur = startPt; lastCtrl = nil
+    default:
+      idx += 1 // unsupported command token — skip to avoid a loop
+    }
+  }
+}
+
+private struct SVGGlyph: Shape {
+  let commands: [String]
+  func path(in rect: CGRect) -> Path {
+    var p = Path()
+    for d in commands { appendSVG(d, to: &p) }
+    let scale = min(rect.width, rect.height) / 24.0
+    return p.applying(CGAffineTransform(scaleX: scale, y: scale))
+  }
+}
+
+// A rectangle with its four corners cut at 45° (the "clipped" link shape, as on
+// the web's amber/terminal cards).
+private struct ClippedRect: Shape {
+  var cut: CGFloat
+  func path(in r: CGRect) -> Path {
+    let c = min(cut, min(r.width, r.height) / 2)
+    var p = Path()
+    p.move(to: CGPoint(x: r.minX + c, y: r.minY))
+    p.addLine(to: CGPoint(x: r.maxX - c, y: r.minY))
+    p.addLine(to: CGPoint(x: r.maxX, y: r.minY + c))
+    p.addLine(to: CGPoint(x: r.maxX, y: r.maxY - c))
+    p.addLine(to: CGPoint(x: r.maxX - c, y: r.maxY))
+    p.addLine(to: CGPoint(x: r.minX + c, y: r.maxY))
+    p.addLine(to: CGPoint(x: r.minX, y: r.maxY - c))
+    p.addLine(to: CGPoint(x: r.minX, y: r.minY + c))
+    p.closeSubpath()
+    return p
+  }
+}
+
+// The Terminal theme's hand-drawn, gently wobbling outline: a rounded rect whose
+// four corner radii oscillate over time, stroked with the accent. Matches the
+// web's .nacho-wobble-outline. Drawn in a Canvas for cheap per-frame redraws.
+private struct WobbleOutline: View {
+  let color: Color
+  let lineWidth: CGFloat
+  var body: some View {
+    TimelineView(.animation) { timeline in
+      let t = timeline.date.timeIntervalSinceReferenceDate
+      Canvas { ctx, size in
+        let inset = lineWidth + 1
+        let w = size.width - inset * 2, h = size.height - inset * 2
+        let r: CGFloat = 10
+        // Twelve anchors around the rounded rect; each jitters on its own phase
+        // so the whole outline looks hand-drawn and alive (matches the web).
+        func jx(_ i: Int) -> CGFloat { 2.0 * CGFloat(sin(t * 3.0 + Double(i) * 1.9)) }
+        func jy(_ i: Int) -> CGFloat { 2.0 * CGFloat(cos(t * 2.6 + Double(i) * 2.3)) }
+        func p(_ i: Int, _ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: inset + x + jx(i), y: inset + y + jy(i)) }
+        let path = Path { pp in
+          pp.move(to: p(0, r, 0))
+          pp.addLine(to: p(1, w / 2, 0))
+          pp.addLine(to: p(2, w - r, 0))
+          pp.addQuadCurve(to: p(3, w, r), control: CGPoint(x: inset + w, y: inset))
+          pp.addLine(to: p(4, w, h / 2))
+          pp.addLine(to: p(5, w, h - r))
+          pp.addQuadCurve(to: p(6, w - r, h), control: CGPoint(x: inset + w, y: inset + h))
+          pp.addLine(to: p(7, w / 2, h))
+          pp.addLine(to: p(8, r, h))
+          pp.addQuadCurve(to: p(9, 0, h - r), control: CGPoint(x: inset, y: inset + h))
+          pp.addLine(to: p(10, 0, h / 2))
+          pp.addLine(to: p(11, 0, r))
+          pp.addQuadCurve(to: p(0, r, 0), control: CGPoint(x: inset, y: inset))
+          pp.closeSubpath()
+        }
+        ctx.stroke(path, with: .color(color), lineWidth: lineWidth)
+      }
+    }
+  }
+}
+
+// MARK: - Observable model fed by the native view
+
+final class ThemedProfileModel: ObservableObject {
+  @Published fileprivate var theme: Theme?
+  @Published fileprivate var profile: Profile?
+  // The raw theme JSON — used only to drive a SwiftUI animation when the theme
+  // changes, so colour / style edits crossfade instead of snapping (preview).
+  @Published fileprivate var themeToken: String = ""
+  @Published var immersive: Bool = false
+  // The native List can't read the RN screen's safe area, so JS passes the
+  // content insets (nav bar / tab bar) and we apply them as content margins.
+  @Published var topInset: CGFloat = 0
+  @Published var bottomInset: CGFloat = 0
+
+  func setTheme(_ json: String) {
+    theme = (try? JSONDecoder().decode(Theme.self, from: Data(json.utf8)))
+    themeToken = json
+  }
+  func setProfile(_ json: String) {
+    profile = (try? JSONDecoder().decode(Profile.self, from: Data(json.utf8)))
+  }
+}
+
+// MARK: - SwiftUI
+
+struct ThemedProfileRoot: View {
+  @ObservedObject var model: ThemedProfileModel
+  var onAction: (String, String?) -> Void
+  // The verified row currently expanded to its Visit page / View proof actions.
+  @State private var expandedId: String?
+
+  var body: some View {
+    if let t = model.theme, let p = model.profile {
+      content(t, p, topInset: model.topInset, bottomInset: model.bottomInset)
+        // Crossfade colour/style changes when edited — snappy so rapid taps don't
+        // feel laggy or queue up.
+        .animation(.easeOut(duration: 0.14), value: model.themeToken)
+    } else {
+      Color.clear
+    }
+  }
+
+  // Always the system font — themes restyle colours only, not typography, so the
+  // view stays a faithful match of the default profile.
+  private func face(_ t: Theme, _ size: CGFloat = 16) -> Font {
+    .system(size: size)
+  }
+
+  @ViewBuilder
+  private func content(_ t: Theme, _ p: Profile, topInset: CGFloat, bottomInset: CGFloat) -> some View {
+    let textColor = Color(hexString: t.text)
+    let muted = textColor.opacity(0.62)
+    // The profile header attaches to whichever section renders first — exactly
+    // like the default native profile.
+    let first = p.pay != nil ? "pay" : !p.verified.isEmpty ? "verified" : !p.other.isEmpty ? "other" : "details"
+
+    ZStack {
+      background(t).ignoresSafeArea()
+      if t.isDefault {
+        // Default theme: the standard native grouped list (unchanged).
+        defaultList(t, p, textColor: textColor, muted: muted, first: first, topInset: topInset, bottomInset: bottomInset)
+      } else {
+        // Custom theme: styled cards so link style (fill / soft / outline / hard),
+        // Pop's hard borders and Terminal's wobble actually render. A ScrollView
+        // (not List) gives full control over gaps, shadows and borders.
+        themedScroll(t, p, textColor: textColor, muted: muted, topInset: topInset, bottomInset: bottomInset)
+      }
+    }
+  }
+
+  @ViewBuilder
+  private func defaultList(_ t: Theme, _ p: Profile, textColor: Color, muted: Color, first: String, topInset: CGFloat, bottomInset: CGFloat) -> some View {
+    List {
+      if let pay = p.pay {
+        Section {
+          payRow(pay, t: t, textColor: textColor, muted: muted)
+        } header: {
+          if first == "pay" { headerView(t, p) }
+        }
+      }
+      if !p.verified.isEmpty {
+        Section {
+          ForEach(p.verified) { rowView($0, t: t, textColor: textColor, muted: muted) }
+        } header: { headerOrTitle(first == "verified", "Verified accounts", t, p, muted) }
+      }
+      if !p.other.isEmpty {
+        Section {
+          ForEach(p.other) { rowView($0, t: t, textColor: textColor, muted: muted) }
+        } header: { headerOrTitle(first == "other", "Records", t, p, muted) }
+      }
+      if !p.details.isEmpty {
+        Section {
+          ForEach(p.details) { detailRow($0, t: t, textColor: textColor, muted: muted) }
+        } header: { headerOrTitle(first == "details", "Details", t, p, muted) }
+      }
+    }
+    .listStyle(.insetGrouped)
+    .scrollContentBackground(.hidden)
+    // Inset from the screen EDGE by the exact values JS passes. The hosting
+    // controller (EdgeHost) zeroes the inherited safe area so this is the only
+    // inset — deterministic across stacks. Content scrolls under the glass.
+    .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: topInset) }
+    .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: bottomInset) }
+  }
+
+  // MARK: - Themed (custom) layout — styled cards
+
+  @ViewBuilder
+  private func themedScroll(_ t: Theme, _ p: Profile, textColor: Color, muted: Color, topInset: CGFloat, bottomInset: CGFloat) -> some View {
+    let gap = CGFloat(t.link.gap)
+    ScrollView(showsIndicators: false) {
+      VStack(alignment: .leading, spacing: 0) {
+        Color.clear.frame(height: topInset)
+        headerView(t, p).frame(maxWidth: .infinity)
+
+        if let pay = p.pay {
+          payCard(pay, t: t).padding(.top, 20)
+        }
+        themedSection("Verified accounts", rows: p.verified, t: t, gap: gap, show: !p.verified.isEmpty)
+        themedSection("Records", rows: p.other, t: t, gap: gap, show: !p.other.isEmpty)
+        if !p.details.isEmpty {
+          sectionTitle("Details", t, muted).padding(.top, 26).padding(.bottom, 10)
+          VStack(spacing: gap) {
+            ForEach(p.details) { d in
+              styledCard(t) { detailCardContent(d, t: t) }
+            }
+          }
+        }
+        Color.clear.frame(height: bottomInset + 8)
+      }
+      .padding(.horizontal, 18)
+    }
+  }
+
+  @ViewBuilder
+  private func themedSection(_ title: String, rows: [PRow], t: Theme, gap: CGFloat, show: Bool) -> some View {
+    if show {
+      let muted = Color(hexString: t.text).opacity(0.62)
+      VStack(alignment: .leading, spacing: 0) {
+        sectionTitle(title, t, muted).padding(.top, 26).padding(.bottom, 10)
+        VStack(spacing: gap) {
+          ForEach(rows) { r in
+            styledCard(t) {
+              VStack(alignment: .leading, spacing: 0) {
+                Button(action: { tapRow(r) }) {
+                  rowCardContent(r, t: t).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                if r.verified && expandedId == r.id {
+                  expandedActions(r, t: t)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // A verified row expands to its actions on tap; others just open.
+  private func tapRow(_ row: PRow) {
+    if row.verified {
+      withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+        expandedId = (expandedId == row.id) ? nil : row.id
+      }
+    } else {
+      onAction("open", row.id)
+    }
+  }
+
+  // Visit page / View proof — shown inline under an expanded verified row.
+  private func expandedActions(_ row: PRow, t: Theme) -> some View {
+    let c = Color(hexString: t.link.text)
+    return HStack(spacing: 10) {
+      actionPill("Visit page", "arrow.up.forward", c, t) { onAction("open", row.id) }
+      actionPill("View proof", "checkmark.seal.fill", c, t) { onAction("proof", row.id) }
+    }
+    .padding(.top, 12)
+  }
+
+  private func actionPill(_ label: String, _ icon: String, _ color: Color, _ t: Theme, _ action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      HStack(spacing: 6) {
+        Image(systemName: icon).font(.system(size: 13))
+        Text(label).font(face(t, 14).weight(.semibold))
+      }
+      .foregroundColor(color)
+      .padding(.vertical, 9)
+      .frame(maxWidth: .infinity)
+      .background(color.opacity(0.12))
+      .clipShape(Capsule())
+      .contentShape(Capsule())
+    }.buttonStyle(.plain)
+  }
+
+  // The row content (glyph + label + value + seal) on a themed card. Uses
+  // link.text so it stays legible on the card fill. For verified rows the seal is
+  // a plain indicator + a chevron that hints it expands (actions below).
+  private func rowCardContent(_ row: PRow, t: Theme) -> some View {
+    let linkText = Color(hexString: t.link.text)
+    return HStack(spacing: 12) {
+      glyph(row.glyph, kind: row.kind)
+      Text(t.labels == "upper" ? row.label.uppercased() : t.labels == "lower" ? row.label.lowercased() : row.label)
+        .font(face(t).weight(.medium)).foregroundColor(linkText)
+      Spacer()
+      Text(row.value).font(face(t)).foregroundColor(linkText.opacity(0.7)).lineLimit(1)
+      if row.verified {
+        seal(fill: t.seal.fill, outline: t.seal.outline, size: 20).padding(.leading, 8)
+        Image(systemName: expandedId == row.id ? "chevron.up" : "chevron.down")
+          .font(.system(size: 12, weight: .semibold)).foregroundColor(linkText.opacity(0.5))
+      }
+    }
+  }
+
+  private func detailCardContent(_ d: PDetail, t: Theme) -> some View {
+    let linkText = Color(hexString: t.link.text)
+    return HStack {
+      Text(d.label).font(face(t)).foregroundColor(linkText)
+      Spacer()
+      Text(d.value).font(face(t)).foregroundColor(linkText.opacity(0.62)).lineLimit(1)
+    }
+  }
+
+  private func payCard(_ pay: PPay, t: Theme) -> some View {
+    let payText = Color(hexString: t.pay.text)
+    return Button(action: { onAction("pay", nil) }) {
+      styledCard(fill: t.pay.fill, borderColor: t.pay.borderColor, borderWidth: t.pay.borderWidth,
+                 shadow: t.pay.shadow, shadowColor: t.pay.shadowColor, radius: t.link.radius,
+                 clipped: t.link.clipped, clipSize: t.link.clipSize, wobble: t.fx.wobble, text: t.text) {
+        HStack(spacing: 12) {
+          glyphSF("btc")
+          VStack(alignment: .leading, spacing: 2) {
+            Text("Pay with Bitcoin").font(face(t, 17)).foregroundColor(payText)
+            Text("Opens your wallet").font(face(t, 13)).foregroundColor(payText.opacity(0.7))
+          }
+          Spacer()
+          Image(systemName: "arrow.up.right").font(.system(size: 16)).foregroundColor(payText.opacity(0.7))
+        }
+      }
+    }.buttonStyle(.plain)
+  }
+
+  // A themed record card using the LINK tokens.
+  private func styledCard<V: View>(_ t: Theme, @ViewBuilder content: () -> V) -> some View {
+    styledCard(fill: t.link.fill, borderColor: t.link.borderColor, borderWidth: t.link.borderWidth,
+               shadow: t.link.shadow, shadowColor: t.link.shadowColor, radius: t.link.radius,
+               clipped: t.link.clipped, clipSize: t.link.clipSize, wobble: t.fx.wobble, text: t.text,
+               content: content)
+  }
+
+  // The card renderer: fill + border (or animated wobble outline) + shape
+  // (rounded or clipped corners) + shadow (soft drop / hard offset).
+  private func styledCard<V: View>(fill: String?, borderColor: String?, borderWidth: Double, shadow: String, shadowColor: String?, radius: Double, clipped: Bool, clipSize: Double, wobble: Bool, text: String, @ViewBuilder content: () -> V) -> some View {
+    let shape: AnyShape = clipped
+      ? AnyShape(ClippedRect(cut: CGFloat(clipSize)))
+      : AnyShape(RoundedRectangle(cornerRadius: CGFloat(radius), style: .continuous))
+    let base = content()
+      .padding(.horizontal, 14)
+      .padding(.vertical, 13)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .background(fill.map { Color(hexString: $0) } ?? Color.clear)
+      .clipShape(shape)
+      .overlay(
+        Group {
+          if wobble {
+            WobbleOutline(color: Color(hexString: borderColor ?? text), lineWidth: CGFloat(max(borderWidth, 2)))
+          } else if let bc = borderColor, borderWidth > 0 {
+            shape.stroke(Color(hexString: bc), lineWidth: CGFloat(borderWidth))
+          }
+        }
+        // The border/wobble is decorative — it must NOT swallow taps, or the row's
+        // button (expand) never fires.
+        .allowsHitTesting(false)
+      )
+    return Group {
+      if shadow == "hard" {
+        base.shadow(color: Color(hexString: shadowColor ?? text), radius: 0, x: 4, y: 4)
+      } else if shadow == "soft" {
+        base.shadow(color: Color.black.opacity(0.18), radius: 8, x: 0, y: 4)
+      } else {
+        base
+      }
+    }
+  }
+
+  @ViewBuilder
+  private func headerOrTitle(_ isFirst: Bool, _ title: String, _ t: Theme, _ p: Profile, _ muted: Color) -> some View {
+    if isFirst { headerView(t, p) } else { sectionTitle(title, t, muted) }
+  }
+
+  private func payRow(_ pay: PPay, t: Theme, textColor: Color, muted: Color) -> some View {
+    // The Pay button is its own CTA with its own fill (t.pay.fill), so its text
+    // must use t.pay.text — the colour resolve() made readable ON the pay fill —
+    // not the page text, or e.g. a white pay fill + white page text collapses
+    // into an unreadable blob.
+    let payText = Color(hexString: t.pay.text)
+    return Button(action: { onAction("pay", nil) }) {
+      HStack(spacing: 12) {
+        glyphSF("btc")
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Pay with Bitcoin").font(face(t, 17)).foregroundColor(payText)
+          Text("Opens your wallet").font(face(t, 13)).foregroundColor(payText.opacity(0.7))
+        }
+        Spacer()
+        Image(systemName: "arrow.up.right").font(.system(size: 16)).foregroundColor(payText.opacity(0.7))
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .listRowBackground(t.pay.fill.map { Color(hexString: $0) } ?? Color.clear)
+  }
+
+  private func detailRow(_ d: PDetail, t: Theme, textColor: Color, muted: Color) -> some View {
+    // Sits on the link fill like rowView, so use link.text for legibility.
+    let linkText = Color(hexString: t.link.text)
+    return Button(action: { onAction("detail", d.label) }) {
+      HStack {
+        Text(d.label).font(face(t)).foregroundColor(linkText)
+        Spacer()
+        Text(d.value).font(face(t)).foregroundColor(linkText.opacity(0.62)).lineLimit(1)
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .listRowBackground(rowFill(t))
+  }
+
+  @ViewBuilder
+  private func background(_ t: Theme) -> some View {
+    if t.background.radial {
+      RadialGradient(colors: [Color(hexString: "#221405"), Color(hexString: "#130A03"), Color(hexString: "#090501")],
+                     center: .init(x: 0.5, y: 0.36), startRadius: 0, endRadius: 600)
+    } else if let g = t.background.gradient {
+      LinearGradient(colors: [Color(hexString: g.from), Color(hexString: g.to)], startPoint: .top, endPoint: .bottom)
+    } else {
+      Color(hexString: t.background.color)
+    }
+  }
+
+  private func sectionTitle(_ title: String, _ t: Theme, _ muted: Color) -> some View {
+    Text(title)
+      .font(face(t, 13).weight(.semibold))
+      .foregroundColor(muted)
+      .textCase(nil)
+  }
+
+  private func rowFill(_ t: Theme) -> Color {
+    if let f = t.link.fill { return Color(hexString: f) }
+    return Color.white.opacity(t.dark ? 0.06 : 0.9)
+  }
+
+  // The centred profile header (avatar / name / sovereign line / trust line) —
+  // matches the default native profile, themed. Sits as the first section's
+  // header, so the spacing is the native grouped-list spacing.
+  private func headerView(_ t: Theme, _ p: Profile) -> some View {
+    let textColor = Color(hexString: t.text)
+    let trustGreen = Color(hexString: t.sovereign.fill)
+    // Avatar identical to the default profile: a fixed gradient circle + white @.
+    let avTop = Color(hexString: t.dark ? "#555265" : "#A6BFDE")
+    let avBottom = Color(hexString: t.dark ? "#2D283F" : "#7580BA")
+    return VStack(spacing: 8) {
+      ZStack {
+        Circle()
+          .fill(LinearGradient(colors: [avTop, avBottom], startPoint: .top, endPoint: .bottom))
+          .frame(width: 76, height: 76)
+        Image(systemName: "at").font(.system(size: 38)).foregroundColor(.white)
+      }
+      Text(p.handle).font(face(t, 22).weight(.bold)).foregroundColor(textColor)
+      if p.sovereign {
+        HStack(spacing: 6) {
+          seal(fill: t.sovereign.fill, outline: t.sovereign.outline, size: 18)
+          Text("Sovereign").font(face(t, 13)).foregroundColor(textColor)
+        }
+      }
+      HStack(spacing: 6) {
+        Image(systemName: p.verifiedOwn ? "iphone.badge.checkmark" : "checkmark.shield")
+          .font(.system(size: 13))
+          .foregroundColor(p.verifiedOwn ? trustGreen : textColor.opacity(0.6))
+        Text(p.trustText).font(face(t, 13)).foregroundColor(p.verifiedOwn ? textColor : textColor.opacity(0.6))
+      }
+      if let note = p.note {
+        Text(note).font(face(t)).foregroundColor(textColor.opacity(0.7)).multilineTextAlignment(.center).padding(.top, 2)
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .padding(.top, 8)
+    .padding(.bottom, 14)
+    .textCase(nil)
+  }
+
+  private func rowView(_ row: PRow, t: Theme, textColor: Color, muted: Color) -> some View {
+    // The row sits on the link fill (rowFill), so its label/value must use
+    // link.text — the colour resolve() computed to be readable ON that fill — not
+    // the page text colour, or a fill near the page text turns the row into one
+    // unreadable blob. (For outline rows link.text == the page text.)
+    let linkText = Color(hexString: t.link.text)
+    return VStack(alignment: .leading, spacing: 0) {
+      rowButton(action: { tapRow(row) }) {
+        HStack(spacing: 12) {
+          glyph(row.glyph, kind: row.kind)
+          Text(t.labels == "upper" ? row.label.uppercased() : t.labels == "lower" ? row.label.lowercased() : row.label)
+            .font(face(t).weight(.medium)).foregroundColor(linkText)
+          Spacer()
+          Text(row.value).font(face(t)).foregroundColor(linkText.opacity(0.7)).lineLimit(1)
+          if row.verified {
+            seal(fill: t.seal.fill, outline: t.seal.outline, size: 20).padding(.leading, 8)
+            Image(systemName: expandedId == row.id ? "chevron.up" : "chevron.down")
+              .font(.system(size: 12, weight: .semibold)).foregroundColor(linkText.opacity(0.5))
+          }
+        }
+      }
+      if row.verified && expandedId == row.id {
+        expandedActions(row, t: t)
+      }
+    }
+    .listRowBackground(rowFill(t))
+    .listRowSeparator(.hidden)
+  }
+
+  private func rowButton<Content: View>(action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
+    Button(action: action) { content().contentShape(Rectangle()) }.buttonStyle(.plain)
+  }
+
+  // Record glyph: the record's gradient squircle + the real brand logo (parsed
+  // SVG path or letter), or an SF Symbol fallback for kinds not in the map.
+  private func glyph(_ g: PGlyph, kind: String) -> some View {
+    let colors = g.gradient.map { Color(hexString: $0) }
+    let grad = LinearGradient(
+      colors: colors.count >= 2 ? colors : [Color(hexString: "#6B6B75"), Color(hexString: "#6B6B75")],
+      startPoint: .bottomLeading, endPoint: .topTrailing)
+    return RoundedRectangle(cornerRadius: 8, style: .continuous)
+      .fill(grad)
+      .frame(width: 30, height: 30)
+      .overlay(glyphInner(g.shape, kind: kind))
+  }
+
+  @ViewBuilder
+  private func glyphInner(_ shape: PGlyphShape?, kind: String) -> some View {
+    if let s = shape, s.mode == "text", let txt = s.text {
+      Text(txt).font(.system(size: CGFloat(s.size ?? 16), weight: .bold)).foregroundColor(.white)
+    } else if let s = shape, s.mode == "fill", let d = s.d {
+      SVGGlyph(commands: d).fill(Color.white).frame(width: 18, height: 18)
+    } else {
+      Image(systemName: sfSymbol(for: kind)).font(.system(size: 15)).foregroundColor(.white)
+    }
+  }
+
+  // SF-symbol squircle for the Pay row (btc) and anywhere without a glyph spec.
+  private func glyphSF(_ kind: String) -> some View {
+    RoundedRectangle(cornerRadius: 8, style: .continuous)
+      .fill(brandColor(kind))
+      .frame(width: 30, height: 30)
+      .overlay(Image(systemName: sfSymbol(for: kind)).font(.system(size: 15)).foregroundColor(.white))
+  }
+
+  private func brandColor(_ kind: String) -> Color {
+    switch kind {
+    case "btc", "lightning": return Color(hexString: "#E08A2E")
+    case "x", "twitter": return Color(hexString: "#111111")
+    case "github": return Color(hexString: "#181717")
+    case "nostr": return Color(hexString: "#8E30EB")
+    case "website", "web": return Color(hexString: "#2D7FF9")
+    default: return Color(hexString: "#6B6B75")
+    }
+  }
+
+  private func seal(fill: String, outline: String?, size: CGFloat) -> some View {
+    Image(systemName: "checkmark.seal.fill")
+      .font(.system(size: size))
+      .foregroundColor(Color(hexString: fill))
+  }
+}
+
+// MARK: - Expo view host
+
+// Hosting controller that cancels the safe area it inherits from whatever stack
+// it's embedded in (Preview, Recents large-title, Search…). With the inherited
+// insets zeroed, the SwiftUI `safeAreaInset` the content uses measures from the
+// screen edge — so the avatar sits at the same place in every context.
+private class EdgeHost<Content: View>: UIHostingController<Content> {
+  override func viewDidLayoutSubviews() {
+    super.viewDidLayoutSubviews()
+    let inheritedTop = view.safeAreaInsets.top - additionalSafeAreaInsets.top
+    let inheritedBottom = view.safeAreaInsets.bottom - additionalSafeAreaInsets.bottom
+    let target = UIEdgeInsets(top: -inheritedTop, left: 0, bottom: -inheritedBottom, right: 0)
+    if additionalSafeAreaInsets != target { additionalSafeAreaInsets = target }
+  }
+}
+
+class ThemedProfileView: ExpoView {
+  private let onAction = EventDispatcher()
+  private let model = ThemedProfileModel()
+  private var host: UIHostingController<ThemedProfileRoot>?
+
+  required init(appContext: AppContext? = nil) {
+    super.init(appContext: appContext)
+    let root = ThemedProfileRoot(model: model) { [weak self] type, id in
+      self?.onAction(["type": type, "id": id as Any])
+    }
+    let hc = EdgeHost(rootView: root)
+    hc.view.backgroundColor = .clear
+    hc.view.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(hc.view)
+    NSLayoutConstraint.activate([
+      hc.view.topAnchor.constraint(equalTo: topAnchor),
+      hc.view.bottomAnchor.constraint(equalTo: bottomAnchor),
+      hc.view.leadingAnchor.constraint(equalTo: leadingAnchor),
+      hc.view.trailingAnchor.constraint(equalTo: trailingAnchor),
+    ])
+    host = hc
+  }
+
+  func setTheme(_ json: String) { model.setTheme(json); if window != nil { applyChrome() } }
+  func setProfile(_ json: String) { model.setProfile(json) }
+  func setImmersive(_ value: Bool) { model.immersive = value }
+  func setTopInset(_ value: Double) { model.topInset = CGFloat(value) }
+  func setBottomInset(_ value: Double) { model.bottomInset = CGFloat(value) }
+
+  // The nav-bar glass (the back button) takes its light/dark look from the bar's
+  // interface-style trait, not the content behind it — so a dark themed page
+  // forces the bar to .dark. We hold a reference to the bar we changed and reset
+  // THAT on leave: by the time the view detaches, findViewController() is already
+  // nil, so a re-lookup would skip the reset and the dark trait would leak to
+  // other screens (e.g. the tab bar on Appearance). The tab bar itself is hidden
+  // in immersive mode, so we don't touch its trait (which also leaked).
+  private weak var styledNavBar: UINavigationBar?
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if window != nil {
+      applyChrome()
+    } else {
+      styledNavBar?.overrideUserInterfaceStyle = .unspecified
+      styledNavBar = nil
+    }
+  }
+
+  private func applyChrome() {
+    let style: UIUserInterfaceStyle = model.theme?.dark == true ? .dark : .light
+    DispatchQueue.main.async { [weak self] in
+      guard let self, let bar = self.findViewController()?.navigationController?.navigationBar else { return }
+      bar.overrideUserInterfaceStyle = style
+      self.styledNavBar = bar
+    }
+  }
+
+  deinit {
+    let bar = styledNavBar
+    DispatchQueue.main.async { bar?.overrideUserInterfaceStyle = .unspecified }
+  }
+
+  private func findViewController() -> UIViewController? {
+    var responder: UIResponder? = self
+    while let r = responder {
+      if let vc = r as? UIViewController { return vc }
+      responder = r.next
+    }
+    return nil
+  }
+}

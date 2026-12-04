@@ -36,7 +36,7 @@ const TAB_BAR_PAD = 64;
 // Inline nav-bar height (excludes the status bar / safe-area top). Detail headers
 // are transparent glass now, so content scrolls UNDER them — an underHeader
 // screen must pad down by the status bar + this bar to clear it.
-const NAV_BAR = Platform.OS === "android" ? 56 : 44;
+export const NAV_BAR = Platform.OS === "android" ? 56 : 44;
 
 export function Layout({
   children,

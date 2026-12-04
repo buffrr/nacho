@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import qrcode from "qrcode-generator";
 import { recordMeta, glyphBackground, displayValue, type RecordMeta } from "@/lib/records";
+import { proofUrl } from "@/lib/prove/check";
 import { Icon } from "@/lib/icons";
 import type { Tokens } from "@/lib/theme/theme";
 import type { Data, Rec } from "../ProfileCard";
@@ -71,23 +72,17 @@ function Glyph({ meta, size = 30 }: { meta: RecordMeta; size?: number }) {
 function proofFor(r: Rec, meta: RecordMeta, handle: string, o: Extract<Outcome, { status: "verified" }>) {
   const account = o.account || r.value[0];
   const platform = meta.label.replace(/ (address|offer|key|fingerprint)$/i, "");
-  const tweet = r.value.find((v) => v.startsWith("tweet:"))?.slice(6);
   const where =
     o.source === "post" ? `${account} posted a proof on ${platform} that names ${handle}.`
     : o.source === "well_known" ? `${account} serves a /.well-known/spaces.txt that names ${handle}.`
     : o.source === "handle_field" ? `${account}'s profile names ${handle}.`
     : o.via === "notary" ? `A notary confirmed ${account} for ${handle}.`
     : `${account}'s ${o.source.replace(/_/g, " ")} names ${handle}.`;
-  // Point "View proof" at the actual back-link: the tweet, the /.well-known file
-  // for a website, otherwise the account's profile (where the handle appears).
-  const wellKnown =
-    o.source === "well_known"
-      ? new URL("/.well-known/spaces.txt", /^https?:\/\//i.test(r.value[0]) ? r.value[0] : `https://${r.value[0]}`).toString()
-      : null;
-  const url =
-    r.key === "x" && tweet
-      ? `https://x.com/${account.replace(/^@/, "")}/status/${tweet}`
-      : wellKnown ?? (meta.href ? meta.href(r.value[0]) : "#");
+  // Point "View proof" at the actual back-link via the canonical resolver: the
+  // tweet, the /.well-known/spaces.txt file for a website, otherwise the
+  // account's profile. Keyed off the record (r.key), so it doesn't depend on the
+  // verify outcome's `source` string being exactly "well_known".
+  const url = proofUrl(r.key, account, r.value) ?? (meta.href ? meta.href(r.value[0]) : "#");
   return {
     account,
     out: `${handle} lists ${account} as its ${platform} account.`,

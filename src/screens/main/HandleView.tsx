@@ -101,7 +101,9 @@ export default function HandleView() {
     return (
       <>
         {screen}
-        <ResolvedProfileNative result={result} />
+        {/* Read-only view → a themed handle renders full-screen immersive (no
+            header / tab bar, custom back button); default back pops the stack. */}
+        <ResolvedProfileNative result={result} immersive />
       </>
     );
   }

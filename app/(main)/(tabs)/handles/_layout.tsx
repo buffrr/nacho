@@ -106,6 +106,9 @@ export default function HandlesTabLayout() {
       <Stack.Screen name="cancel-offers" options={{ ...detail, title: "Cancel listings" }} />
       <Stack.Screen name="import-certificate" options={{ ...detail, title: "Import certificate" }} />
       <Stack.Screen name="import-keypair" options={{ ...detail, title: "Import keypair" }} />
+      <Stack.Screen name="appearance" options={{ ...detail, title: "Appearance" }} />
+      <Stack.Screen name="theme-preview" options={{ headerTransparent: true, headerTitle: "", presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+      <Stack.Screen name="theme-lab" options={{ ...detail, title: "Theme lab" }} />
     </Stack>
   );
 }

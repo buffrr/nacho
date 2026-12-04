@@ -222,6 +222,9 @@ export function recordLink(def: RecordDef, raw: string): string | null {
       return isUrl ? v : `https://bsky.app/profile/${handle}`;
     case "github":
       return isUrl ? v : `https://github.com/${handle}`;
+    case "hackernews":
+      // HN usernames are case-sensitive — keep the raw value (just drop a stray @).
+      return isUrl ? v : `https://news.ycombinator.com/user?id=${handle}`;
     case "stackernews":
       return isUrl ? v : `https://stacker.news/u/${handle}`;
     case "mastodon": {

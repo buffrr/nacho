@@ -14,6 +14,7 @@ import type { IconName } from "@expo/ui";
 const ANDROID: Partial<Record<string, number>> = {
   "arrow.clockwise": require("@expo/material-symbols/icons/refresh.xml"),
   "arrow.counterclockwise": require("@expo/material-symbols/icons/restart_alt.xml"),
+  "arrow.down.doc": require("@expo/material-symbols/icons/file_open.xml"),
   "arrow.right": require("@expo/material-symbols/icons/arrow_forward.xml"),
   "arrow.right.circle.fill": require("@expo/material-symbols/icons/arrow_circle_right.xml"),
   "arrow.triangle.2.circlepath": require("@expo/material-symbols/icons/autorenew.xml"),

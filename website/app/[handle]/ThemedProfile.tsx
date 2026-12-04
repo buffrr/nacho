@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { recordMeta, glyphBackground, displayValue, type RecordMeta } from "@/lib/records";
+import { proofUrl } from "@/lib/prove/check";
 import { Icon } from "@/lib/icons";
 import type { Tokens } from "@/lib/theme/theme";
 import type { Data, Rec } from "../ProfileCard";
@@ -107,6 +108,13 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
   const outcomes = outcomesProp !== undefined ? outcomesProp : fetched;
   const loading = outcomes === null;
   const verifiedOf = (r: Rec) => { const o = outcomes?.[recordId(r)]; return o && o.status === "verified" ? o : null; };
+  // A verified row links to its proof (tweet / /.well-known/spaces.txt / profile)
+  // so a visitor can check it — matching the default card's "View proof". An
+  // unverified row keeps its plain account link.
+  const linkHref = (r: Rec, meta: RecordMeta, isV: boolean) => {
+    const o = isV ? verifiedOf(r) : null;
+    return (o ? proofUrl(r.key, o.account || r.value[0], r.value) : null) ?? meta.href!(r.value[0]);
+  };
   const verified = loading ? [] : links.filter((r) => verifiedOf(r));
   const others = loading ? [] : links.filter((r) => !verifiedOf(r));
 
@@ -124,7 +132,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
     const row = (r: Rec, isV: boolean) => {
       const meta = metaOf(r);
       return (
-        <a key={recordId(r)} href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, minHeight: 46, padding: "0 10px 0 14px", textDecoration: "none", color: "inherit" }}>
+        <a key={recordId(r)} href={linkHref(r, meta, isV)} target="_blank" rel="noopener noreferrer" style={{ position: "relative", display: "flex", alignItems: "center", gap: 10, minHeight: 46, padding: "0 10px 0 14px", textDecoration: "none", color: "inherit" }}>
           <span className="nacho-wobble-outline" aria-hidden style={{ inset: 0, borderRadius: 10 }} />
           <span style={{ fontSize: 14, color: t.text }}>{meta.label.toLowerCase()}</span>
           <span style={{ marginLeft: "auto", fontSize: 13, color: value, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 150 }}>{short(displayValue(r.key, r.value[0]))}</span>
@@ -144,7 +152,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
         {note ? <p style={{ margin: "10px 0 0", fontSize: 13, color: muted }}>// {note.value[0]}</p> : null}
 
         {payRec && payUri ? (
-          <a href={payUri} style={{ alignSelf: "stretch", marginTop: 20, display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "0 14px", fontSize: 15, fontWeight: 600, color: t.pay.text, background: t.pay.fill, borderRadius: 10, textDecoration: "none" }}>
+          <a href={payUri} style={{ alignSelf: "stretch", marginTop: 20, display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "0 14px", fontSize: 15, fontWeight: 600, color: t.pay.text, background: t.pay.fill ?? "transparent", border: t.pay.borderColor ? `${t.pay.borderWidth}px solid ${t.pay.borderColor}` : undefined, borderRadius: 10, textDecoration: "none" }}>
             <Bolt color={t.pay.text} /> $ pay {local}
           </a>
         ) : null}
@@ -191,7 +199,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
     const row = (r: Rec, isV: boolean) => {
       const meta = metaOf(r);
       return (
-        <a key={recordId(r)} href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ display: "block", textDecoration: "none", color: "inherit", filter: `drop-shadow(0 0 6px ${rgba(accent, 0.25)})` }}>
+        <a key={recordId(r)} href={linkHref(r, meta, isV)} target="_blank" rel="noopener noreferrer" style={{ display: "block", textDecoration: "none", color: "inherit", filter: `drop-shadow(0 0 6px ${rgba(accent, 0.25)})` }}>
           <div style={{ clipPath: clip(7), background: rgba(accent, 0.85), padding: 1.5 }}>
             <div style={{ clipPath: clip(7), background: "#160D05", minHeight: 54, padding: "0 12px 0 8px", display: "flex", alignItems: "center", gap: 12, boxSizing: "border-box" }}>
               <span aria-hidden style={{ flex: "0 0 34px", width: 34, height: 34, boxSizing: "border-box", border: `1.5px solid ${accent}`, borderRadius: 5, display: "flex", alignItems: "center", justifyContent: "center", color: accent }}><Icon name={meta.icon} size={18} /></span>
@@ -274,7 +282,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
   const row = (r: Rec, isV: boolean) => {
     const meta = metaOf(r);
     return (
-      <a key={recordId(r)} href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ display: "block", textDecoration: "none" }}>
+      <a key={recordId(r)} href={linkHref(r, meta, isV)} target="_blank" rel="noopener noreferrer" style={{ display: "block", textDecoration: "none" }}>
         <ThemedLink>
           <CardIcon meta={meta} />
           <span style={{ fontSize: 16, fontWeight: 500, textTransform: labelCase }}>{meta.label}</span>

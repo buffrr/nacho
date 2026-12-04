@@ -17,6 +17,11 @@ import { AtbitcoinLogo } from "@/ui/AtbitcoinLogo";
 import { SampleProfileCard } from "@/ui/SampleProfileCard";
 import { useStore } from "@/Store";
 import { generateMnemonic, xprvFromMnemonic } from "@/keys";
+import {
+  PASSKEYS_ENABLED,
+  createSeedPasskey,
+  isPasskeySupported,
+} from "@/passkey";
 import { Colors, useTheme, CONTENT_MAX_WIDTH } from "@/theme";
 
 
@@ -77,7 +82,7 @@ function Glow() {
 export default function Home({ preview = false }: { preview?: boolean }) {
   const router = useRouter();
   const { colors, scheme } = useTheme();
-  const { setupKeystore } = useStore();
+  const { setupKeystore, recordPasskey } = useStore();
   const [creating, setCreating] = useState(false);
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const logoXml = scheme === "light" ? LIGHT_LOGO : DARK_LOGO;
@@ -90,6 +95,26 @@ export default function Home({ preview = false }: { preview?: boolean }) {
   const createKeystore = async () => {
     setCreating(true);
     await new Promise((r) => setTimeout(r, 5));
+
+    // Prefer a passkey: it holds the seed (via PRF) and syncs to the user's
+    // other devices + the web, so there's nothing to type on a new device. The
+    // passkey still maps to a standard 12-word seed (shown/backed up later), so
+    // this is an ordinary keystore. Any failure — platform unsupported, PRF
+    // absent, association not live, user cancelled — falls back to a locally
+    // generated seed, i.e. exactly the previous behaviour.
+    if (PASSKEYS_ENABLED && isPasskeySupported()) {
+      try {
+        const pk = await createSeedPasskey("nacho");
+        if (pk) {
+          await setupKeystore(pk.xprv, {}, pk.mnemonic);
+          await recordPasskey(pk.credentialId);
+          return;
+        }
+      } catch {
+        // fall through to the seed path
+      }
+    }
+
     const phrase = generateMnemonic();
     await setupKeystore(xprvFromMnemonic(phrase), {}, phrase);
   };

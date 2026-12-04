@@ -14,7 +14,11 @@ import { ListItem } from "@/ui/listItem";
 import { Icon } from "@/ui/icon";
 import { useStore } from "@/Store";
 import { recordsSet } from "@/db";
-import { openBinary } from "@/file";
+import { openBinary, save, openKeystore } from "@/file";
+
+// The custom document type for a nacho keystore file (.nacho — JSON inside).
+// Matches app.json's UTExportedTypeDeclarations so "Open with nacho" works.
+const KEYSTORE_UTI = "com.impervious.nacho.keystore";
 import { ThemeMode, useTheme, boundedHost } from "@/theme";
 import { headerRightItemsOption } from "@/ui/androidHeaderItems";
 import {
@@ -67,9 +71,18 @@ function Field({
 export default function Preferences() {
   const router = useRouter();
   const { scheme, colors, mode, setMode } = useTheme();
-  const { wipeEverything, createHandle, setHandlePurchase, setHandleOnboarded, importBackupFile } =
-    useStore();
+  const {
+    wipeEverything,
+    createHandle,
+    setHandlePurchase,
+    setHandleOnboarded,
+    importBackupFile,
+    exportKeystore,
+    importKeystore,
+  } = useStore();
   const [importingBackup, setImportingBackup] = useState(false);
+  const [exportingKeystore, setExportingKeystore] = useState(false);
+  const [importingKeystore, setImportingKeystore] = useState(false);
 
   const onImportBackup = async () => {
     if (importingBackup) return;
@@ -83,6 +96,42 @@ export default function Preferences() {
       Alert.alert("Couldn’t import", e instanceof Error ? e.message : "The file isn’t a valid nacho backup.");
     } finally {
       setImportingBackup(false);
+    }
+  };
+
+  // Portable keystore JSON (shared with the web app): export shares a no-secrets
+  // file of your handles + certificates via the share sheet; import merges one in.
+  const onExportKeystore = async () => {
+    if (exportingKeystore) return;
+    setExportingKeystore(true);
+    try {
+      const manifest = await exportKeystore();
+      await save(`nacho-keystore-${Date.now()}.nacho`, manifest, KEYSTORE_UTI);
+    } catch (e) {
+      if (e instanceof Error && e.name === "UserCancel") return;
+      Alert.alert("Couldn’t export", e instanceof Error ? e.message : "Something went wrong.");
+    } finally {
+      setExportingKeystore(false);
+    }
+  };
+
+  const onImportKeystore = async () => {
+    if (importingKeystore) return;
+    setImportingKeystore(true);
+    try {
+      const { data } = await openKeystore();
+      const { added } = await importKeystore(data);
+      Alert.alert(
+        "Keystore imported",
+        added > 0
+          ? `Added ${added} handle${added === 1 ? "" : "s"} and their certificates.`
+          : "Certificates imported; no new handles.",
+      );
+    } catch (e) {
+      if (e instanceof Error && e.name === "UserCancel") return;
+      Alert.alert("Couldn’t import", e instanceof Error ? e.message : "The file isn’t a valid nacho keystore.");
+    } finally {
+      setImportingKeystore(false);
     }
   };
 
@@ -259,11 +308,25 @@ export default function Preferences() {
             >
               <Text>{importingBackup ? "Importing…" : "Import from backup file"}</Text>
             </ListItem>
+            <ListItem
+              leading={<Icon name="square.and.arrow.up" size={22} color={colors.textSecondary} />}
+              onPress={exportingKeystore ? undefined : onExportKeystore}
+            >
+              <Text>{exportingKeystore ? "Exporting…" : "Export keystore (for web)"}</Text>
+            </ListItem>
+            <ListItem
+              leading={<Icon name="arrow.down.doc" size={22} color={colors.textSecondary} />}
+              onPress={importingKeystore ? undefined : onImportKeystore}
+            >
+              <Text>{importingKeystore ? "Importing…" : "Import keystore file"}</Text>
+            </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
                 Your seed phrase alone restores your handles. A backup file is your
                 own sovereign copy of your certificates — import one here if you have
-                it. Your private key never leaves secure storage.
+                it. The keystore file is a portable JSON (no secrets) you can move
+                between nacho on web and the app. Your private key never leaves
+                secure storage.
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

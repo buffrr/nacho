@@ -10,6 +10,15 @@ export function generateMnemonic(): string {
   return bip39.entropyToMnemonic(entropy, wordlist);
 }
 
+// Map raw bytes to a 12-word mnemonic (uses the first 16 bytes = 128 bits of
+// entropy). Lets a passkey's 32-byte PRF output become a standard, showable,
+// seed-restorable 12-word phrase — so a passkey-created keystore is an ordinary
+// seed keystore, not a seedless special case (see src/passkey.ts).
+export function mnemonicFromEntropy(bytes: Uint8Array): string {
+  if (bytes.length < 16) throw new Error("Need at least 16 bytes of entropy");
+  return bip39.entropyToMnemonic(bytes.slice(0, 16), wordlist);
+}
+
 export function validateMnemonic(mnemonic: string): boolean {
   return bip39.validateMnemonic(mnemonic, wordlist);
 }

@@ -3,7 +3,13 @@ import { File, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import * as DocumentPicker from "expo-document-picker";
 
-export async function save(fileName: string, data: unknown): Promise<void> {
+export async function save(
+  fileName: string,
+  data: unknown,
+  // iOS Uniform Type Identifier — set for a custom document type (e.g. the
+  // nacho keystore .nacho) so the share sheet / AirDrop offers "Open with nacho".
+  uti?: string,
+): Promise<void> {
   const content = JSON.stringify(data, null, 2);
   if (Platform.OS === "web") {
     const blob = new Blob([content], { type: "application/json" });
@@ -24,6 +30,7 @@ export async function save(fileName: string, data: unknown): Promise<void> {
       await Sharing.shareAsync(file.uri, {
         mimeType: "application/json",
         dialogTitle: "Send file",
+        ...(uti ? { UTI: uti } : {}),
       });
     }
   }
@@ -81,6 +88,26 @@ export async function openBinary(): Promise<{
   const response = await fetch(file.uri);
   const buffer = await response.arrayBuffer();
   return { bytes: new Uint8Array(buffer), filename: file.name ?? "backup" };
+}
+
+// Pick a nacho keystore file (.nacho or .json — both are JSON inside) and return
+// the parsed data. Uses a permissive picker + content validation because Android
+// can't filter by a custom extension reliably.
+export async function openKeystore(): Promise<{ data: unknown; filename: string }> {
+  const result = await DocumentPicker.getDocumentAsync({ type: "*/*", multiple: false });
+  if (result.canceled) {
+    const error = new Error("File selection canceled");
+    error.name = "UserCancel";
+    throw error;
+  }
+  const file = result.assets[0];
+  if (!file.uri) throw new Error("No file URI available");
+  const text = await (await fetch(file.uri)).text();
+  try {
+    return { data: JSON.parse(text), filename: file.name ?? "keystore" };
+  } catch {
+    throw new Error("That file isn’t a valid nacho keystore.");
+  }
 }
 
 export async function open(): Promise<{ data: unknown; filename: string }> {

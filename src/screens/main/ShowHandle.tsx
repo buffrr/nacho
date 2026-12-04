@@ -17,6 +17,8 @@ import {
   Platform,
   TouchableOpacity,
   Alert,
+  ScrollView,
+  Pressable,
 } from "react-native";
 import { useStore } from "@/Store";
 import { pubkeyForHandle, p2trScriptFromPub } from "@/keys";
@@ -52,6 +54,15 @@ import { lookupRecord } from "@/recordRegistry";
 import type { EditableRecord } from "@/fabricResolver";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { OwnerProfileNative } from "@/ui/ownerProfileNative";
+import { SegmentedTabs } from "@/ui/SegmentedTabs";
+import { SharedProfileHeader } from "@/ui/SharedProfileHeader";
+import { ThemeGrid } from "@/ui/ThemeGrid";
+import { CertificateBody } from "@/screens/main/CertificateView";
+import { BlurView } from "expo-blur";
+import Reanimated, { useSharedValue, useAnimatedStyle } from "react-native-reanimated";
+import { NAV_BAR } from "@/ui/Layout";
+import { validate, type ThemeRecord } from "@/profileTheme";
+import { appDefaultTokens } from "@/appDefaultTokens";
 import { liveOffers, Offer } from "@/offers";
 import { resolveHandleWithCerts } from "@/fabric";
 import {
@@ -142,7 +153,7 @@ export default function ShowHandle() {
     setHandlePurchase,
     getSigningKey,
   } = useStore();
-  const { colors } = useTheme();
+  const { colors, scheme } = useTheme();
   const insets = useSafeAreaInsets();
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const styles = useMemo(() => makeStyles(colors), [colors]);
@@ -163,6 +174,38 @@ export default function ShowHandle() {
   // Records reorder mode: rows show up/down arrows instead of editing on tap
   // (each @expo/ui row is one Button, so inline controls need edit-mode gating).
   const [reordering, setReordering] = useState(false);
+  // Owned handle page tabs. The Appearance grid's selected theme is derived from
+  // the draft each render (see `themeRecord` below) — not kept in state — so a
+  // theme accepted in the preview editor (a fullScreenModal that doesn't blur
+  // this screen) is reflected as soon as the draft updates.
+  const [tab, setTab] = useState<"info" | "appearance" | "certificate">("info");
+  // Floating-header collapse (iMessage style): the avatar block shrinks/fades as
+  // the records scroll up, leaving the tabs stuck. `scrollY` is fed from the
+  // list's scroll offset (UI thread); avatarH/tabsH are measured so the header
+  // height and the content inset stay in sync.
+  const scrollY = useSharedValue(0);
+  const [avatarH, setAvatarH] = useState(150);
+  const [tabsH, setTabsH] = useState(60);
+  const topChrome = insets.top + NAV_BAR;
+  const fullHeaderH = topChrome + avatarH + tabsH;
+  // The header collapses over the avatar's height; past that only the tabs remain.
+  const headerStyle = useAnimatedStyle(() => {
+    "worklet";
+    const s = Math.min(Math.max(scrollY.value, 0), avatarH);
+    return { height: fullHeaderH - s };
+  });
+  const avatarStyle = useAnimatedStyle(() => {
+    "worklet";
+    const s = Math.min(Math.max(scrollY.value, 0), avatarH);
+    const p = avatarH > 0 ? s / avatarH : 0;
+    return { opacity: 1 - p, transform: [{ translateY: -s * 0.4 }, { scale: 1 - 0.35 * p }] };
+  });
+  // Only the Info list drives scrollY; reset to expanded when leaving it so the
+  // header isn't stuck collapsed on the Appearance / Certificate tabs.
+  React.useEffect(() => {
+    if (tab !== "info") scrollY.value = 0;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
   const [handleStatusString, setHandleStatusString] = useState<
     HandleStatus["status"] | null
   >(null);
@@ -1158,6 +1201,7 @@ export default function ShowHandle() {
   const menuActions: NativeStackHeaderItemMenuAction[] = [
     // While dirty the "+" lives here (the header slot is taken by Publish).
     ...(dirty ? [addRecordAction] : []),
+    // Appearance is now the Appearance tab on this page — no menu item.
     {
       type: "action",
       label: "Sell",
@@ -1467,12 +1511,54 @@ export default function ShowHandle() {
             : notice
               ? { text: notice, tone: "muted" }
               : null;
+    // The shared header stays in the app's default look (clean, iMessage-style)
+    // and does NOT recolour as you pick a theme — the live preview lives on the
+    // actual profile page, not here. This keeps the manage page calm and the
+    // header consistent across Info / Appearance / Certificate.
+    const hdrTokens = appDefaultTokens(colors, scheme === "dark");
+    // The Appearance grid's selected theme, read live from the draft so it reflects
+    // whatever the preview editor last accepted (the editor writes the draft; this
+    // screen re-renders when the draft context updates).
+    const themeTxt = getRecords(handle).find((r) => r.type === "txt" && r.key === "theme");
+    const themeRecord: ThemeRecord =
+      validate(themeTxt ? (() => { try { return JSON.parse(themeTxt.value[0] ?? ""); } catch { return null; } })() : null)
+      ?? { v: 1, base: "nacho" };
+    // Tapping a look opens the full-screen preview editor (iMessage-style): it
+    // shows the themed profile live with a colour picker and X / ✓. Only ✓ writes
+    // the theme to the draft.
+    const openThemeEditor = (next: ThemeRecord) => {
+      router.push({
+        pathname: "/(main)/(tabs)/handles/theme-preview",
+        params: { handle, theme: JSON.stringify(next) },
+      });
+    };
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
         <Stack.Screen
           options={{ title: "", ...headerRightItemsOption(headerItems, colors.text) }}
         />
+
+        {/* Tab content fills the whole area and insets under the floating header,
+            so records scroll UNDER the frosted bar instead of being hard-cut. */}
+        {tab === "appearance" ? (
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: fullHeaderH + 8, paddingBottom: insets.bottom + 32 }}>
+            <ThemeGrid record={themeRecord} onChange={openThemeEditor} colors={colors} />
+            <Text style={{ marginTop: 20, fontSize: 13, lineHeight: 18, color: colors.textSecondary, textAlign: "center", paddingHorizontal: 8 }}>
+              Tap a look to preview it on your profile, pick a colour, then accept.
+              Publish to make it live.
+            </Text>
+          </ScrollView>
+        ) : tab === "certificate" ? (
+          // Lazy: mounts (and fetches) only when the Certificate tab is opened.
+          <View style={{ flex: 1, paddingTop: fullHeaderH }}>
+            <CertificateBody handle={handle} />
+          </View>
+        ) : (
+          <View style={{ flex: 1 }}>
         <OwnerProfileNative
+          hideHeader
+          topInset={fullHeaderH}
+          scrollY={scrollY}
           handle={handle}
           records={records}
           pubkey={pubkey}
@@ -1512,6 +1598,52 @@ export default function ShowHandle() {
           }
           onRefresh={onManageRefresh}
         />
+          </View>
+        )}
+
+        {/* Floating frosted header — the avatar block collapses (shrinks + fades)
+            as records scroll up, leaving the glassy tabs stuck (iMessage style).
+            Content scrolls under the frosted bar. */}
+        <Reanimated.View
+          style={[{ position: "absolute", top: 0, left: 0, right: 0, overflow: "hidden" }, headerStyle]}
+        >
+          <BlurView
+            intensity={60}
+            tint={scheme === "dark" ? "dark" : "light"}
+            style={StyleSheet.absoluteFill}
+          />
+          {/* Avatar block — absolute at the top, collapses on scroll. */}
+          <Reanimated.View
+            style={[{ position: "absolute", left: 0, right: 0, top: topChrome }, avatarStyle]}
+            onLayout={(e) => setAvatarH(Math.round(e.nativeEvent.layout.height))}
+          >
+            <SharedProfileHeader
+              handle={handle}
+              pill={pill}
+              sovereign={isSovereign}
+              unverified={unverifiedResolution}
+              tokens={hdrTokens}
+            />
+          </Reanimated.View>
+          {/* Tabs — pinned to the bottom of the header, so they rise as it collapses
+              and then stick. */}
+          <View
+            style={{ position: "absolute", left: 0, right: 0, bottom: 0, paddingHorizontal: 16, paddingBottom: 12 }}
+            onLayout={(e) => setTabsH(Math.round(e.nativeEvent.layout.height))}
+          >
+            <SegmentedTabs
+              dark={hdrTokens.dark}
+              textColor={hdrTokens.text}
+              value={tab}
+              onChange={setTab}
+              tabs={[
+                { key: "info", label: "Info" },
+                { key: "appearance", label: "Appearance" },
+                { key: "certificate", label: "Certificate" },
+              ]}
+            />
+          </View>
+        </Reanimated.View>
       </View>
     );
   }

@@ -33,6 +33,7 @@ yarn-error.*
 # local env files
 .env*.local
 .idea
+.local
 
 # typescript
 *.tsbuildinfo
@@ -43,3 +44,6 @@ modules/*/android/build/
 modules/*/android/.cxx/
 modules/*/android/.gradle/
 modules/*/ios/build/
+
+# Local secret dumps (partner API keys, etc.) — never commit
+.local-dumps/

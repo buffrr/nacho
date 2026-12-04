@@ -23,6 +23,10 @@ import {
   listRowInsets,
   listSectionSpacing,
   listSectionMargins,
+  lineLimit,
+  truncationMode,
+  ignoreSafeArea,
+  useScrollGeometryChange,
 } from "@expo/ui/swift-ui/modifiers";
 import { useTheme, boundedHost } from "@/theme";
 import { Avatar } from "@/ui/Avatar";
@@ -46,6 +50,9 @@ export type { ListingSummary } from "@/ui/ownerProfileShared";
 // ownerProfileNative.tsx. Shared types/helpers live in ownerProfileShared.ts.
 export function OwnerProfileNative({
   handle,
+  hideHeader,
+  topInset,
+  scrollY,
   records,
   pubkey,
   numId,
@@ -71,6 +78,17 @@ export function OwnerProfileNative({
   onDeleteRecord,
 }: OwnerProfileProps) {
   const { scheme, colors } = useTheme();
+
+  // Report the list's live scroll offset to the caller (UI thread) so it can
+  // collapse its floating header. No-op (null) when no scrollY or on iOS < 18.
+  const scrollGeo = useScrollGeometryChange(
+    scrollY
+      ? (g) => {
+          "worklet";
+          scrollY.value = g.contentOffsetY;
+        }
+      : undefined,
+  );
 
   const details: { id: string; label: string; value: string; display: string }[] = [];
   if (pubkey)
@@ -224,7 +242,16 @@ export function OwnerProfileNative({
               <Text modifiers={[foregroundStyle(colors.text)]}>
                 {known ? def.label : r.key}
               </Text>
-              <Text modifiers={[font({ size: 13 }), foregroundStyle(colors.textSecondary)]}>
+              {/* Trim long values (npub, bolt11, tweet ids) to one line, eliding
+                  the middle so both ends stay visible. Full value shows on tap. */}
+              <Text
+                modifiers={[
+                  font({ size: 13 }),
+                  foregroundStyle(colors.textSecondary),
+                  lineLimit(1),
+                  truncationMode("middle"),
+                ]}
+              >
                 {r.value.join(", ")}
               </Text>
             </VStack>
@@ -248,17 +275,37 @@ export function OwnerProfileNative({
 
   return (
     <Host style={boundedHost} colorScheme={scheme} matchContents={false}>
-      <List modifiers={[refreshable(onRefresh), listSectionSpacing(14)]}>
+      <List
+        modifiers={[
+          refreshable(onRefresh),
+          listSectionSpacing(14),
+          // On the tabbed page, extend under the floating header (its height is the
+          // first section's top margin) so records scroll seamlessly beneath the
+          // frosted bar instead of clipping at the safe-area line.
+          ...(hideHeader ? [ignoreSafeArea({ edges: "top" as const })] : []),
+          ...(scrollGeo ? [scrollGeo] : []),
+        ]}
+      >
         {/* Records — native drag to reorder, swipe to delete, tap to edit. Group 1
             is the profile; group 2 is the records card with the status caption as
             its header. listSectionSpacing keeps every inter-group gap equal, and
             the first section's top margin matches it (header→group1 == the rest). */}
-        <Section modifiers={[listSectionMargins({ edges: "top", length: 0 })]}>
-          {profileHeader}
-        </Section>
+        {hideHeader ? null : (
+          <Section modifiers={[listSectionMargins({ edges: "top", length: 0 })]}>
+            {profileHeader}
+          </Section>
+        )}
         {/* Group 2: records card, with the status caption as its header (above
-            the card, belonging to the section). */}
-        <Section header={captionHeader} footer={recordsFooter}>
+            the card, belonging to the section). When the built-in header is
+            hidden (tabbed page), this is the first section — give it the caller's
+            top inset so it clears, and scrolls under, the floating header. */}
+        <Section
+          header={captionHeader}
+          footer={recordsFooter}
+          modifiers={
+            hideHeader && topInset ? [listSectionMargins({ edges: "top", length: topInset })] : undefined
+          }
+        >
           {recordsBody}
         </Section>
 

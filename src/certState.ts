@@ -1,4 +1,5 @@
 import type { ZoneJson, ResolvedWithCerts } from "@/fabricResolver";
+import { kvGet, kvSet } from "@/db";
 
 // Certificate lifecycle (see certs_mockup.html). Two certificates ever exist —
 // provisional, then final — and "confirming" is the final one waiting on its
@@ -178,8 +179,43 @@ export const getCachedCerts = (handle: string): ResolvedWithCerts | null =>
   cache.get(handle) ?? null;
 export const setCachedCerts = (handle: string, r: ResolvedWithCerts): void => {
   cache.set(handle, r);
+  // A final chain is immutable — persist it so it survives restarts and never
+  // needs re-fetching.
+  if (certStateOf(r.zone) === "final") void persistCert(handle, r);
 };
 export const isFinalCached = (handle: string): boolean => {
   const c = cache.get(handle);
   return !!c && certStateOf(c.zone) === "final";
 };
+
+// ── Disk persistence of final certs (so a final handle never network-fetches) ──
+const CERT_KEY = (handle: string) => `certcache:${handle}`;
+const toB64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
+const fromB64 = (s: string) => new Uint8Array(Buffer.from(s, "base64"));
+
+async function persistCert(handle: string, r: ResolvedWithCerts): Promise<void> {
+  try {
+    await kvSet(
+      CERT_KEY(handle),
+      JSON.stringify({ handle: r.handle, badge: r.badge, zone: r.zone, parents: r.parents, certs: toB64(r.certs) }),
+    );
+  } catch {
+    /* best effort */
+  }
+}
+
+// Load a persisted final cert into the in-memory cache (if not already present).
+// Returns true once a final entry is available. Call before deciding to fetch.
+export async function hydrateCert(handle: string): Promise<boolean> {
+  if (cache.has(handle)) return isFinalCached(handle);
+  try {
+    const raw = await kvGet(CERT_KEY(handle));
+    if (!raw) return false;
+    const o = JSON.parse(raw) as { handle: string; badge: ResolvedWithCerts["badge"]; zone: ZoneJson; parents?: ZoneJson[]; certs?: string };
+    const r: ResolvedWithCerts = { handle: o.handle, badge: o.badge, zone: o.zone, parents: o.parents ?? [], certs: fromB64(o.certs ?? "") };
+    cache.set(handle, r);
+    return isFinalCached(handle);
+  } catch {
+    return false;
+  }
+}

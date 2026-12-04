@@ -803,6 +803,24 @@ export function NostrN({ size = 20, color = "#FFFFFF" }: IconProps) {
   );
 }
 
+export function HackerNewsY({ size = 20, color = "#FFFFFF" }: IconProps) {
+  // Hacker News shown as the Y Combinator "Y" on its orange gradient squircle.
+  return (
+    <Frame size={size} vb={24}>
+      <SvgText
+        x={12}
+        y={18}
+        fill={color}
+        fontSize={17}
+        fontWeight="700"
+        textAnchor="middle"
+      >
+        Y
+      </SvgText>
+    </Frame>
+  );
+}
+
 export function Bluesky({ size = 20, color = "#FFFFFF" }: IconProps) {
   // Official Bluesky butterfly (the squircle supplies the blue).
   return (

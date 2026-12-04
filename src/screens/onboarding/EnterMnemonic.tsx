@@ -10,6 +10,11 @@ import { Redirect, Stack, useLocalSearchParams } from "expo-router";
 import { useStore, type HandlesMap } from "@/Store";
 import { validateMnemonic, xprvFromMnemonic, xpubFromXprv } from "@/keys";
 import { discoverOwned } from "@/fabric";
+import {
+  PASSKEYS_ENABLED,
+  getSeedFromPasskey,
+  isPasskeySupported,
+} from "@/passkey";
 import { usePendingKeystore } from "@/PendingKeystore";
 import { Button } from "@/ui/Button";
 import { ScreenSubtitle } from "@/ui/ScreenSubtitle";
@@ -24,7 +29,7 @@ export default function () {
   const isNew = handles === undefined;
   type ValidationError = "invalid" | "mismatch" | null;
 
-  const { setupKeystore, markSeedBackedUp } = useStore();
+  const { setupKeystore, markSeedBackedUp, recordPasskey } = useStore();
   const { colors } = useTheme();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [inputWords, setInputWords] = useState<string[]>(Array(12).fill(""));
@@ -73,6 +78,17 @@ export default function () {
     // then set up the keystore. Relays unreachable → restore anyway (handles
     // reappear once online via the keystore refresh).
     setDiscovering(true);
+    await restoreFromSeed(xprv, mnemonic);
+  };
+
+  // Shared seed-restore tail: discover the handles this seed owns and set up the
+  // keystore. `credentialId` is set when the seed came from a passkey (so we
+  // remember a passkey backs it). Caller flips `discovering` first.
+  const restoreFromSeed = async (
+    xprv: string,
+    mnemonic: string,
+    credentialId?: string,
+  ) => {
     let handlesMap: HandlesMap = {};
     try {
       const found = await discoverOwned(xpubFromXprv(xprv));
@@ -86,7 +102,28 @@ export default function () {
       // keep handlesMap empty; the seed is still valid and gets restored
     }
     await setupKeystore(xprv, handlesMap, mnemonic);
+    if (credentialId) void recordPasskey(credentialId);
     void markSeedBackedUp();
+  };
+
+  // Restore by selecting the user's nacho passkey — it re-derives the same seed
+  // via PRF, so no 12 words to type. Cancel / unsupported → no-op (the seed
+  // fields stay available).
+  const canPasskeyRestore =
+    seedOnly && PASSKEYS_ENABLED && isPasskeySupported();
+  const restoreWithPasskey = async () => {
+    setError(null);
+    setDiscovering(true);
+    try {
+      const pk = await getSeedFromPasskey();
+      if (!pk) {
+        setDiscovering(false);
+        return;
+      }
+      await restoreFromSeed(pk.xprv, pk.mnemonic, pk.credentialId);
+    } catch {
+      setDiscovering(false);
+    }
   };
 
   const getMessage = (error: ValidationError): string => {
@@ -114,14 +151,24 @@ export default function () {
     <Layout
       underHeader
       footer={
-        <Button
-          text={
-            discovering ? "Restoring…" : seedOnly ? "Restore" : "Verify seed phrase"
-          }
-          onPress={handleContinue}
-          type="main"
-          disabled={!isComplete || discovering}
-        />
+        <>
+          <Button
+            text={
+              discovering ? "Restoring…" : seedOnly ? "Restore" : "Verify seed phrase"
+            }
+            onPress={handleContinue}
+            type="main"
+            disabled={!isComplete || discovering}
+          />
+          {canPasskeyRestore && (
+            <Button
+              text="Use a passkey instead"
+              onPress={restoreWithPasskey}
+              type="secondary"
+              disabled={discovering}
+            />
+          )}
+        </>
       }
     >
       <Stack.Screen

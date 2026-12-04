@@ -1,6 +1,7 @@
 import type { EditableRecord } from "@/fabricResolver";
 import type { CertState } from "@/certState";
 import type { Pill } from "@/handleTile";
+import type { SharedValue } from "react-native-reanimated";
 
 // Shared types + pure helpers for the owner handle view, so the iOS (swift-ui
 // List, with drag-to-reorder / swipe-to-delete) and web/Android (universal
@@ -12,6 +13,15 @@ export type BannerTone = "error" | "success" | "muted" | "pending";
 
 export type OwnerProfileProps = {
   handle: string;
+  // Hide the built-in profile header (avatar/name/trust) — used on the tabbed
+  // handle page, where a shared header sits above the tabs.
+  hideHeader?: boolean;
+  // Top inset (points) added above the first section, so the list scrolls under a
+  // floating header overlaid by the caller (the tabbed handle page).
+  topInset?: number;
+  // When provided, the list reports its vertical scroll offset here (UI thread),
+  // so the caller can collapse its floating header as you scroll (iMessage style).
+  scrollY?: SharedValue<number>;
   records: EditableRecord[];
   pubkey: string;
   numId?: string | null;

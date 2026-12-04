@@ -255,12 +255,21 @@ export default function Resolve() {
     );
   }
 
-  // Result → the native @expo/ui profile (its own scroll container).
+  // Result → the native @expo/ui profile (its own scroll container). A themed
+  // handle renders full-screen immersive (no header/tab bar); its back button
+  // clears the result back to search, like the search-cancel above.
   if (phase === "result" && result) {
+    const backToSearch = () => {
+      setHandle("");
+      setError(null);
+      setNotFound(null);
+      setResult(null);
+      setShopQuery(null);
+    };
     return (
       <>
         {searchScreen}
-        <ResolvedProfileNative result={result} onRefresh={refreshResult} />
+        <ResolvedProfileNative result={result} onRefresh={refreshResult} immersive onBack={backToSearch} />
       </>
     );
   }

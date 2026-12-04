@@ -23,14 +23,20 @@ import { NativeEmpty } from "@/ui/nativeEmpty";
 import { ResolvedHandle } from "@/fabricResolver";
 import { lookupRecord, paymentUri, recordLink, RecordDef } from "@/recordRegistry";
 import { refreshable } from "@/ui/rowModifiers";
-import { isProvableKey, provePlatform, verifyRecordClaim, type ProofResult } from "@/crossVerify";
+import { validate, resolve as resolveTheme } from "@/profileTheme";
+import { appDefaultTokens } from "@/appDefaultTokens";
+import { ThemedProfileView } from "@/ThemedProfileView";
+import { isProvableKey, provePlatform, verifyRecordClaim, wellKnownUrl, type ProofResult } from "@/crossVerify";
 
 // The URL to "view the proof" for a provable social record — its account's
 // profile (where the back-link lives), or the specific verification tweet when
 // the stored proof is a tweet ref. Lets a viewer check the proof themselves.
-function proofLinkFor(key: string, values: string[]): string | null {
+export function proofLinkFor(key: string, values: string[]): string | null {
   const p = provePlatform(key);
   if (!p || !values.length) return null;
+  // Website → the /.well-known/spaces.txt proof file (where the back-link
+  // lives), matching the web's canonical proofUrl.
+  if (key === "website") return wellKnownUrl(values[0]);
   const account = p.normalizeAccount(values[0]);
   const base = p.profileUrl(account);
   for (const ref of values.slice(1)) {
@@ -187,6 +193,7 @@ export function recordCountOf(result: ResolvedHandle): number {
   for (const rec of result.zone.records ?? []) {
     if (rec.type !== "addr" && rec.type !== "txt") continue;
     if (typeof rec.key !== "string") continue;
+    if (rec.type === "txt" && rec.key === "theme") continue;
     if ((rec.value ?? []).map(String).filter(Boolean).length === 0) continue;
     n++;
   }
@@ -202,9 +209,21 @@ function pubkeyFromZone(zone: ResolvedHandle["zone"]): string | null {
 export function ResolvedProfileNative({
   result,
   onRefresh,
+  immersive = false,
+  onBack,
+  hideBack = false,
 }: {
   result: ResolvedHandle;
   onRefresh?: () => Promise<void>;
+  // Forwarded to a themed profile: render it full-screen (no native header / tab
+  // bar, custom back button). Only safe where there's nothing in the header to
+  // lose — e.g. the Preview — never the owned management view.
+  immersive?: boolean;
+  // The themed page's custom back action (defaults to a stack pop).
+  onBack?: () => void;
+  // Suppress the immersive back button so the caller can overlay its own chrome
+  // (the theme editor's X / ✓).
+  hideBack?: boolean;
 }) {
   const { scheme, colors } = useTheme();
   const router = useRouter();
@@ -247,6 +266,8 @@ export function ResolvedProfileNative({
     for (const rec of result.zone.records ?? []) {
       if (rec.type !== "addr" && rec.type !== "txt") continue;
       if (typeof rec.key !== "string") continue;
+      // The profile theme (txt:theme) is config, not a displayable record.
+      if (rec.type === "txt" && rec.key === "theme") continue;
       const values = (rec.value ?? []).map(String).filter(Boolean);
       if (!values.length) continue;
       const { def, known } = lookupRecord(rec.type, rec.key);
@@ -444,6 +465,25 @@ export function ResolvedProfileNative({
     );
   };
 
+  // The handle's profile theme, from its `txt:theme` record. resolve() always
+  // returns usable tokens; isDefault is true when there's no theme (or only base
+  // nacho), in which case we keep the native @expo/ui look below.
+  const tokens = useMemo(() => {
+    const rec = (result.zone.records ?? []).find(
+      (r) => r.type === "txt" && r.key === "theme",
+    );
+    const raw = rec ? (rec.value ?? []).map(String)[0] : null;
+    let parsed: unknown = null;
+    if (raw) {
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        parsed = null;
+      }
+    }
+    return resolveTheme(validate(parsed));
+  }, [result]);
+
   // Which section renders first (gets the profile header).
   const first = payUri
     ? "pay"
@@ -468,85 +508,10 @@ export function ResolvedProfileNative({
     );
   }
 
-  return (
-    <Host style={[boundedHost, { paddingTop: WEB_TOP_INSET }]} colorScheme={scheme} matchContents={false}>
-      <FieldGroup modifiers={onRefresh ? [refreshable(onRefresh)] : undefined}>
-        {payUri ? (
-          <FieldGroup.Section>
-            {first === "pay" ? profileHeader : null}
-            <ListItem
-              leading={<Icon name="bitcoinsign.circle.fill" size={24} color="#E08A2E" />}
-              supportingText={
-                copied === "pay" ? "Copied — no wallet app found" : "Opens your wallet"
-              }
-              trailing={<Icon name="arrow.up.right" size={16} color={colors.chevron} />}
-              onPress={() => openUri(payUri, payCopy || payUri, "pay")}
-            >
-              <Text>Pay with Bitcoin</Text>
-            </ListItem>
-          </FieldGroup.Section>
-        ) : null}
+  // One native renderer for everything (past the unverified gate above, so a
+  // spoofed resolve can never present a custom skin). The default profile is just
+  // the same view in the app's default colours — no separate implementation.
+  const renderTokens = tokens.isDefault ? appDefaultTokens(colors, scheme === "dark") : tokens;
+  return <ThemedProfileView result={result} tokens={renderTokens} immersive={immersive} onBack={onBack} hideBack={hideBack} />;
 
-        {verifiedRows.length > 0 ? (
-          <FieldGroup.Section title={first === "verified" ? undefined : "Verified accounts"}>
-            {first === "verified" ? profileHeader : null}
-            {verifiedRows.map((row) => (
-              <VerifiedRow
-                key={row.id}
-                row={row}
-                colors={colors}
-                onVisit={() => {
-                  // Row tap → Visit the account (the common action).
-                  if (row.openUrl) openUri(row.openUrl, row.primary, row.id);
-                }}
-                onProof={() => {
-                  // Seal tap → the proof: the verification tweet, else the
-                  // account's profile, so the viewer can check it themselves.
-                  const url = row.proofUrl ?? row.openUrl;
-                  if (url) openUri(url, row.primary, row.id);
-                }}
-              />
-            ))}
-          </FieldGroup.Section>
-        ) : null}
-
-        {otherRows.length > 0 ? (
-          <FieldGroup.Section title={first === "records" ? undefined : "Records"}>
-            {first === "records" ? profileHeader : null}
-            {otherRows.map(renderRow)}
-          </FieldGroup.Section>
-        ) : null}
-
-        {details.length > 0 ? (
-          <FieldGroup.Section title={first === "details" ? undefined : "Details"}>
-            {first === "details" ? profileHeader : null}
-            {details.map((d) => (
-              <ListItem
-                key={d.label}
-                trailing={
-                  <Text textStyle={{ color: colors.textSecondary }}>
-                    {copied === `detail:${d.label}` ? "Copied ✓" : d.display}
-                  </Text>
-                }
-                onPress={() => copy(`detail:${d.label}`, d.value)}
-              >
-                <Text>{d.label}</Text>
-              </ListItem>
-            ))}
-            <ListItem
-              trailing={
-                <Text
-                  textStyle={{ color: sovereign ? colors.statusGreenFg : colors.textSecondary }}
-                >
-                  {sovereign ? "Yes" : "Not yet"}
-                </Text>
-              }
-            >
-              <Text>Anchored on-chain</Text>
-            </ListItem>
-          </FieldGroup.Section>
-        ) : null}
-      </FieldGroup>
-    </Host>
-  );
 }

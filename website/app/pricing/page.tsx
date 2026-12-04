@@ -127,7 +127,7 @@ export default function Pricing() {
                   <span style={{ fontSize: 16, color: MUTED }}>if you qualify</span>
                 </div>
               </div>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: BODY }}>Prove you own one of these accounts by posting a single line from it.</p>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: BODY }}>Prove you own one of these accounts.</p>
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
                 <QualRow badge={<QualBadge bg="#111111"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 4l14 16M19 4L5 20" /></svg></QualBadge>} name="X" req="1,000+ followers, account at least a year old" />
                 <QualRow badge={<QualBadge bg="#F0ECE6" color="#1C1917">HN</QualBadge>} name="Hacker News" req="250+ karma" />
@@ -143,18 +143,17 @@ export default function Pricing() {
             <div className="prc prc2" style={{ flex: "1 1 340px", maxWidth: 480, minWidth: 0, boxSizing: "border-box", borderRadius: 32, background: "#FFD25A", color: "#111111", fontFamily: "'Lexend', Inter, sans-serif", border: "3px solid #111111", boxShadow: "0 8px 0 #111111", padding: "32px 28px 28px", display: "flex", flexDirection: "column", gap: 22 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", height: 30, padding: "0 12px", borderRadius: 999, background: "#111111", color: "#FFFFFF", fontSize: 13, fontWeight: 600 }}>For everyone</span>
-                <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>One payment</h2>
+                <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>One-time payment</h2>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
                   <span style={{ fontSize: 72, lineHeight: 0.95, fontWeight: 700, letterSpacing: "-0.04em" }}>$25</span>
                   <span style={{ fontSize: 16 }}>once</span>
                 </div>
               </div>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>Pick a name. Pay once.</p>
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14 }}>
-                <PayCheck>No renewal and no expiry</PayCheck>
-                <PayCheck>Any available name, including short ones</PayCheck>
+                <PayCheck>Own a keyname for life.</PayCheck>
+                <PayCheck>Any available keyname, including short ones</PayCheck>
                 <PayCheck>Verify your accounts whenever you like</PayCheck>
-                <PayCheck>No Bitcoin or wallet needed to buy</PayCheck>
+                <PayCheck>Yours to transfer or sell</PayCheck>
               </ul>
               <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
                 <a href="/app?add=shop" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#111111", color: "#FFFFFF", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname</a>

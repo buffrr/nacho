@@ -1,7 +1,7 @@
 {
   "platforms": ["apple", "android"],
   "apple": {
-    "modules": ["ScanViewModule"]
+    "modules": ["ScanViewModule", "TabBarStyleModule", "ThemedProfileViewModule", "GlassSegmentedViewModule"]
   },
   "android": {
     "modules": ["expo.modules.ocr.ScanViewModule"]

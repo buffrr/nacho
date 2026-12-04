@@ -25,6 +25,7 @@ import {
   getCachedCerts,
   setCachedCerts,
   isFinalCached,
+  hydrateCert,
   CertState,
 } from "@/certState";
 import type { ResolvedWithCerts } from "@/fabricResolver";
@@ -63,10 +64,12 @@ function etaText(blocksRemaining: number | null): string | null {
 // by origin — a stage (bought in-app) vs possibly permanent (issued elsewhere).
 // Resolution + cert chain come from resolveWithCerts; we don't re-fetch once
 // final (immutable), and pull-to-refresh re-runs it otherwise.
-export default function CertificateView() {
+// The certificate content (fetch + render), with NO screen chrome — so it works
+// both as the standalone route and inline in the owned-handle Certificate tab,
+// where it lazy-fetches on mount (i.e. when the tab is opened).
+export function CertificateBody({ handle }: { handle: string }) {
   const router = useRouter();
   const { scheme, colors } = useTheme();
-  const { handle } = useLocalSearchParams<{ handle: string }>();
   const { handles } = useStore();
   const handleData = handles?.[handle];
   const boughtViaNacho = !!handleData?.purchase;
@@ -86,11 +89,15 @@ export default function CertificateView() {
 
   const fetch = useCallback(
     async (fresh: boolean) => {
-      // Final chains are immutable — serve cache, never re-query.
-      if (!fresh && isFinalCached(handle)) {
-        setResolved(getCachedCerts(handle));
-        setLoading(false);
-        return;
+      // Final chains are immutable — serve the cache (hydrating from disk first),
+      // and never re-query the network.
+      if (!fresh) {
+        await hydrateCert(handle);
+        if (isFinalCached(handle)) {
+          setResolved(getCachedCerts(handle));
+          setLoading(false);
+          return;
+        }
       }
       try {
         const r = await resolveHandleWithCerts(handle, fresh);
@@ -141,29 +148,25 @@ export default function CertificateView() {
       ? Math.max(0, FINALITY_BLOCKS - anchor.commitment.confirmations)
       : null;
 
-  if (loading && !resolved) {
-    return (
-      <>
-        <Stack.Screen options={{ title: "Certificate" }} />
-        <NativeEmpty sf="clock" title="Loading certificate…" />
-      </>
-    );
+  // Only block on a spinner when we know NOTHING yet. If the store already knows
+  // the sovereignty (i.e. the cert state), render the UI immediately with that and
+  // let the background fetch fill in the commitment date / chain — no "Loading…"
+  // flash for an already-established (e.g. final) handle.
+  if (loading && !resolved && knownSovereignty == null) {
+    return <NativeEmpty sf="clock" title="Loading certificate…" />;
   }
 
   // Couldn't verify the chain and have nothing verified to fall back on — warn
   // rather than render an untrusted certificate.
   if (unverified && !resolved) {
     return (
-      <>
-        <Stack.Screen options={{ title: "Certificate" }} />
-        <NativeEmpty
-          sf="exclamationmark.shield.fill"
-          iconColor={colors.dangerText}
-          title="Couldn’t verify"
-          message="No configured anchor could verify this certificate — it may be forged."
-          primary={{ label: "Try again", onPress: () => fetch(true) }}
-        />
-      </>
+      <NativeEmpty
+        sf="exclamationmark.shield.fill"
+        iconColor={colors.dangerText}
+        title="Couldn’t verify"
+        message="No configured anchor could verify this certificate — it may be forged."
+        primary={{ label: "Try again", onPress: () => fetch(true) }}
+      />
     );
   }
 
@@ -198,8 +201,6 @@ export default function CertificateView() {
   const isFinal = state === "final";
 
   return (
-    <>
-      <Stack.Screen options={{ title: "Certificate" }} />
       <Host style={boundedHost} colorScheme={scheme}>
         <FieldGroup modifiers={[refreshable(onRefresh)]}>
           {/* Status hero — its detail line lives with it; any extra note sits
@@ -283,6 +284,16 @@ export default function CertificateView() {
           </FieldGroup.Section>
         </FieldGroup>
       </Host>
+  );
+}
+
+// The standalone route: the body under a "Certificate" header.
+export default function CertificateView() {
+  const { handle } = useLocalSearchParams<{ handle: string }>();
+  return (
+    <>
+      <Stack.Screen options={{ title: "Certificate" }} />
+      <CertificateBody handle={handle} />
     </>
   );
 }
