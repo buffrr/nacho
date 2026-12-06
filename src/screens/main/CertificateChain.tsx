@@ -16,7 +16,7 @@ import type { ResolvedWithCerts } from "@/fabricResolver";
 const short = (v: string) => (v.length > 16 ? `${v.slice(0, 6)}…${v.slice(-6)}` : v);
 
 const ROLE_LABEL: Record<"leaf" | "parent" | "root", string> = {
-  leaf: "This handle",
+  leaf: "This keyname",
   parent: "Parent zone",
   root: "Root zone",
 };
@@ -103,7 +103,7 @@ export default function CertificateChain() {
       <Stack.Screen options={{ title: "Certificate chain" }} />
       <Host style={boundedHost} colorScheme={scheme}>
         <FieldGroup modifiers={[refreshable(onRefresh)]}>
-          <FieldGroup.Section title="How this handle is anchored">
+          <FieldGroup.Section title="How this keyname is anchored">
             {rows.map((r, i) =>
               r.kind === "zone" ? (
                 <ListItem
@@ -191,7 +191,7 @@ export default function CertificateChain() {
                       No commitment yet
                     </Text>
                     <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                      {`${r.parentName} hasn’t published a root covering this handle.`}
+                      {`${r.parentName} hasn’t published a root covering this keyname.`}
                     </Text>
                   </Column>
                 </ListItem>

@@ -233,7 +233,7 @@ export function validateSignRequest(json: unknown): SignRequest {
 
 function requireHandle(o: Record<string, unknown>): string {
   if (typeof o.handle !== "string" || o.handle.length === 0)
-    throw new Error("Request is missing a handle.");
+    throw new Error("Request is missing a keyname.");
   return o.handle;
 }
 

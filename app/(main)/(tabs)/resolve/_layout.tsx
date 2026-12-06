@@ -13,7 +13,7 @@ export default function ResolveTabLayout() {
     () => [
       {
         type: "button",
-        label: "Handles",
+        label: "Keynames",
         identifier: "resolve-back",
         icon: { type: "sfSymbol", name: "chevron.backward" },
         tintColor: colors.text,

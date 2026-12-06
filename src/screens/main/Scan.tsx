@@ -91,7 +91,7 @@ export default function Scan() {
         const now = Date.now();
         if (now - noticeAtRef.current > NOTICE_THROTTLE) {
           noticeAtRef.current = now;
-          setNotice("That QR isn't a handle or payment code");
+          setNotice("That QR isn't a keyname or payment code");
           setTimeout(() => setNotice(null), 1800);
         }
       }
@@ -165,7 +165,7 @@ export default function Scan() {
       <View style={[styles.root, styles.center]}>
         <ScanIcon size={44} color="#FFFFFF" />
         <Text style={styles.permText}>
-          Camera access is needed to scan QR codes and handles.
+          Camera access is needed to scan QR codes and keynames.
         </Text>
         <TouchableOpacity style={styles.permBtn} onPress={requestPermission}>
           <Text style={styles.permBtnText}>Enable camera</Text>
@@ -193,7 +193,7 @@ export default function Scan() {
           pointerEvents="none"
         >
           <Text style={styles.hintText}>
-            Point at a QR code or a printed handle
+            Point at a QR code or a printed keyname
           </Text>
         </View>
       )}
@@ -221,7 +221,7 @@ export default function Scan() {
             </View>
             <View style={styles.cardMid}>
               <Text style={styles.cardLabel}>
-                {isHandle ? "Handle detected" : "Payment code detected"}
+                {isHandle ? "Keyname detected" : "Payment code detected"}
               </Text>
               <Text style={styles.cardValue} numberOfLines={1}>
                 {shorten(result.value)}

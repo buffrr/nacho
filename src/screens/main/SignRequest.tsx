@@ -270,7 +270,7 @@ function MessageConfirm({
     setError(null);
     try {
       const key = await getSigningKey(handle);
-      if (!key) throw new Error("No private key available for this handle.");
+      if (!key) throw new Error("No private key available for this keyname.");
       const res = signMessage(handle, request.challenge, key, request.ref);
       setResponse(JSON.stringify(res));
     } catch (e) {
@@ -359,7 +359,7 @@ function MessageConfirm({
               <NText textStyle={{ fontSize: 12, color: colors.textSecondary }}>
                 {host
                   ? `Signs the text above with ${handle}. The signature is sent to ${host} only when you tap Sign — nothing before that.`
-                  : `Signs the text above with ${handle} — proof this handle's key signed it. Your records aren't changed.`}
+                  : `Signs the text above with ${handle} — proof this keyname's key signed it. Your records aren't changed.`}
               </NText>
             </NFieldGroup.SectionFooter>
           </NFieldGroup.Section>
@@ -469,7 +469,7 @@ function RecordsConfirm({
 
   const publishDiff = async (d: RecordDiff, lastSeq: number) => {
     const key = await getSigningKey(handle!);
-    if (!key) throw new Error("No private key available for this handle.");
+    if (!key) throw new Error("No private key available for this keyname.");
     let cert = await loadCert(handle!);
     if (!cert) {
       cert = await exportCert(handle!);
@@ -534,7 +534,7 @@ function RecordsConfirm({
                 </NListItem>
               </NFieldGroup.Section>
             ) : null}
-            <NFieldGroup.Section title="Choose the handle to use">
+            <NFieldGroup.Section title="Choose the keyname to use">
               {owned.map((h) => (
                 <NListItem
                   key={h}
@@ -617,7 +617,7 @@ function RecordsConfirm({
                 }
               >
                 <NText textStyle={{ color: colors.textSecondary }}>
-                  This handle changed since the last screen. Here’s what would
+                  This keyname changed since the last screen. Here’s what would
                   actually happen now.
                 </NText>
               </NListItem>
@@ -635,7 +635,7 @@ function RecordsConfirm({
 
           <NFieldGroup.Section title="Publishing to">
             <NListItem trailing={<NText textStyle={{ color: colors.textSecondary }}>{handle}</NText>}>
-              <NText>Handle</NText>
+              <NText>Keyname</NText>
             </NListItem>
             {request.exp !== undefined ? (
               <NListItem
@@ -815,14 +815,14 @@ function TransferConfirm({
 
   const sign = useCallback(async () => {
     if (!data || !xpub || !inputScript) {
-      setError("You don't own this handle.");
+      setError("You don't own this keyname.");
       return;
     }
     setSigning(true);
     setError(null);
     try {
       const key = await getSigningKey(request.handle);
-      if (!key) throw new Error("No private key available for this handle.");
+      if (!key) throw new Error("No private key available for this keyname.");
       const psbt = signSingleAnyonecanpay(
         { ...request.outpoint, script: inputScript },
         { script: request.to, amount: request.outpoint.amount }, // equal value = ownership move
@@ -850,7 +850,7 @@ function TransferConfirm({
     return (
       <ResultView
         heading="Transfer signed"
-        sub="Broadcast this to move the handle"
+        sub="Broadcast this to move the keyname"
         blob={response}
         response={response}
         endpoint={request.endpoint}
@@ -864,7 +864,7 @@ function TransferConfirm({
 
   return (
     <>
-      <Stack.Screen options={{ title: "Transfer handle" }} />
+      <Stack.Screen options={{ title: "Transfer keyname" }} />
       <Host style={boundedHost} colorScheme={scheme}>
         <NFieldGroup>
           <NFieldGroup.Section>
@@ -877,7 +877,7 @@ function TransferConfirm({
                     {`Give away ${request.handle}`}
                   </NText>
                   <NText textStyle={{ fontSize: 14, color: colors.textSecondary }}>
-                    You will no longer control this handle
+                    You will no longer control this keyname
                   </NText>
                 </NColumn>
                 <NSpacer flexible />
@@ -898,7 +898,7 @@ function TransferConfirm({
             ) : null}
             <NFieldGroup.SectionFooter>
               <NText textStyle={{ fontSize: 12, color: colors.statusAmberFg }}>
-                Once this transaction is broadcast, the handle is theirs. There is
+                Once this transaction is broadcast, the keyname is theirs. There is
                 no way to undo it.
               </NText>
             </NFieldGroup.SectionFooter>
@@ -985,7 +985,7 @@ function SaleConfirm({
 
   const sign = useCallback(async () => {
     if (!data || !xpub || !inputScript) {
-      setError("You don't own this handle.");
+      setError("You don't own this keyname.");
       return;
     }
     if (!payout.value.trim()) {
@@ -1014,7 +1014,7 @@ function SaleConfirm({
     setSigning(true);
     try {
       const key = await getSigningKey(request.handle);
-      if (!key) throw new Error("No private key available for this handle.");
+      if (!key) throw new Error("No private key available for this keyname.");
       const psbt = signSingleAnyonecanpay(
         { ...request.outpoint, script: inputScript },
         { script: outScript, amount: outAmount },
@@ -1054,7 +1054,7 @@ function SaleConfirm({
 
   return (
     <>
-      <Stack.Screen options={{ title: "Sell handle" }} />
+      <Stack.Screen options={{ title: "Sell keyname" }} />
       <Host style={boundedHost} colorScheme={scheme}>
         <NFieldGroup>
           <NFieldGroup.Section>
@@ -1100,7 +1100,7 @@ function SaleConfirm({
               leading={<NIcon name="exclamationmark.triangle.fill" size={18} color={colors.statusAmberFg} />}
             >
               <NText>
-                {`Anyone who pays ${formatBtc(request.price)} can take ownership of this handle. The offer stays valid until you cancel it (by moving the handle to yourself).`}
+                {`Anyone who pays ${formatBtc(request.price)} can take ownership of this keyname. The offer stays valid until you cancel it (by moving the keyname to yourself).`}
               </NText>
             </NListItem>
           </NFieldGroup.Section>
@@ -1166,14 +1166,14 @@ function RotateConfirm({
 
   const sign = useCallback(async () => {
     if (!data || !xpub || !inputScript || !newScript) {
-      setError("Couldn't prepare a new key for this handle.");
+      setError("Couldn't prepare a new key for this keyname.");
       return;
     }
     setSigning(true);
     setError(null);
     try {
       const key = await getSigningKey(request.handle);
-      if (!key) throw new Error("No private key available for this handle.");
+      if (!key) throw new Error("No private key available for this keyname.");
       // Spend the current UTXO (current key signs) to the NEW key's spk — equal
       // value, so it's an ownership move to yourself on a fresh key.
       const psbt = signSingleAnyonecanpay(
@@ -1234,7 +1234,7 @@ function RotateConfirm({
 
           <NFieldGroup.Section title="Effect">
             <NListItem trailing={<NText textStyle={{ color: colors.statusGreenFg }}>Stays sovereign</NText>}>
-              <NText>Handle</NText>
+              <NText>Keyname</NText>
             </NListItem>
             <NListItem trailing={<NText textStyle={{ color: colors.statusAmberFg }}>Invalidated</NText>}>
               <NText>Live offers</NText>

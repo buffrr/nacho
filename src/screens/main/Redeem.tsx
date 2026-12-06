@@ -55,7 +55,7 @@ export default function Redeem() {
       });
     } catch {
       setIsLoading(false);
-      setError("Redeemed, but failed to save the handle.");
+      setError("Redeemed, but failed to save the keyname.");
     }
   };
 

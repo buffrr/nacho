@@ -37,7 +37,7 @@ export default function RegisterHub() {
     {
       items: [
         {
-          title: "Shop for a handle",
+          title: "Shop for a keyname",
           subtitle: "Browse and buy",
           Icon: Storefront,
           go: () => router.push("/(main)/(tabs)/handles/shop"),
@@ -61,7 +61,7 @@ export default function RegisterHub() {
         },
         {
           title: "Import a private key",
-          subtitle: "Restore a handle you own elsewhere",
+          subtitle: "Restore a keyname you own elsewhere",
           Icon: Key,
           go: () => router.push("/(main)/(tabs)/handles/import-keypair"),
         },
@@ -71,7 +71,7 @@ export default function RegisterHub() {
 
   return (
     <View style={styles.sheet}>
-      <Text style={styles.title}>Add a handle</Text>
+      <Text style={styles.title}>Add a keyname</Text>
 
       {groups.map((group, gi) => (
         <View key={gi} style={styles.section}>

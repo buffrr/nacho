@@ -677,12 +677,12 @@ export default function ShowHandle() {
   // in-sheet two-step confirm.
   const confirmRemoveHandle = () => {
     Alert.alert(
-      "Remove handle?",
+      "Remove keyname?",
       `This only removes ${handle} from this keystore. Your seed phrase can re-derive it.`,
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Remove handle",
+          text: "Remove keyname",
           style: "destructive",
           onPress: handleRemoveHandle,
         },
@@ -718,7 +718,7 @@ export default function ShowHandle() {
     try {
       const secretKey = await getSigningKey(handle);
       if (!secretKey) {
-        throw new Error("No private key available for this handle.");
+        throw new Error("No private key available for this keyname.");
       }
       let cert = await loadCert(handle);
       if (!cert) {
@@ -883,8 +883,8 @@ export default function ShowHandle() {
           <Button
             text={
               price !== null
-                ? `Buy Handle · ${formatPrice(price)}`
-                : "Buy Handle"
+                ? `Buy Keyname · ${formatPrice(price)}`
+                : "Buy Keyname"
             }
             onPress={handleBuyHandle}
             type="main"
@@ -1160,7 +1160,7 @@ export default function ShowHandle() {
         </View>
         <View style={styles.divider} />
         <Text style={styles.bindsNote}>
-          No one can take the handle from you, and no one can restore it for
+          No one can take the keyname from you, and no one can restore it for
           you. Remember to back up your certificate once issued and keystore seed.
         </Text>
       </View>
@@ -1175,7 +1175,7 @@ export default function ShowHandle() {
   );
 
   const headerTitle = buyable
-    ? "Buy handle"
+    ? "Buy keyname"
     : showOnboarding && onboardStage === "issuing" && boughtViaNacho
       ? "Issuing certificate"
       : // Manage view uses the iOS-Contacts layout — the handle is shown big
@@ -1306,7 +1306,7 @@ export default function ShowHandle() {
         items: [
           {
             type: "action",
-            label: "Remove handle",
+            label: "Remove keyname",
             icon: { type: "sfSymbol", name: "trash" },
             destructive: true,
             onPress: confirmRemoveHandle,
@@ -1333,7 +1333,7 @@ export default function ShowHandle() {
           },
           {
             type: "action",
-            label: "Remove handle",
+            label: "Remove keyname",
             icon: { type: "sfSymbol", name: "trash" },
             destructive: true,
             onPress: confirmRemoveHandle,
@@ -1351,7 +1351,7 @@ export default function ShowHandle() {
     : [
         {
           type: "button",
-          label: "Handles",
+          label: "Keynames",
           icon: { type: "sfSymbol", name: "chevron.backward" },
           tintColor: colors.text,
           onPress: goToHandlesList,
@@ -1399,7 +1399,7 @@ export default function ShowHandle() {
       ];
     } else if (onboardStage === "issuing") {
       message =
-        "The handle is registered to your key. We’ll pull the certificate as soon as a relay has it.";
+        "The keyname is registered to your key. We’ll pull the certificate as soon as a relay has it.";
       secondary = {
         label: resolving ? "Checking…" : "Check now",
         onPress: () => refreshResolution(),
@@ -1412,7 +1412,7 @@ export default function ShowHandle() {
       statusLabel = "is yours";
       statusColor = colors.statusGreenFg;
       message =
-        "Your certificate is ready. You can now use your handle!";
+        "Your certificate is ready. You can now use your keyname!";
       messageIcon = "checkmark.circle.fill";
       messageIconColor = colors.statusGreenFg;
       primary = { label: "Set up records", onPress: dismissOnboarding };
@@ -1440,7 +1440,7 @@ export default function ShowHandle() {
               [
                 {
                   type: "button",
-                  label: "Handles",
+                  label: "Keynames",
                   icon: { type: "sfSymbol", name: "chevron.backward" },
                   tintColor: colors.text,
                   onPress: goToHandlesList,
@@ -1686,7 +1686,7 @@ export default function ShowHandle() {
           iconColor={colors.dangerText}
           statusLabel="Different key"
           statusColor={colors.dangerText}
-          message="This handle is registered to a different public key. Import its private key to manage it."
+          message="This keyname is registered to a different public key. Import its private key to manage it."
           primary={{ label: "Import private key", onPress: replaceWithImport }}
         />
       </>
@@ -1712,8 +1712,8 @@ export default function ShowHandle() {
           statusColor={pill.fg}
           message={
             handleStatusString === "taken"
-              ? "This handle is taken by a different public key."
-              : "This handle is currently reserved by another user."
+              ? "This keyname is taken by a different public key."
+              : "This keyname is currently reserved by another user."
           }
         />
       </>

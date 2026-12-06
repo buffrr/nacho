@@ -18,7 +18,7 @@ export default function HandlesTabLayout() {
     () => [
       {
         type: "button",
-        label: "Add handle",
+        label: "Add keyname",
         identifier: "handles-add",
         icon: { type: "sfSymbol", name: "plus" },
         // Neutral tint (not the orange accent) — native bar buttons aren't the
@@ -42,7 +42,7 @@ export default function HandlesTabLayout() {
   // contentInsetAdjustmentBehavior="automatic" so UIKit tracks the scroll.
   const options = React.useMemo(
     () => ({
-      title: "Handles",
+      title: "Keynames",
       headerLargeTitle: true,
       headerTintColor: colors.text,
       headerLargeTitleStyle: { color: colors.text },
@@ -101,7 +101,7 @@ export default function HandlesTabLayout() {
       <Stack.Screen name="prove-record" options={detail} />
       <Stack.Screen name="certificate" options={{ ...detail, title: "Certificate" }} />
       <Stack.Screen name="certificate-chain" options={{ ...detail, title: "Certificate chain" }} />
-      <Stack.Screen name="handle-action" options={{ ...detail, title: "Handle" }} />
+      <Stack.Screen name="handle-action" options={{ ...detail, title: "Keyname" }} />
       <Stack.Screen name="show-secret-key" options={{ ...detail, title: "Secret key" }} />
       <Stack.Screen name="cancel-offers" options={{ ...detail, title: "Cancel listings" }} />
       <Stack.Screen name="import-certificate" options={{ ...detail, title: "Import certificate" }} />

@@ -69,7 +69,7 @@ export default function Recents() {
   );
 
   const confirmClear = useCallback(() => {
-    Alert.alert("Clear Recents", "Remove all resolved handles from history?", [
+    Alert.alert("Clear Recents", "Remove all resolved keynames from history?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Clear All",
@@ -134,7 +134,7 @@ export default function Recents() {
         <NativeEmpty
           sf="clock.arrow.circlepath"
           title="No recents yet"
-          message="Handles you resolve from Search appear here, with their trust status."
+          message="Keynames you resolve from Search appear here, with their trust status."
         />
       </>
     );

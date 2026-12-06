@@ -84,9 +84,9 @@ export default function TrustApprove() {
               leading={<Icon name="exclamationmark.triangle.fill" size={18} color={colors.statusAmberFg} />}
             >
               <Text>
-                Pinning a Trust ID changes how every handle is verified. Approve
+                Pinning a Trust ID changes how every keyname is verified. Approve
                 only if you scanned this from your own local Veritas client — a
-                Trust ID from anyone else can make forged handles look verified.
+                Trust ID from anyone else can make forged keynames look verified.
               </Text>
             </ListItem>
           </FieldGroup.Section>

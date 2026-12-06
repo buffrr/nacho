@@ -143,7 +143,7 @@ export default function HandleView() {
           title={name}
           message="Not registered, or no records published yet."
           primary={{
-            label: "Buy this handle",
+            label: "Buy this keyname",
             onPress: () =>
               router.push({ pathname: "/(main)/(tabs)/handles/shop", params: { prefill: name } }),
           }}
@@ -162,7 +162,7 @@ export default function HandleView() {
         <NativeEmpty
           sf="exclamationmark.shield.fill"
           iconColor={colors.accent}
-          title={name || "This handle"}
+          title={name || "This keyname"}
           message={errorMsg ?? "Couldn’t verify against a trust anchor, so records are hidden."}
           primary={
             staleAnchor

@@ -138,10 +138,10 @@ export default function ListHandles() {
     return (
       <NativeEmpty
         sf="at"
-        title="No handles yet"
-        message="Purchase a handle or add a new one."
+        title="No keynames yet"
+        message="Purchase a keyname or add a new one."
         primary={{
-          label: "Shop handles",
+          label: "Shop keynames",
           onPress: () => router.push("/(main)/(tabs)/handles/shop"),
         }}
       />
@@ -154,7 +154,7 @@ export default function ListHandles() {
     <Stack.Screen
       options={{
         headerSearchBarOptions: {
-          placeholder: "Search handles",
+          placeholder: "Search keynames",
           autoCapitalize: "none",
           hideWhenScrolling: true,
           textColor: colors.text,
@@ -177,7 +177,7 @@ export default function ListHandles() {
         <NativeEmpty
           sf="magnifyingglass"
           title="No matches"
-          message={`No handle matches “${query.trim()}”.`}
+          message={`No keyname matches “${query.trim()}”.`}
         />
       </>
     );
@@ -222,7 +222,7 @@ export default function ListHandles() {
             leading={
               <Icon name="exclamationmark.shield.fill" size={26} color={colors.statusAmberFg} />
             }
-            supportingText="Save your seed phrase and a backup file so you can't lose your handles."
+            supportingText="Save your seed phrase and a backup file so you can't lose your keynames."
             trailing={<Icon name="chevron.forward" size={14} color={colors.chevron} />}
             onPress={() => router.push("/(main)/backup")}
           >
@@ -274,7 +274,7 @@ export default function ListHandles() {
             leading={<Icon name="bag" size={22} color={colors.textSecondary} />}
             onPress={() => router.push("/(main)/(tabs)/handles/shop")}
           >
-            <UIText textStyle={{ color: colors.textSecondary }}>Shop handles</UIText>
+            <UIText textStyle={{ color: colors.textSecondary }}>Shop keynames</UIText>
           </ListItem>
         )}
       </PlainList>

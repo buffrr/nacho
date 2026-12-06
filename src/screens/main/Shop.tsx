@@ -68,7 +68,7 @@ export default function Shop() {
   const searchScreen = (
     <Stack.Screen
       options={{
-        title: "Find a handle",
+        title: "Find a keyname",
         headerLargeTitle: true,
         headerSearchBarOptions: {
           ref: searchRef,

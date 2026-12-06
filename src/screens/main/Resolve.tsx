@@ -313,7 +313,7 @@ export default function Resolve() {
       {phase === "idle" && (
         <NativeEmpty
           sf="at"
-          title="Resolve a handle"
+          title="Resolve a keyname"
           message="Try grace@key, or a name to buy."
         />
       )}
@@ -328,7 +328,7 @@ export default function Resolve() {
           title={notFound}
           message="Not registered, or no records published yet."
           primary={{
-            label: "Buy this handle",
+            label: "Buy this keyname",
             onPress: () =>
               router.push({ pathname: "/(main)/(tabs)/handles/shop", params: { prefill: notFound } }),
           }}
@@ -349,7 +349,7 @@ export default function Resolve() {
         <NativeEmpty
           sf="exclamationmark.shield.fill"
           iconColor={colors.accent}
-          title={handle || "This handle"}
+          title={handle || "This keyname"}
           message={errorMsg ?? "Couldn’t verify against a trust anchor, so records are hidden."}
           primary={
             staleAnchor

@@ -77,7 +77,7 @@ export function PurchaseNative({
           </ListItem>
           <FieldGroup.SectionFooter>
             <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-              No one can take the handle from you, and no one can restore it for
+              No one can take the keyname from you, and no one can restore it for
               you. Back up your certificate once issued, and your seed.
             </Text>
           </FieldGroup.SectionFooter>
@@ -90,8 +90,8 @@ export function PurchaseNative({
           label: purchasing
             ? "Processing…"
             : price !== null
-              ? `Buy handle · ${priceText}`
-              : "Buy handle",
+              ? `Buy keyname · ${priceText}`
+              : "Buy keyname",
           onPress: onBuy,
           disabled: purchasing,
         }}

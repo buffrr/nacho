@@ -92,7 +92,7 @@ export function ShopResults({
     return (
       <NativeEmpty
         sf="magnifyingglass"
-        title="No handles found"
+        title="No keynames found"
         message={`Nothing available for “${query}”.`}
       />
     );

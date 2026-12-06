@@ -33,7 +33,7 @@ export default function HandleAction() {
   const [error, setError] = React.useState<string | null>(null);
 
   const isSale = action === "sale";
-  const title = isSale ? "Sell handle" : "Transfer handle";
+  const title = isSale ? "Sell keyname" : "Transfer keyname";
 
   const proceed = () => {
     setError(null);
@@ -125,8 +125,8 @@ export default function HandleAction() {
                 </ListItem>
                 <FieldGroup.SectionFooter>
                   <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                    Where the sale proceeds are sent when a buyer takes the handle —
-                    not the handle’s own address.
+                    Where the sale proceeds are sent when a buyer takes the keyname —
+                    not the keyname’s own address.
                   </Text>
                 </FieldGroup.SectionFooter>
               </FieldGroup.Section>

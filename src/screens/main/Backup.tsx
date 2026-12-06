@@ -82,7 +82,7 @@ export default function Backup() {
             >
               <Text>
                 A complete backup is two parts — your seed phrase and your backup
-                file. You need both to restore your handles on a new device.
+                file. You need both to restore your keynames on a new device.
               </Text>
             </ListItem>
           </FieldGroup.Section>
@@ -127,7 +127,7 @@ export default function Backup() {
                 <FieldGroup.SectionFooter>
                   <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
                     Write these 12 words down in order and keep them offline.
-                    Anyone with them controls your handles.
+                    Anyone with them controls your keynames.
                   </Text>
                 </FieldGroup.SectionFooter>
               </>
@@ -148,7 +148,7 @@ export default function Backup() {
                 </ListItem>
                 <FieldGroup.SectionFooter>
                   <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                    The only thing that can restore control of your handles. Make
+                    The only thing that can restore control of your keynames. Make
                     sure no one is watching your screen.
                   </Text>
                 </FieldGroup.SectionFooter>
@@ -175,7 +175,7 @@ export default function Backup() {
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                Records which handles you own and your certificates. Safe to store
+                Records which keynames you own and your certificates. Safe to store
                 anywhere — it holds no private keys.
               </Text>
             </FieldGroup.SectionFooter>
@@ -183,12 +183,12 @@ export default function Backup() {
 
           {/* ── Imported-handle warning ─────────────────────────────────────── */}
           {importedCount > 0 ? (
-            <FieldGroup.Section title="Imported handles">
+            <FieldGroup.Section title="Imported keynames">
               <ListItem
                 leading={<Icon name="exclamationmark.triangle.fill" size={20} color={colors.statusAmberFg} />}
               >
                 <Text textStyle={{ color: colors.textSecondary }}>
-                  {`${importedCount} imported handle${importedCount === 1 ? "" : "s"}: the private key you imported isn’t in this backup or your seed. Keep that key safe separately, or you won’t be able to restore ${importedCount === 1 ? "it" : "them"}.`}
+                  {`${importedCount} imported keyname${importedCount === 1 ? "" : "s"}: the private key you imported isn’t in this backup or your seed. Keep that key safe separately, or you won’t be able to restore ${importedCount === 1 ? "it" : "them"}.`}
                 </Text>
               </ListItem>
             </FieldGroup.Section>

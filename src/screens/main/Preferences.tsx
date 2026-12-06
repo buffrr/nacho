@@ -91,7 +91,7 @@ export default function Preferences() {
       const picked = await openBinary();
       if (!picked) return;
       await importBackupFile(picked.bytes);
-      Alert.alert("Backup imported", "Your handles and certificates were restored from the file.");
+      Alert.alert("Backup imported", "Your keynames and certificates were restored from the file.");
     } catch (e) {
       Alert.alert("Couldn’t import", e instanceof Error ? e.message : "The file isn’t a valid nacho backup.");
     } finally {
@@ -124,8 +124,8 @@ export default function Preferences() {
       Alert.alert(
         "Keystore imported",
         added > 0
-          ? `Added ${added} handle${added === 1 ? "" : "s"} and their certificates.`
-          : "Certificates imported; no new handles.",
+          ? `Added ${added} keyname${added === 1 ? "" : "s"} and their certificates.`
+          : "Certificates imported; no new keynames.",
       );
     } catch (e) {
       if (e instanceof Error && e.name === "UserCancel") return;
@@ -164,7 +164,7 @@ export default function Preferences() {
     }
     Alert.alert(
       "Demo data seeded",
-      "alice@example and satoshi@example added with records. Resolve either handle or open it from the list.",
+      "alice@example and satoshi@example added with records. Resolve either keyname or open it from the list.",
     );
   };
   const conf = useMemo(() => getNetConfig(), []);
@@ -174,7 +174,7 @@ export default function Preferences() {
   const confirmWipe = () => {
     Alert.alert(
       "Delete everything?",
-      "Erases this keystore, all handles, records and the backup reminder from this device, resetting the app to onboarding. Back up your seed phrase first if you want to restore it.",
+      "Erases this keystore, all keynames, records and the backup reminder from this device, resetting the app to onboarding. Back up your seed phrase first if you want to restore it.",
       [
         { text: "Cancel", style: "cancel" },
         {
@@ -322,7 +322,7 @@ export default function Preferences() {
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                Your seed phrase alone restores your handles. A backup file is your
+                Your seed phrase alone restores your keynames. A backup file is your
                 own sovereign copy of your certificates — import one here if you have
                 it. The keystore file is a portable JSON (no secrets) you can move
                 between nacho on web and the app. Your private key never leaves
@@ -423,7 +423,7 @@ export default function Preferences() {
                 </ListItem>
                 <FieldGroup.SectionFooter>
                   <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                    Erases this keystore and all handles from this device, resetting
+                    Erases this keystore and all keynames from this device, resetting
                     the app to onboarding.
                   </Text>
                 </FieldGroup.SectionFooter>

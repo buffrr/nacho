@@ -180,7 +180,7 @@ export function CertificateBody({ handle }: { handle: string }) {
   if (state === "provisional" && boughtViaNacho) {
     heroTitle = "Provisional · anchoring to Bitcoin";
     heroDesc =
-      "Usually within a day. Nothing to do — your handle works and records publish normally.";
+      "Usually within a day. Nothing to do — your keyname works and records publish normally.";
     note = null;
   } else if (state === "confirming") {
     heroTitle = "Anchored, confirming";
@@ -255,7 +255,7 @@ export function CertificateBody({ handle }: { handle: string }) {
             <FieldGroup.SectionFooter>
               <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
                 {isFinal
-                  ? "This certificate proves the handle is yours. Keep a copy somewhere safe."
+                  ? "This certificate proves the keyname is yours. Keep a copy somewhere safe."
                   : "Worth waiting — the final certificate supersedes this one, and that’s the copy to keep."}
               </Text>
             </FieldGroup.SectionFooter>

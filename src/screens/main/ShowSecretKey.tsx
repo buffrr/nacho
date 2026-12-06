@@ -26,7 +26,7 @@ export default function ShowSecretKey() {
     if (!(await authenticate(`Reveal the secret key for ${handle}`))) return;
     const k = await getSigningKey(handle);
     if (!k) {
-      Alert.alert("No key", "This handle's key isn't available on this device.");
+      Alert.alert("No key", "This keyname's key isn't available on this device.");
       return;
     }
     setKey(k);
@@ -49,7 +49,7 @@ export default function ShowSecretKey() {
               leading={<Icon name="exclamationmark.triangle.fill" size={20} color={colors.statusAmberFg} />}
             >
               <Text textStyle={{ color: colors.textSecondary }}>
-                {`This is the private key for ${handle}. Anyone who has it can sign as this handle. It controls this handle only — not your other handles. Keep it secret; paste it only into nacho on a device you trust.`}
+                {`This is the private key for ${handle}. Anyone who has it can sign as this keyname. It controls this keyname only — not your other keynames. Keep it secret; paste it only into nacho on a device you trust.`}
               </Text>
             </ListItem>
           </FieldGroup.Section>

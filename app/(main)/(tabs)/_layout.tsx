@@ -27,7 +27,7 @@ export default function TabsLayout() {
         ) : (
           <NativeTabs.Trigger.Icon src={PNG.handles} renderingMode="template" />
         )}
-        <NativeTabs.Trigger.Label>Handles</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Label>Keynames</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       {/* Recents — handles resolved before. iOS uses the SF clock; Android uses
           the dedicated history glyph (assets/tabs/recents.png). */}

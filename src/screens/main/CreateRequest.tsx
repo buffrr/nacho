@@ -69,7 +69,7 @@ export default function CreateRequest() {
   }, [handle, valid]);
 
   const hint = (): string => {
-    if (!valid) return "Enter a handle to add it to your keystore and derive its key.";
+    if (!valid) return "Enter a keyname to add it to your keystore and derive its key.";
     if (registered)
       return "Already registered on the network — import its private key to manage it.";
     if (support === null) return "Checking availability…";
@@ -88,7 +88,7 @@ export default function CreateRequest() {
       ? "Import private key"
       : support === "unsupported"
         ? "Create request"
-        : "Add handle";
+        : "Add keyname";
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -122,7 +122,7 @@ export default function CreateRequest() {
     <>
       <Host style={boundedHost} colorScheme={scheme}>
         <FieldGroup>
-          <FieldGroup.Section title="Handle">
+          <FieldGroup.Section title="Keyname">
             <ListItem>
               <TextInput
                 value={handleObs}
@@ -150,8 +150,8 @@ export default function CreateRequest() {
               >
                 <Text textStyle={{ color: colors.textSecondary }}>
                   {error === "handleExists"
-                    ? "This handle already exists in your keystore."
-                    : "This handle is already taken."}
+                    ? "This keyname already exists in your keystore."
+                    : "This keyname is already taken."}
                 </Text>
               </ListItem>
             </FieldGroup.Section>

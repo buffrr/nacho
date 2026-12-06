@@ -49,9 +49,9 @@ export function tierFor(rtype: string, key: string): RecordTier {
 export function warningLine(tier: RecordTier): string | null {
   switch (tier) {
     case "destination":
-      return "Payments sent to your handle will go to this address.";
+      return "Payments sent to your keyname will go to this address.";
     case "identity":
-      return "Anyone verifying you through your handle will check against this.";
+      return "Anyone verifying you through your keyname will check against this.";
     default:
       return null;
   }

@@ -19,7 +19,7 @@ export function shareHeaderItem(handle: string): NativeStackHeaderItem {
   return {
     type: "button",
     label: "Share",
-    accessibilityLabel: "Share handle",
+    accessibilityLabel: "Share keyname",
     icon: { type: "sfSymbol", name: "square.and.arrow.up" },
     onPress: () => shareHandle(handle),
   };

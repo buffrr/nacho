@@ -763,7 +763,7 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       throw new Error("Cannot import keypair without handles");
     }
     if (handle in handles) {
-      throw new Error("Handle already exists");
+      throw new Error("Keyname already exists");
     }
     if (!isValidPrivkeyHex(privkeyHex)) {
       throw new Error("Invalid private key");

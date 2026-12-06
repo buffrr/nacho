@@ -46,7 +46,7 @@ export default function CancelOffers() {
     try {
       const script = scriptForHandle(xpub, data);
       const key = await getSigningKey(handle!);
-      if (!key) throw new Error("No private key available for this handle.");
+      if (!key) throw new Error("No private key available for this keyname.");
       const { outpoint } = offers[0];
       const signed = signSingleAnyonecanpay(
         { ...outpoint, script },
@@ -120,7 +120,7 @@ export default function CancelOffers() {
         <NativeEmpty
           sf="checkmark.circle"
           title="No live listings"
-          message="There’s nothing to cancel for this handle."
+          message="There’s nothing to cancel for this keyname."
         />
       </>
     );

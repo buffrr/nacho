@@ -38,8 +38,8 @@ export function useKeystoreFileImport() {
         Alert.alert(
           "Keystore imported",
           added > 0
-            ? `Added ${added} handle${added === 1 ? "" : "s"} and their certificates.`
-            : "Certificates imported; no new handles.",
+            ? `Added ${added} keyname${added === 1 ? "" : "s"} and their certificates.`
+            : "Certificates imported; no new keynames.",
         );
       } catch {
         // Valid JSON but not a nacho keystore — ignore silently.

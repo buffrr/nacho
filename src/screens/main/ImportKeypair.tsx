@@ -30,9 +30,9 @@ export default function ImportKeypair() {
     setError(null);
     const h = handle.value.trim().toLowerCase();
     const pk = privkey.value.trim().toLowerCase();
-    if (!isValidHandle(h)) return setError("Enter a valid handle, e.g. me@bitcoin.");
+    if (!isValidHandle(h)) return setError("Enter a valid keyname, e.g. me@bitcoin.");
     if (!isValidPrivkeyHex(pk)) return setError("Enter a valid 64-hex private key.");
-    if (h in handles) return setError("This handle already exists in your keystore.");
+    if (h in handles) return setError("This keyname already exists in your keystore.");
     setIsLoading(true);
     try {
       await importKeypair(h, pk);
@@ -50,7 +50,7 @@ export default function ImportKeypair() {
     <>
       <Host style={boundedHost} colorScheme={scheme}>
         <FieldGroup>
-          <FieldGroup.Section title="Handle">
+          <FieldGroup.Section title="Keyname">
             <ListItem>
               <TextInput
                 value={handle}
@@ -75,7 +75,7 @@ export default function ImportKeypair() {
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                Adds a handle backed by an existing private key, not derived from
+                Adds a keyname backed by an existing private key, not derived from
                 your seed phrase.
               </Text>
             </FieldGroup.SectionFooter>

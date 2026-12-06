@@ -321,7 +321,7 @@ export function OwnerProfileNative({
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                Anyone with a signed listing can still take the handle until you
+                Anyone with a signed listing can still take the keyname until you
                 cancel it (by spending the UTXO back to yourself).
               </Text>
             </FieldGroup.SectionFooter>
