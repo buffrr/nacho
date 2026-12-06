@@ -11,7 +11,7 @@ import { useTheme } from "@/theme";
 // the search (Resolve) as the trailing native search item on iOS 26.
 const isIOS = Platform.OS === "ios";
 const PNG = {
-  handles: require("../../../assets/tabs/handles.png"),
+  keyname: require("../../../assets/tabs/keyname.png"),
   recents: require("../../../assets/tabs/recents.png"),
   resolve: require("../../../assets/tabs/resolve.png"),
   scan: require("../../../assets/tabs/scan.png"),
@@ -21,12 +21,10 @@ export default function TabsLayout() {
   const { colors } = useTheme();
   return (
     <NativeTabs tintColor={colors.accent}>
+      {/* Keynames — the custom nacho keyname glyph (template-tinted PNG) on every
+          platform, since it isn't an SF Symbol. */}
       <NativeTabs.Trigger name="handles">
-        {isIOS ? (
-          <NativeTabs.Trigger.Icon sf="at" />
-        ) : (
-          <NativeTabs.Trigger.Icon src={PNG.handles} renderingMode="template" />
-        )}
+        <NativeTabs.Trigger.Icon src={PNG.keyname} renderingMode="template" />
         <NativeTabs.Trigger.Label>Keynames</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
       {/* Recents — handles resolved before. iOS uses the SF clock; Android uses
