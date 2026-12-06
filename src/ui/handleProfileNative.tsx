@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { WEB_TOP_INSET } from "@/ui/webInset";
 import { Linking, View, StyleSheet } from "react-native";
-import Svg, { Defs, LinearGradient, Stop, Rect } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Stop, Rect, Path } from "react-native-svg";
+import { coinGlyph } from "@/coinGlyphs";
 import * as Clipboard from "expo-clipboard";
 import {
   Host,
@@ -144,6 +145,9 @@ export function RecordGlyph({
   color?: string;
 }) {
   const Glyph = def.Icon;
+  // Payment coins render their real brand logo (white) over the gradient; every
+  // other record keeps its lucide glyph.
+  const coin = coinGlyph(def.key);
   // Sanitise the React id — useId() contains ":" which is invalid in an SVG id.
   const gid = `g${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   // Every glyph gets a gradient for a consistent, iOS-icon-like sheen. Brand
@@ -177,7 +181,20 @@ export function RecordGlyph({
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${gid})`} />
       </Svg>
-      <Glyph size={Math.round(size * 0.62)} color="#FFFFFF" />
+      {coin ? (
+        <Svg
+          pointerEvents="none"
+          width={Math.round(size * 0.62)}
+          height={Math.round(size * 0.62)}
+          viewBox={`0 0 ${coin.vb} ${coin.vb}`}
+        >
+          {coin.d.map((d, i) => (
+            <Path key={i} d={d} fill="#FFFFFF" fillRule="evenodd" />
+          ))}
+        </Svg>
+      ) : (
+        <Glyph size={Math.round(size * 0.62)} color="#FFFFFF" />
+      )}
     </View>
   );
 }

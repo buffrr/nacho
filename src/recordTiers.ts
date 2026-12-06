@@ -7,13 +7,32 @@
 export type RecordTier = "destination" | "identity" | "generic";
 
 const REGISTRY: Record<string, RecordTier> = {
-  // funds flow here
+  // funds flow here (see PAY-BUTTON.md §3)
   "addr:btc": "destination",
   "addr:ln": "destination",
   "addr:lightning": "destination",
   "addr:lnurl": "destination",
   "addr:sp": "destination",
+  "addr:ark": "destination",
+  "addr:arkade": "destination",
   "addr:liquid": "destination",
+  "addr:eth": "destination",
+  "addr:citrea": "destination",
+  "addr:base": "destination",
+  "addr:arb": "destination",
+  "addr:pol": "destination",
+  "addr:xmr": "destination",
+  "addr:ltc": "destination",
+  "addr:bch": "destination",
+  "addr:trx": "destination",
+  "addr:sol": "destination",
+  "addr:xno": "destination",
+  "addr:zec": "destination",
+  "addr:zano": "destination",
+  "addr:usdt-trx": "destination",
+  "addr:usdt-eth": "destination",
+  "addr:usdt-sol": "destination",
+  "addr:ctusd": "destination",
   // identity bindings — getting these wrong means impersonation, not lost funds
   "addr:nostr": "identity",
   "txt:npub": "identity",

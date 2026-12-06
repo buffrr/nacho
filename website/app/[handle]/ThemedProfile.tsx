@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { recordMeta, glyphBackground, displayValue, type RecordMeta } from "@/lib/records";
 import { proofUrl } from "@/lib/prove/check";
 import { Icon } from "@/lib/icons";
+import { buildPaySheet, isPaymentKey } from "@/lib/payment";
 import type { Tokens } from "@/lib/theme/theme";
 import type { Data, Rec } from "../ProfileCard";
+import { PaySheet } from "./PaySheet";
 
 // The themed profile — the faithful port of nacho-concept-themes
 // (ThemesDesktop.dc.html). Default (base nacho) stays in ProfileView; this
@@ -89,9 +91,14 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
   const recs = data.records ?? [];
   const metaOf = (r: Rec) => recordMeta(r.type, r.key);
   const note = recs.find((r) => r.key === "note" || r.key === "notes");
-  const payRec = recs.find((r) => metaOf(r).pay);
-  const payMeta = payRec ? metaOf(payRec) : null;
-  const payUri = payRec && payMeta?.pay ? payMeta.pay(payRec.value[0]) : null;
+  // All payment records → one Pay button that opens the sheet (PAY-BUTTON.md §5).
+  const payRecs = recs.filter((r) => r.type === "addr" && isPaymentKey(r.key));
+  const paySheet = useMemo(
+    () => buildPaySheet(local, payRecs.map((r) => ({ key: r.key, value: r.value[0] ?? "" })).filter((r) => r.value)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [recs, local],
+  );
+  const [payOpen, setPayOpen] = useState(false);
   const links = recs.filter((r) => metaOf(r).href && r !== note);
 
   const [fetched, setFetched] = useState<Record<string, Outcome> | null>(null);
@@ -151,10 +158,10 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
         <div style={{ marginTop: 6, fontSize: 13, color: t.text }}>[ {data.sovereign ? "sovereign" : "registered"} ]</div>
         {note ? <p style={{ margin: "10px 0 0", fontSize: 13, color: muted }}>// {note.value[0]}</p> : null}
 
-        {payRec && payUri ? (
-          <a href={payUri} style={{ alignSelf: "stretch", marginTop: 20, display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "0 14px", fontSize: 15, fontWeight: 600, color: t.pay.text, background: t.pay.fill ?? "transparent", border: t.pay.borderColor ? `${t.pay.borderWidth}px solid ${t.pay.borderColor}` : undefined, borderRadius: 10, textDecoration: "none" }}>
+        {paySheet ? (
+          <button type="button" onClick={() => setPayOpen(true)} style={{ alignSelf: "stretch", marginTop: 20, display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "0 14px", fontSize: 15, fontWeight: 600, color: t.pay.text, background: t.pay.fill ?? "transparent", border: t.pay.borderColor ? `${t.pay.borderWidth}px solid ${t.pay.borderColor}` : "0", borderRadius: 10, cursor: "pointer", textAlign: "left" }}>
             <Bolt color={t.pay.text} /> $ pay {local}
-          </a>
+          </button>
         ) : null}
 
         {loading && links.length ? (
@@ -169,6 +176,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
 
         <p style={{ margin: "26px 0 0", fontSize: 12, color: muted, wordBreak: "break-word" }}>nacho.io/{handle}</p>
         <ShareBridge onShare={share} />
+        {payOpen && paySheet ? <PaySheet pay={paySheet} onClose={() => setPayOpen(false)} /> : null}
       </div>
     );
   }
@@ -228,12 +236,12 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
           </div>
           {note ? <p style={{ margin: "26px 0 0 4px", fontSize: 16 }}>{note.value[0]}</p> : null}
 
-          {payRec && payUri ? (
-            <a href={payUri} style={{ display: "block", marginTop: 28, filter: "var(--pay-glow)", textDecoration: "none", color: "inherit" }}>
+          {paySheet ? (
+            <button type="button" onClick={() => setPayOpen(true)} style={{ display: "block", width: "100%", marginTop: 28, filter: "var(--pay-glow)", border: 0, background: "transparent", color: "inherit", cursor: "pointer", padding: 0 }}>
               <div style={{ clipPath: clip(6), background: t.pay.fill, minHeight: 60, padding: "0 22px", display: "flex", alignItems: "center", gap: 14, color: t.pay.text, fontSize: 20, fontWeight: 600 }}>
                 <span aria-hidden style={{ width: 0, height: 0, borderTop: "6px solid transparent", borderBottom: "6px solid transparent", borderLeft: `9px solid ${t.pay.text}` }} /> Pay {local}
               </div>
-            </a>
+            </button>
           ) : null}
 
           {loading && links.length ? <>{heading("accounts", links.length)}{rows(links, false)}</> : null}
@@ -242,6 +250,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
         </div>
         <Bracket bottom caption={`nacho.io/${handle}`} />
         <ShareBridge onShare={share} />
+        {payOpen && paySheet ? <PaySheet pay={paySheet} onClose={() => setPayOpen(false)} /> : null}
       </div>
     );
   }
@@ -304,11 +313,12 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
       </div>
       {note ? <p style={{ margin: "12px 0 0", fontSize: 16, color: muted, maxWidth: 340 }}>{note.value[0]}</p> : null}
 
-      {payRec && payUri ? (
-        <a href={payUri} style={{ alignSelf: "stretch", marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 56, borderRadius: L.radius, background: t.pay.fill, color: t.pay.text, border: t.pay.borderColor ? `${t.pay.borderWidth}px solid ${t.pay.borderColor}` : undefined, boxShadow: payShadow, fontSize: 17, fontWeight: 600, textDecoration: "none" }}>
+      {paySheet ? (
+        <button type="button" onClick={() => setPayOpen(true)} style={{ alignSelf: "stretch", marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 56, borderRadius: L.radius, background: t.pay.fill, color: t.pay.text, border: t.pay.borderColor ? `${t.pay.borderWidth}px solid ${t.pay.borderColor}` : "0", boxShadow: payShadow, fontSize: 17, fontWeight: 600, cursor: "pointer" }}>
           <Bolt color={t.pay.text} size={17} /> Pay {local}
-        </a>
+        </button>
       ) : null}
+      {payOpen && paySheet ? <PaySheet pay={paySheet} onClose={() => setPayOpen(false)} /> : null}
 
       {loading && links.length ? <>{heading("Accounts")}{rows(links, false)}</> : null}
       {verified.length ? <>{heading("Verified accounts")}{rows(verified, true)}</> : null}

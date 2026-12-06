@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTheme } from "@/theme";
-import { resolveHandle, refreshSemiTrust } from "@/fabric";
+import { resolveHandleLive, refreshSemiTrust } from "@/fabric";
 import {
   ResolvedHandle,
   verifyErrorMessage,
@@ -31,27 +31,51 @@ export default function HandleView() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [staleAnchor, setStaleAnchor] = useState(false);
 
+  // Bumped per run so a late `fresh` from a superseded resolve can't clobber a
+  // newer result (or one from a retry).
+  const liveGen = useRef(0);
+  const apply = (resolved: ResolvedHandle) => {
+    setResult(resolved);
+    void recordResolve({
+      handle: resolved.handle,
+      badge: resolved.badge,
+      sovereignty: resolved.zone.sovereignty ?? "unknown",
+      recordCount: recordCountOf(resolved),
+    });
+  };
+
   const run = useCallback(async () => {
     if (!name) return;
     setError(null);
     setNotFound(false);
     setResult(null);
     setPending(true);
+    const gen = ++liveGen.current;
     try {
       // Demo (@example) handles are local-only — resolve them from the cache, not
       // the network (the real relays have no @example space, which would read as
       // "not registered" here, e.g. when reopened from Recents).
-      const resolved = isExample(name)
-        ? await resolveExampleFromCache(name)
-        : await resolveHandle(name);
-      if (resolved) {
-        setResult(resolved);
-        void recordResolve({
-          handle: resolved.handle,
-          badge: resolved.badge,
-          sovereignty: resolved.zone.sovereignty ?? "unknown",
-          recordCount: recordCountOf(resolved),
-        });
+      if (isExample(name)) {
+        const resolved = await resolveExampleFromCache(name);
+        if (resolved) apply(resolved);
+        else setNotFound(true);
+        return;
+      }
+      // Stale-while-revalidate (fabric 0.2.14): paint the first verified zone,
+      // then swap in a fresher one if a relay confirms it.
+      const live = await resolveHandleLive(name);
+      const fast = await live.fast;
+      if (liveGen.current !== gen) {
+        live.cancel();
+        return;
+      }
+      if (fast) {
+        apply(fast);
+        live.fresh
+          .then((fresh) => {
+            if (fresh && liveGen.current === gen) apply(fresh);
+          })
+          .catch(() => {});
       } else {
         setNotFound(true);
       }

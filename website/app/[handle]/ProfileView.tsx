@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import qrcode from "qrcode-generator";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { recordMeta, glyphBackground, displayValue, type RecordMeta } from "@/lib/records";
 import { proofUrl } from "@/lib/prove/check";
 import { Icon } from "@/lib/icons";
+import { buildPaySheet, isPaymentKey } from "@/lib/payment";
 import type { Tokens } from "@/lib/theme/theme";
 import type { Data, Rec } from "../ProfileCard";
 import { ThemedProfile } from "./ThemedProfile";
+import { PaySheet } from "./PaySheet";
 
 // Faithful port of the profile redesign mockup (nacho-profile-redesign).
 // Mobile-first card layout. Accounts are verified SERVER-SIDE (the authoritative
@@ -93,23 +94,6 @@ function proofFor(r: Rec, meta: RecordMeta, handle: string, o: Extract<Outcome, 
   };
 }
 
-function Qr({ text, size = 176 }: { text: string; size?: number }) {
-  const qr = qrcode(0, "M");
-  qr.addData(text);
-  qr.make();
-  const n = qr.getModuleCount();
-  const pad = 2;
-  const total = n + pad * 2;
-  let d = "";
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + pad},${r + pad}h1v1h-1z`;
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${total} ${total}`} aria-hidden="true">
-      <rect width={total} height={total} rx="2" fill="#ffffff" />
-      <path d={d} fill="#1c1917" />
-    </svg>
-  );
-}
-
 // A theme in effect (anything but base nacho) renders the faithful themed
 // layouts; the default below is the original centred-card profile.
 export function ProfileView({ data, t }: { data: Data; t: Tokens }) {
@@ -131,13 +115,18 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
   const metaOf = (r: Rec) => recordMeta(r.type, r.key);
 
   const note = recs.find((r) => r.key === "note" || r.key === "notes");
-  const payRec = recs.find((r) => metaOf(r).pay);
-  const payMeta = payRec ? metaOf(payRec) : null;
-  const payUri = payRec && payMeta?.pay ? payMeta.pay(payRec.value[0]) : null;
-  const payKind = payRec?.key === "ln" ? "Lightning" : payRec?.key === "sp" ? "Silent payment" : "Bitcoin";
+  // Every payment record feeds one Pay button → a sheet (PAY-BUTTON.md §5); they
+  // never show as individual rows.
+  const payRecs = recs.filter((r) => r.type === "addr" && isPaymentKey(r.key));
+  const paySheet = useMemo(
+    () => buildPaySheet(local, payRecs.map((r) => ({ key: r.key, value: r.value[0] ?? "" })).filter((r) => r.value)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [recs, local],
+  );
+  const payCount = paySheet?.rows.length ?? 0;
 
   const links = recs.filter((r) => metaOf(r).href && r !== note);
-  const usedBase = new Set<Rec>([note, payRec].filter(Boolean) as Rec[]);
+  const usedBase = new Set<Rec>([note, ...payRecs].filter(Boolean) as Rec[]);
   const tech = recs.filter((r) => !usedBase.has(r) && !links.includes(r));
 
   // Server-side verification outcomes (null = still checking).
@@ -165,7 +154,7 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
   const [hover, setHover] = useState<number | null>(null);
   const [proof, setProof] = useState<number | null>(null);
   const [openTech, setOpenTech] = useState(false);
-  const [qrOpen, setQrOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
   const armed = useRef(false);
   const stopped = useRef(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -251,30 +240,21 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
       </section>
 
       {/* ── Pay ───────────────────────────────────────────────────────── */}
-      {payRec && payUri ? (
-        <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ background: surface, borderRadius: 22, boxShadow: cardShadow, display: "flex", alignItems: "center", padding: "0 8px 0 14px" }}>
-            <a href={payUri} style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 12, minHeight: 68, textDecoration: "none", color: t.text }}>
-              <span aria-hidden="true" style={{ flex: "0 0 40px", height: 40, borderRadius: "50%", background: ACCENT, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <Icon name={payMeta!.icon} size={18} />
-              </span>
-              <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
-                <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>Pay {local}</span>
-                <span style={{ fontSize: 13, color: muted }}>{payKind} · opens your wallet</span>
-              </span>
-            </a>
-            <button type="button" aria-label="Show payment QR code" onClick={() => setQrOpen((o) => !o)} style={{ flex: "0 0 44px", height: 44, border: 0, borderRadius: "50%", background: "transparent", color: qrOpen ? "#1C1917" : "#6F6860", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1.5" /><rect x="14" y="3.5" width="6.5" height="6.5" rx="1.5" /><rect x="3.5" y="14" width="6.5" height="6.5" rx="1.5" /><path d="M14 14h3v3M20.5 14v.01M14 20.5h.01M17.5 20.5h3v-3" /></svg>
-            </button>
-          </div>
-          {qrOpen ? (
-            <div style={{ background: surface, borderRadius: 22, boxShadow: cardShadow, padding: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, animation: "nachoRise 0.25s both" }}>
-              <Qr text={payUri} />
-              <span style={{ fontSize: 12.5, color: muted, fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", maxWidth: 300, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{short(payRec.value[0])}</span>
-            </div>
-          ) : null}
+      {paySheet ? (
+        <section>
+          <button type="button" onClick={() => setPayOpen(true)} style={{ width: "100%", background: surface, borderRadius: 22, boxShadow: cardShadow, border: 0, display: "flex", alignItems: "center", gap: 12, padding: "0 16px 0 14px", minHeight: 68, cursor: "pointer", textAlign: "left", color: t.text }}>
+            <span aria-hidden="true" style={{ flex: "0 0 40px", height: 40, borderRadius: "50%", background: ACCENT, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Icon name="zap" size={18} />
+            </span>
+            <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+              <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>Pay {local}</span>
+              <span style={{ fontSize: 13, color: muted }}>{payCount === 1 ? "1 way to pay" : `${payCount} ways to pay`}</span>
+            </span>
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9A938A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: "auto" }}><path d="M9 6l6 6-6 6" /></svg>
+          </button>
         </section>
       ) : null}
+      {payOpen && paySheet ? <PaySheet pay={paySheet} onClose={() => setPayOpen(false)} /> : null}
 
       {/* ── Accounts (checking) ───────────────────────────────────────── */}
       {loading && links.length > 0 ? (

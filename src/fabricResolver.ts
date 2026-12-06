@@ -160,6 +160,41 @@ export async function resolveWith(
   return { handle: zone.handle, badge, zone: json };
 }
 
+// ── Live (stale-while-revalidate) resolution — fabric ≥ 0.2.14 ──────────────
+// `fabric.resolveLive` returns immediately: `fast` settles at the first
+// cryptographically VERIFIED zone (possibly a hair stale but always safe to
+// paint), `fresh` once freshness is confirmed (=== fast when nothing was newer).
+// We map both to our ResolvedHandle so callers get identical shapes to resolve().
+export interface FabricLiveLike extends FabricLike {
+  resolveLive(handle: string): {
+    readonly fast: Promise<FabricZoneLike | null>;
+    readonly fresh: Promise<FabricZoneLike | null>;
+    cancel(): void;
+  };
+}
+
+export type LiveResolved = {
+  fast: Promise<ResolvedHandle | null>;
+  fresh: Promise<ResolvedHandle | null>;
+  cancel(): void;
+};
+
+export function resolveLiveWith(fabric: FabricLiveLike, handle: string): LiveResolved {
+  const live = fabric.resolveLive(handle);
+  const map = (z: FabricZoneLike | null): ResolvedHandle | null =>
+    z ? { handle: z.handle, badge: fabric.badge(z), zone: (z.toJson() ?? {}) as ZoneJson } : null;
+  return { fast: live.fast.then(map), fresh: live.fresh.then(map), cancel: () => live.cancel() };
+}
+
+// Map a useResolveLive LiveState (its FabricZone + a badge fn) to ResolvedHandle.
+export function liveZoneToResolved(
+  zone: FabricZoneLike | null,
+  badgeOf: (z: FabricZoneLike) => VerificationBadge,
+): ResolvedHandle | null {
+  if (!zone) return null;
+  return { handle: zone.handle, badge: badgeOf(zone), zone: (zone.toJson() ?? {}) as ZoneJson };
+}
+
 // Resolution + the full certificate chain in one round trip (fabric 0.2.8).
 // `parents` are the parent-space zones ordered [parent, grandparent, …, TLD],
 // each with its own commitment/sovereignty (read from its ZoneJson). `certs` is

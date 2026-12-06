@@ -24,8 +24,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, router } from "expo-router";
 import { RecordGlyph, shorten, proofLinkFor } from "@/ui/handleProfileNative";
 import { ResolvedHandle } from "@/fabricResolver";
-import { lookupRecord, recordLink, paymentUri, RecordDef } from "@/recordRegistry";
+import { lookupRecord, recordLink, RecordDef } from "@/recordRegistry";
 import { isProvableKey, verifyRecordClaim, type ProofResult } from "@/crossVerify";
+import { buildPaySheet } from "@/payment";
+import { PaySheetRN } from "@/ui/PaySheetRN";
 import { setTabBarStyle, setTabBarHidden } from "@/tabBarStyle";
 import type { Tokens, FontName } from "@/profileTheme";
 
@@ -362,15 +364,20 @@ export function ThemedProfileNative({
     return { rows: out, note: noteVal };
   }, [result]);
 
-  const payUri = useMemo(
+  // The full pay sheet (PAY-BUTTON.md §5) — the Pay button opens it rather than
+  // launching a wallet directly, so the payer can pick a coin / method.
+  const paySheet = useMemo(
     () =>
-      paymentUri(
+      buildPaySheet(
+        local,
         (result.zone.records ?? [])
           .filter((r) => r.type === "addr" && typeof r.key === "string")
-          .map((r) => ({ rtype: "addr", key: r.key as string, value: (r.value ?? []).map(String)[0] ?? "" })),
+          .map((r) => ({ key: lookupRecord("addr", r.key as string).def.key, value: String((r.value ?? [])[0] ?? "") }))
+          .filter((r) => r.value),
       ),
-    [result],
+    [result, local],
   );
+  const [payOpen, setPayOpen] = useState(false);
 
   const [verify, setVerify] = useState<Record<string, ProofResult>>({});
   useEffect(() => {
@@ -446,6 +453,18 @@ export function ThemedProfileNative({
   // header already reserves its space.
   const topPad = immersive ? insets.top + 52 : 18;
 
+  // The pay sheet, mounted once and shown by the Pay button in any family.
+  const paySheetModal = paySheet ? (
+    <PaySheetRN
+      pay={paySheet}
+      visible={payOpen}
+      dark={t.dark}
+      accent={accent}
+      onClose={() => setPayOpen(false)}
+      onOpenUrl={(url) => open(url)}
+    />
+  ) : null;
+
   // ── background ──────────────────────────────────────────────────────────
   const g = t.background.gradient;
   const background = t.background.radial ? (
@@ -510,8 +529,8 @@ export function ThemedProfileNative({
           <Text style={{ marginTop: 6, fontSize: 13, color: t.text, fontFamily: font }}>[ {sovereign ? "sovereign" : "registered"} ]</Text>
           {note ? <Text style={{ marginTop: 10, fontSize: 13, color: muted, fontFamily: font }}>// {note}</Text> : null}
 
-          {payUri ? (
-            <Pressable onPress={() => open(payUri)} style={({ pressed }) => [styles.termPay, { backgroundColor: t.pay.fill ?? "transparent", opacity: pressed ? 0.85 : 1 }]}>
+          {paySheet ? (
+            <Pressable onPress={() => setPayOpen(true)} style={({ pressed }) => [styles.termPay, { backgroundColor: t.pay.fill ?? "transparent", opacity: pressed ? 0.85 : 1 }]}>
               <Bolt color={t.pay.text} size={16} />
               <Text style={{ fontSize: 15, fontWeight: "600", color: t.pay.text, fontFamily: font }}>$ pay {local}</Text>
             </Pressable>
@@ -533,6 +552,7 @@ export function ThemedProfileNative({
           <Text style={{ marginTop: 26, fontSize: 12, color: muted, fontFamily: font }}>nacho.io/{handle}</Text>
         </ScrollView>
         {backButton}
+        {paySheetModal}
       </View>
     );
   }
@@ -593,8 +613,8 @@ export function ThemedProfileNative({
           </View>
           {note ? <Text style={{ marginTop: 24, fontSize: 16, color: head, fontFamily: font }}>{note}</Text> : null}
 
-          {payUri ? (
-            <Pressable onPress={() => open(payUri)} style={({ pressed }) => [styles.amberPay, { backgroundColor: t.pay.fill ?? "transparent", opacity: pressed ? 0.85 : 1 }]}>
+          {paySheet ? (
+            <Pressable onPress={() => setPayOpen(true)} style={({ pressed }) => [styles.amberPay, { backgroundColor: t.pay.fill ?? "transparent", opacity: pressed ? 0.85 : 1 }]}>
               <Bolt color={t.pay.text} size={20} />
               <Text style={{ fontSize: 20, fontWeight: "600", color: t.pay.text, fontFamily: font }}>Pay {local}</Text>
             </Pressable>
@@ -618,6 +638,7 @@ export function ThemedProfileNative({
           </View>
         </ScrollView>
         {backButton}
+        {paySheetModal}
       </View>
     );
   }
@@ -696,9 +717,9 @@ export function ThemedProfileNative({
         </View>
         {note ? <Text style={{ marginTop: 12, fontSize: 16, color: muted, fontFamily: font, textAlign: "center", maxWidth: 340 }}>{note}</Text> : null}
 
-        {payUri ? (
+        {paySheet ? (
           <Pressable
-            onPress={() => open(payUri)}
+            onPress={() => setPayOpen(true)}
             style={({ pressed }) => [
               styles.cardPay,
               {
@@ -732,6 +753,7 @@ export function ThemedProfileNative({
         <Text style={{ marginTop: 30, fontSize: 13, color: muted, fontFamily: font }}>nacho.io/{handle}</Text>
       </ScrollView>
         {backButton}
+        {paySheetModal}
     </View>
   );
 }

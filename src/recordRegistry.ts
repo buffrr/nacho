@@ -23,6 +23,7 @@ import {
   FileText,
   HackerNewsY,
   Hash,
+  Binary,
   XTwitter,
   Instagram,
   Mastodon,
@@ -35,6 +36,7 @@ import {
   IconProps,
 } from "@/ui/icons";
 import { RecordTier } from "@/recordTiers";
+import { combinedBitcoinUri } from "@/payment";
 
 export type { RecordTier };
 export type RecordAction = "copy" | "open";
@@ -86,12 +88,33 @@ const ONE = (label: string, placeholder?: string): ValueSlot[] => [
 ];
 
 const REGISTRY: RecordDef[] = [
-  // ── Payments — funds flow to these ────────────────────────────────────────
-  { rtype: "addr", key: "btc", label: "Bitcoin address", Icon: Bitcoin, color: AMBER, tier: "destination", action: "copy", group: "payments", slots: ONE("Address", "bc1…") },
-  { rtype: "addr", key: "sp", label: "Silent payment", Icon: EyeOff, color: AMBER, tier: "destination", action: "copy", group: "payments", slots: ONE("Silent payment code", "sp1…") },
-  { rtype: "addr", key: "ln", label: "Lightning offer", Icon: Zap, color: VIOLET, tier: "destination", action: "copy", group: "payments", note: "BOLT 12", slots: ONE("Offer", "lno1…") },
-  { rtype: "addr", key: "liquid", label: "Liquid", Icon: Droplet, color: BLUE, tier: "destination", action: "copy", group: "payments", slots: ONE("Address", "lq1…") },
+  // ── Payments — funds flow to these (see PAY-BUTTON.md §3) ──────────────────
+  // Bitcoin family — composed into one combined `bitcoin:` link (payment.ts).
+  { rtype: "addr", key: "btc", label: "Bitcoin", Icon: Bitcoin, color: AMBER, tier: "destination", action: "copy", group: "payments", slots: ONE("Address", "bc1…") },
+  { rtype: "addr", key: "ln", label: "Lightning", Icon: Zap, color: VIOLET, tier: "destination", action: "copy", group: "payments", note: "BOLT 12", slots: ONE("Offer", "lno1…") },
+  { rtype: "addr", key: "sp", label: "Silent Payments", Icon: EyeOff, color: AMBER, tier: "destination", action: "copy", group: "payments", slots: ONE("Silent payment code", "sp1…") },
   { rtype: "addr", key: "ark", label: "Ark", Icon: Anchor, color: GREEN, tier: "destination", action: "copy", group: "payments", slots: ONE("Address", "ark1…") },
+  { rtype: "addr", key: "arkade", label: "Arkade", Icon: Anchor, color: "#3AA675", tier: "destination", action: "copy", group: "payments", slots: ONE("Address", "ark1…") },
+  { rtype: "addr", key: "liquid", label: "Liquid", Icon: Droplet, color: BLUE, tier: "destination", action: "copy", group: "payments", slots: ONE("Address", "lq1…") },
+  // Other networks — a plain `scheme:address` link where one exists; copy-only otherwise.
+  { rtype: "addr", key: "eth", label: "Ethereum", Icon: Binary, color: "#627EEA", tier: "destination", action: "open", group: "payments", slots: ONE("Address", "0x…") },
+  { rtype: "addr", key: "citrea", label: "Citrea (cBTC)", Icon: Binary, color: "#FF9500", tier: "destination", action: "open", group: "payments", slots: ONE("Address", "0x…") },
+  { rtype: "addr", key: "base", label: "Base", Icon: Binary, color: "#0052FF", tier: "destination", action: "open", group: "payments", slots: ONE("Address", "0x…") },
+  { rtype: "addr", key: "arb", label: "Arbitrum", Icon: Binary, color: "#12AAFF", tier: "destination", action: "open", group: "payments", slots: ONE("Address", "0x…") },
+  { rtype: "addr", key: "pol", label: "Polygon", Icon: Binary, color: "#8247E5", tier: "destination", action: "open", group: "payments", slots: ONE("Address", "0x…") },
+  { rtype: "addr", key: "xmr", label: "Monero", Icon: EyeOff, color: "#FF6600", tier: "destination", action: "open", group: "payments", slots: ONE("Address") },
+  { rtype: "addr", key: "ltc", label: "Litecoin", Icon: Bitcoin, color: "#345D9D", tier: "destination", action: "open", group: "payments", slots: [{ label: "Address", placeholder: "ltc1…" }, { label: "MWEB address", placeholder: "ltcmweb1…", optional: true }] },
+  { rtype: "addr", key: "bch", label: "Bitcoin Cash", Icon: Bitcoin, color: "#0AC18E", tier: "destination", action: "open", group: "payments", slots: ONE("Address") },
+  { rtype: "addr", key: "trx", label: "Tron", Icon: Binary, color: "#EF0027", tier: "destination", action: "open", group: "payments", slots: ONE("Address", "T…") },
+  { rtype: "addr", key: "sol", label: "Solana", Icon: Binary, color: "#9945FF", tier: "destination", action: "copy", group: "payments", slots: ONE("Address") },
+  { rtype: "addr", key: "xno", label: "Nano", Icon: Binary, color: "#4A90E2", tier: "destination", action: "open", group: "payments", slots: ONE("Address", "nano_…") },
+  { rtype: "addr", key: "zec", label: "Zcash", Icon: EyeOff, color: "#F4B728", tier: "destination", action: "open", group: "payments", slots: [{ label: "Address", placeholder: "u1… / zs1… / t1…" }] },
+  { rtype: "addr", key: "zano", label: "Zano", Icon: Binary, color: "#FF6B35", tier: "destination", action: "open", group: "payments", slots: ONE("Address") },
+  // Stablecoins — copy-only, network-scoped (a chain URI can't select the token).
+  { rtype: "addr", key: "usdt-trx", label: "USDT on Tron", Icon: Binary, color: "#26A17B", tier: "destination", action: "copy", group: "payments", slots: ONE("Address", "T…") },
+  { rtype: "addr", key: "usdt-eth", label: "USDT on Ethereum", Icon: Binary, color: "#26A17B", tier: "destination", action: "copy", group: "payments", slots: ONE("Address", "0x…") },
+  { rtype: "addr", key: "usdt-sol", label: "USDT on Solana", Icon: Binary, color: "#26A17B", tier: "destination", action: "copy", group: "payments", slots: ONE("Address") },
+  { rtype: "addr", key: "ctusd", label: "ctUSD on Citrea", Icon: Binary, color: "#F7931A", tier: "destination", action: "copy", group: "payments", slots: ONE("Address", "0x…") },
 
   // ── Identity — getting these wrong is impersonation, not lost funds ────────
   {
@@ -244,30 +267,15 @@ export function recordLink(def: RecordDef, raw: string): string | null {
   }
 }
 
-// ── Derived `bitcoin:` URI (mocks2 §01 "handoff, not copy") ─────────────────
-// Compose every destination-tier payment record into one BIP-21 URI so a single
-// "Pay" action opens the user's wallet and it picks the rail it prefers. Returns
-// null when there's nothing payable.
+// ── Combined `bitcoin:` URI (PAY-BUTTON.md §4.1) ────────────────────────────
+// One BIP-321 link from every Bitcoin-family record (btc path + lno/sp/ark). The
+// canonical builder lives in payment.ts; here we just resolve aliases to canonical
+// keys. Returns null when there's no Bitcoin-family record.
 export function paymentUri(
   records: { rtype: string; key: string; value: string }[],
 ): string | null {
-  let btc: string | undefined;
-  let sp: string | undefined;
-  let ln: string | undefined;
-  for (const r of records) {
-    if (r.rtype !== "addr" || !r.value) continue;
-    const { def, known } = lookupRecord(r.rtype, r.key);
-    if (!known || def.tier !== "destination") continue;
-    if (def.key === "btc" && !btc) btc = r.value;
-    else if (def.key === "sp" && !sp) sp = r.value;
-    else if (def.key === "ln" && !ln) ln = r.value;
-  }
-  const params: string[] = [];
-  if (sp) params.push(`sp=${encodeURIComponent(sp)}`);
-  if (ln) params.push(`lightning=${encodeURIComponent(ln)}`);
-  if (btc) return `bitcoin:${btc}${params.length ? `?${params.join("&")}` : ""}`;
-  // No on-chain address but an offer / SP code still gives a usable URI.
-  if (ln) return `lightning:${ln}`;
-  if (sp) return `bitcoin:${sp}`;
-  return null;
+  const addrs = records
+    .filter((r) => r.rtype === "addr" && r.value)
+    .map((r) => ({ key: lookupRecord("addr", r.key).def.key, value: r.value }));
+  return combinedBitcoinUri(addrs);
 }

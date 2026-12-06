@@ -9,6 +9,13 @@ import { useTheme } from "@/theme";
 import { registryGroups, RecordDef, RecordGroup } from "@/recordRegistry";
 import { RecordGlyph } from "@/ui/handleProfileNative";
 import { isProvableKey } from "@/crossVerify";
+import { BITCOIN_FAMILY, isStablecoin } from "@/payment";
+
+// The payments group is large, so it's shown in three sub-sections (§5.3).
+// Citrea is a Bitcoin rollup (cBTC), so it lives under Bitcoin — last, after the
+// base-layer and L2 methods (it trails `liquid` in the registry, and the Bitcoin
+// filter preserves registry order).
+const BITCOIN_KEYS = new Set<string>([...BITCOIN_FAMILY, "liquid", "citrea"]);
 
 // Add a record — pick what it's FOR, not a key string (the registry supplies
 // rtype + key). Native @expo/ui grouped sections, plus a native search bar to
@@ -108,11 +115,26 @@ export default function AddRecord() {
               )}
             </FieldGroup.Section>
           ) : (
-            GROUP_ORDER.map((g) => (
-              <FieldGroup.Section key={g} title={GROUP_TITLES[g]}>
-                {groups[g].map(row)}
-              </FieldGroup.Section>
-            ))
+            GROUP_ORDER.map((g) => {
+              if (g === "payments") {
+                const pay = groups.payments;
+                const bitcoin = pay.filter((d) => BITCOIN_KEYS.has(d.key));
+                const stable = pay.filter((d) => isStablecoin(d.key));
+                const other = pay.filter((d) => !BITCOIN_KEYS.has(d.key) && !isStablecoin(d.key));
+                return (
+                  <React.Fragment key="payments">
+                    {bitcoin.length ? <FieldGroup.Section title="Bitcoin">{bitcoin.map(row)}</FieldGroup.Section> : null}
+                    {stable.length ? <FieldGroup.Section title="Stablecoins">{stable.map(row)}</FieldGroup.Section> : null}
+                    {other.length ? <FieldGroup.Section title="Other networks">{other.map(row)}</FieldGroup.Section> : null}
+                  </React.Fragment>
+                );
+              }
+              return (
+                <FieldGroup.Section key={g} title={GROUP_TITLES[g]}>
+                  {groups[g].map(row)}
+                </FieldGroup.Section>
+              );
+            })
           )}
 
           <FieldGroup.Section>

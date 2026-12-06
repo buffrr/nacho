@@ -16,10 +16,18 @@ import {
 } from "./restore";
 import { editableFromZone, type EditableRecord } from "./recordEdit";
 import type { CertResolved, ZoneJson } from "./cert";
+import type { Zone } from "./peek";
 
 // Structural view of fabric-web's Fabric — the methods we use.
 interface FabricClient extends DiscoverClient {
   resolve(handle: string): Promise<{ toJson(): unknown } | null>;
+  // Stale-while-revalidate resolve (fabric 0.2.14): `fast` is the first verified
+  // zone (maybe stale, always safe to paint), `fresh` the freshness-confirmed one.
+  resolveLive(handle: string): {
+    readonly fast: Promise<{ toJson(): unknown } | null>;
+    readonly fresh: Promise<{ toJson(): unknown } | null>;
+    cancel(): void;
+  };
   // One round trip for the handle's zone + its parent chain (each carries its
   // own commitment/sovereignty via toJson()). Null if the handle doesn't resolve.
   resolveWithCerts(handle: string): Promise<{
@@ -106,6 +114,28 @@ export async function resolveEditable(
   const zone = await (await getClient()).resolve(handle);
   if (!zone) return null;
   return editableFromZone(zone.toJson() as Parameters<typeof editableFromZone>[0]);
+}
+
+// Live, stale-while-revalidate resolve for the PUBLIC profile page — verified in
+// the browser (fabric 0.2.14). The WASM is dynamic-imported inside getClient(),
+// so calling this from a client effect keeps the 3MB bundle off the first paint.
+// Returns the zone as the same plain shape peek produced, so the page's token +
+// Data builders are unchanged.
+export type LiveZone = {
+  fast: Promise<Zone | null>;
+  fresh: Promise<Zone | null>;
+  cancel(): void;
+};
+
+export async function resolveHandleLive(handle: string): Promise<LiveZone> {
+  const client = await getClient();
+  const live = client.resolveLive(handle);
+  const map = (z: { toJson(): unknown } | null): Zone | null => (z ? (z.toJson() as Zone) : null);
+  return {
+    fast: live.fast.then(map),
+    fresh: live.fresh.then(map),
+    cancel: () => live.cancel(),
+  };
 }
 
 // Resolve a handle's certificate chain — its zone plus the parent zones up to

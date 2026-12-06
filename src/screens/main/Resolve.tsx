@@ -7,7 +7,7 @@ import {
   useFocusEffect,
 } from "expo-router";
 import { useTheme } from "@/theme";
-import { resolveHandle, refreshSemiTrust } from "@/fabric";
+import { resolveHandleLive, refreshSemiTrust } from "@/fabric";
 import {
   ResolvedHandle,
   verifyErrorMessage,
@@ -44,6 +44,20 @@ export default function Resolve() {
           ? "error"
           : "idle";
 
+  // Bumped on every resolve/refresh so a late `fresh` from a superseded live
+  // resolve can't clobber a newer result.
+  const liveGen = useRef(0);
+
+  const applyResult = (resolved: ResolvedHandle) => {
+    setResult(resolved);
+    void recordResolve({
+      handle: resolved.handle,
+      badge: resolved.badge,
+      sovereignty: resolved.zone.sovereignty ?? "unknown",
+      recordCount: recordCountOf(resolved),
+    });
+  };
+
   const onResolve = async (nameArg?: string) => {
     const name = (nameArg ?? handle).trim().toLowerCase();
     if (!name.includes("@") || pending) return;
@@ -57,18 +71,30 @@ export default function Resolve() {
     setNotFound(null);
     setResult(null);
     setPending(name);
+    const gen = ++liveGen.current;
     try {
-      const resolved = isExample(name)
-        ? await resolveExampleFromCache(name)
-        : await resolveHandle(name);
-      if (resolved) {
-        setResult(resolved);
-        void recordResolve({
-          handle: resolved.handle,
-          badge: resolved.badge,
-          sovereignty: resolved.zone.sovereignty ?? "unknown",
-          recordCount: recordCountOf(resolved),
-        });
+      if (isExample(name)) {
+        const resolved = await resolveExampleFromCache(name);
+        if (resolved) applyResult(resolved);
+        else setNotFound(name);
+        return;
+      }
+      // Stale-while-revalidate (fabric 0.2.14): paint the first verified zone
+      // (`fast`), then swap in a newer one if a relay confirms it (`fresh`). The
+      // generation guard drops a late `fresh` if the user has moved on.
+      const live = await resolveHandleLive(name);
+      const fast = await live.fast;
+      if (liveGen.current !== gen) {
+        live.cancel();
+        return;
+      }
+      if (fast) {
+        applyResult(fast);
+        live.fresh
+          .then((fresh) => {
+            if (fresh && liveGen.current === gen) applyResult(fresh);
+          })
+          .catch(() => {});
       } else {
         // The relays answered and there was nothing to return. We do NOT auto-
         // check the shop — that would leak every lookup to the central server.
@@ -96,18 +122,24 @@ export default function Resolve() {
   const refreshResult = async () => {
     const name = result?.handle;
     if (!name) return;
+    const gen = ++liveGen.current;
     try {
-      const resolved = isExample(name)
-        ? await resolveExampleFromCache(name)
-        : await resolveHandle(name);
-      if (resolved) {
-        setResult(resolved);
-        void recordResolve({
-          handle: resolved.handle,
-          badge: resolved.badge,
-          sovereignty: resolved.zone.sovereignty ?? "unknown",
-          recordCount: recordCountOf(resolved),
-        });
+      if (isExample(name)) {
+        const resolved = await resolveExampleFromCache(name);
+        if (resolved) applyResult(resolved);
+        else { setResult(null); setNotFound(name); }
+        return;
+      }
+      // Refresh wants the newest, so wait for `fresh` (freshness-confirmed) — but
+      // show `fast` right away under the spinner so the profile never blanks.
+      const live = await resolveHandleLive(name);
+      const fast = await live.fast;
+      if (liveGen.current !== gen) { live.cancel(); return; }
+      if (fast) {
+        applyResult(fast);
+        live.fresh
+          .then((fresh) => { if (fresh && liveGen.current === gen) applyResult(fresh); })
+          .catch(() => {});
       } else {
         setResult(null);
         setNotFound(name);

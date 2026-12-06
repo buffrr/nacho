@@ -23,6 +23,10 @@ import wasmUrl from "@spacesprotocol/libveritas/libveritas_bg.wasm";
 import {
   resolveWith,
   resolveWithCertsWith,
+  resolveLiveWith,
+  type LiveResolved,
+  type FabricLiveLike,
+  type VerificationBadge,
   ResolvedHandle,
   ResolvedWithCerts,
   EditableRecord,
@@ -148,6 +152,20 @@ export async function resolveHandle(
     if (isNotFoundResolveError(e)) return null;
     throw e;
   }
+}
+
+// Live, stale-while-revalidate resolve (fabric 0.2.14) — see the native wrapper.
+export async function resolveHandleLive(handle: string): Promise<LiveResolved> {
+  await ensureInit();
+  return resolveLiveWith(getClient() as unknown as FabricLiveLike, handle);
+}
+
+export async function getReadyClient(): Promise<Fabric> {
+  await ensureInit();
+  return getClient();
+}
+export function badgeOf(zone: unknown): VerificationBadge {
+  return getClient().badge(zone as Parameters<Fabric["badge"]>[0]);
 }
 
 // Resolution + full certificate chain in one round trip (fabric 0.2.8). See the
@@ -307,4 +325,4 @@ export async function publishRecords(
   });
 }
 
-export type { ResolvedHandle, ResolvedWithCerts };
+export type { ResolvedHandle, ResolvedWithCerts, LiveResolved };

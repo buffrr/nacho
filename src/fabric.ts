@@ -17,6 +17,10 @@ import { Record, RecordSet } from "@spacesprotocol/react-native-libveritas";
 import {
   resolveWith,
   resolveWithCertsWith,
+  resolveLiveWith,
+  type LiveResolved,
+  type FabricLiveLike,
+  type VerificationBadge,
   ResolvedHandle,
   ResolvedWithCerts,
   EditableRecord,
@@ -141,6 +145,25 @@ export async function resolveHandle(
     );
   }
   return resolved;
+}
+
+// Live, stale-while-revalidate resolve (fabric 0.2.14). Awaits trust init, then
+// hands back `fast`/`fresh`/`cancel`: await `fast` to paint the first verified
+// (maybe-stale) zone, then let `fresh` swap in a newer one if a relay has it.
+// Errors surface on the promises exactly like resolveHandle (same catch paths).
+export async function resolveHandleLive(handle: string): Promise<LiveResolved> {
+  await ensureInit();
+  return resolveLiveWith(getClient() as unknown as FabricLiveLike, handle);
+}
+
+// The initialised client (trust restored + semi anchor pinned) for the React
+// hook, and a badge helper so the hook can map a live zone to our ResolvedHandle.
+export async function getReadyClient(): Promise<Fabric> {
+  await ensureInit();
+  return getClient();
+}
+export function badgeOf(zone: unknown): VerificationBadge {
+  return getClient().badge(zone as Parameters<Fabric["badge"]>[0]);
 }
 
 // Resolution + full certificate chain in one round trip (fabric 0.2.8). More
@@ -308,4 +331,4 @@ export async function publishRecords(
   });
 }
 
-export type { ResolvedHandle, ResolvedWithCerts };
+export type { ResolvedHandle, ResolvedWithCerts, LiveResolved };

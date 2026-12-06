@@ -40,6 +40,7 @@ export function ThemedProfileView({ result, tokens, immersive = false, onBack, h
   const onAction = ({ nativeEvent }: { nativeEvent: { type: string; id?: string } }) => {
     const { type, id } = nativeEvent;
     if (type === "open") open(id ? openUrlFor(id) : null);
+    else if (type === "openurl") open(id ?? null); // pay-sheet row: open the link directly
     else if (type === "proof") open(id ? proofUrlFor(id) : null);
     else if (type === "pay") open(payUri);
     else if (type === "back") (onBack ?? (() => router.back()))();

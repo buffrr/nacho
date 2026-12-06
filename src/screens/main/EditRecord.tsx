@@ -13,6 +13,7 @@ import { Text } from "@/ui/text";
 import { ListItem } from "@/ui/listItem";
 import { Icon } from "@/ui/icon";
 import { useTheme, boundedHost } from "@/theme";
+import { validatePaymentAddress, addressSourceFor, type AddrCheck } from "@/payment";
 import { headerRightItemsOption } from "@/ui/androidHeaderItems";
 import { useRecordsDraft } from "@/RecordsDraft";
 import { lookupRecord } from "@/recordRegistry";
@@ -117,6 +118,29 @@ export default function EditRecord() {
     (initVals.length ? initVals : [""]).map(() => mkId()),
   );
 
+  // "Use my Ethereum address" and friends (§5.3): a payment record that shares
+  // a format with another can borrow that record's value. Only offered when the
+  // owner already has the source address. Tapping it refills the single address
+  // slot — bumping `prefill.nonce` remounts the native Field with the new value.
+  const addrSource = useSlots && def?.rtype === "addr" ? addressSourceFor(def.key) : null;
+  const sourceValue = useMemo(() => {
+    if (!addrSource) return null;
+    for (const r of getRecords(handle)) {
+      if (r.type !== "addr") continue;
+      if (lookupRecord("addr", r.key).def.key !== addrSource.sourceKey) continue;
+      const v = (r.value ?? []).map(String).find((x) => x.trim());
+      if (v) return v.trim();
+    }
+    return null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addrSource, handle]);
+  const [prefill, setPrefill] = useState<{ value: string; nonce: number } | null>(null);
+  const useSource = () => {
+    if (!sourceValue) return;
+    values.current.set("s0", sourceValue);
+    setPrefill((p) => ({ value: sourceValue, nonce: (p?.nonce ?? 0) + 1 }));
+  };
+
   // Seed the values map once, in field order.
   useMemo(() => {
     if (useSlots) {
@@ -163,7 +187,30 @@ export default function EditRecord() {
         Alert.alert("Missing value", "Enter a value.");
         return;
       }
-      setRecord(handle, index ?? null, { type: def.rtype, key: def.key, value: clean });
+      // Payment addresses get a format check (PAY-BUTTON.md §6): a hard error
+      // blocks the save; a soft warning offers "Save anyway". Non-addr records
+      // (and addr keys with no validator) pass straight through.
+      const check: AddrCheck =
+        def.rtype === "addr"
+          ? validatePaymentAddress(def.key, clean[0])
+          : { ok: true };
+      if (!check.ok && check.error) {
+        Alert.alert("Can’t save", check.error);
+        return;
+      }
+      const commit = () => {
+        setRecord(handle, index ?? null, { type: def.rtype, key: def.key, value: clean });
+        done();
+      };
+      if (check.warning) {
+        Alert.alert("Double-check the address", check.warning, [
+          { text: "Back", style: "cancel" },
+          { text: "Save anyway", onPress: commit },
+        ]);
+        return;
+      }
+      commit();
+      return;
     } else {
       const key = (values.current.get("key") ?? "").trim();
       const clean = valueIds
@@ -228,17 +275,28 @@ export default function EditRecord() {
 
               {singleSlots.map(({ s, i }) => (
                 <FieldGroup.Section
-                  key={`s${i}`}
+                  key={`s${i}-${prefill && i === 0 ? prefill.nonce : 0}`}
                   title={s.optional ? `${s.label} · optional` : s.label}
                 >
                   <Field
-                    initial={initVals[i] ?? ""}
+                    initial={prefill && i === 0 ? prefill.value : initVals[i] ?? ""}
                     placeholder={s.placeholder ?? s.label}
                     onChangeText={set(`s${i}`)}
                     removeColor={colors.danger}
                   />
                 </FieldGroup.Section>
               ))}
+
+              {addrSource && sourceValue ? (
+                <FieldGroup.Section>
+                  <ListItem
+                    leading={<Icon name="arrow.down.doc" size={20} color={colors.accent} />}
+                    onPress={useSource}
+                  >
+                    <Text textStyle={{ color: colors.accent }}>{addrSource.label}</Text>
+                  </ListItem>
+                </FieldGroup.Section>
+              ) : null}
 
               {multiSlot ? (
                 <FieldGroup.Section

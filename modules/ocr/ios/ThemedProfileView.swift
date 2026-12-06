@@ -1,5 +1,7 @@
 import ExpoModulesCore
 import SwiftUI
+import UIKit
+import CoreImage.CIFilterBuiltins
 
 // Native themed-profile renderer (see THEMED_PROFILE_SPEC.md). A PURE renderer:
 // decodes `theme` + `profile` JSON built in JS and draws with SwiftUI's native
@@ -42,7 +44,14 @@ private struct PRow: Decodable, Identifiable {
   let id: String; let kind: String; let label: String; let value: String; let verified: Bool; let glyph: PGlyph
 }
 private struct PDetail: Decodable, Identifiable { let label: String; let value: String; var id: String { label } }
-private struct PPay: Decodable { let label: String }
+// The pay sheet (PAY-BUTTON.md §5): "Pay <name>" + one row per method.
+private struct PCoinIcon: Decodable { let d: [String]; let vb: Double; let color: String }
+private struct PPayMethod: Decodable, Identifiable { let label: String; let value: String; let display: String; let link: String?; let icon: PCoinIcon?; var id: String { label + value } }
+private struct PPayRow: Decodable, Identifiable {
+  let id: String; let title: String; let subtitle: String?; let network: String?
+  let value: String; let display: String; let link: String?; let note: String?; let methods: [PPayMethod]; let icon: PCoinIcon?
+}
+private struct PPay: Decodable { let title: String; let rows: [PPayRow] }
 private struct Profile: Decodable {
   let handle: String; let local: String; let sovereign: Bool
   let verifiedOwn: Bool; let trustText: String; let note: String?
@@ -84,8 +93,52 @@ private func sfSymbol(for kind: String) -> String {
 }
 
 // Minimal SVG path parser (M/L/H/V/C/S/Q/T/Z, absolute + relative) building a
-// Path in the 0–24 viewBox. No arcs — arc-using logos aren't in the glyph map and
-// fall back to an SF Symbol.
+// Append an elliptical arc (SVG A/a) to `path` as cubic béziers (spec F.6).
+private func appendSVGArc(_ path: inout Path, from p0: CGPoint, rx rxIn: CGFloat, ry ryIn: CGFloat, rotationDeg: CGFloat, largeArc: Bool, sweep: Bool, to p1: CGPoint) {
+  if rxIn == 0 || ryIn == 0 || (p0.x == p1.x && p0.y == p1.y) { path.addLine(to: p1); return }
+  var rx = abs(rxIn), ry = abs(ryIn)
+  let phi = rotationDeg * .pi / 180, cosPhi = cos(phi), sinPhi = sin(phi)
+  let dx = (p0.x - p1.x) / 2, dy = (p0.y - p1.y) / 2
+  let x1p = cosPhi * dx + sinPhi * dy, y1p = -sinPhi * dx + cosPhi * dy
+  let lambda = (x1p * x1p) / (rx * rx) + (y1p * y1p) / (ry * ry)
+  if lambda > 1 { let s = sqrt(lambda); rx *= s; ry *= s }
+  var numer = rx * rx * ry * ry - rx * rx * y1p * y1p - ry * ry * x1p * x1p
+  if numer < 0 { numer = 0 }
+  let denom = rx * rx * y1p * y1p + ry * ry * x1p * x1p
+  var co = denom == 0 ? 0 : sqrt(numer / denom)
+  if largeArc == sweep { co = -co }
+  let cxp = co * (rx * y1p / ry), cyp = co * (-ry * x1p / rx)
+  let cx = cosPhi * cxp - sinPhi * cyp + (p0.x + p1.x) / 2
+  let cy = sinPhi * cxp + cosPhi * cyp + (p0.y + p1.y) / 2
+  func ang(_ ux: CGFloat, _ uy: CGFloat, _ vx: CGFloat, _ vy: CGFloat) -> CGFloat {
+    let len = sqrt((ux * ux + uy * uy) * (vx * vx + vy * vy))
+    var a = len == 0 ? 0 : acos(max(-1, min(1, (ux * vx + uy * vy) / len)))
+    if ux * vy - uy * vx < 0 { a = -a }
+    return a
+  }
+  let theta1 = ang(1, 0, (x1p - cxp) / rx, (y1p - cyp) / ry)
+  var dtheta = ang((x1p - cxp) / rx, (y1p - cyp) / ry, (-x1p - cxp) / rx, (-y1p - cyp) / ry)
+  if !sweep && dtheta > 0 { dtheta -= 2 * .pi }
+  if sweep && dtheta < 0 { dtheta += 2 * .pi }
+  let segs = max(1, Int(ceil(abs(dtheta) / (.pi / 2))))
+  let delta = dtheta / CGFloat(segs)
+  let t = 4.0 / 3.0 * tan(delta / 4)
+  var a = theta1
+  for _ in 0..<segs {
+    let cosA = cos(a), sinA = sin(a), cosB = cos(a + delta), sinB = sin(a + delta)
+    func map(_ ex: CGFloat, _ ey: CGFloat) -> CGPoint {
+      CGPoint(x: cosPhi * (rx * ex) - sinPhi * (ry * ey) + cx, y: sinPhi * (rx * ex) + cosPhi * (ry * ey) + cy)
+    }
+    func deriv(_ s: CGFloat, _ c: CGFloat) -> CGPoint { // d/da of the ellipse point
+      CGPoint(x: cosPhi * (rx * -s) - sinPhi * (ry * c), y: sinPhi * (rx * -s) + cosPhi * (ry * c))
+    }
+    let e1 = map(cosB, sinB), d0 = deriv(sinA, cosA), d1 = deriv(sinB, cosB), e0 = map(cosA, sinA)
+    path.addCurve(to: e1, control1: CGPoint(x: e0.x + t * d0.x, y: e0.y + t * d0.y), control2: CGPoint(x: e1.x - t * d1.x, y: e1.y - t * d1.y))
+    a += delta
+  }
+}
+
+// Path in the 0–24 viewBox. Supports arcs (A/a) via appendSVGArc.
 private func appendSVG(_ d: String, to path: inout Path) {
   let chars = Array(d)
   var idx = 0
@@ -123,6 +176,15 @@ private func appendSVG(_ d: String, to path: inout Path) {
     let x = num(); let y = num()
     return rel ? CGPoint(x: cur.x + x, y: cur.y + y) : CGPoint(x: x, y: y)
   }
+  // Arc flags are single 0/1 digits that may abut the next number ("0 0 1" or
+  // "001"), so read exactly one char rather than a full number.
+  func flag() -> Bool {
+    skipSep()
+    if idx < chars.count, chars[idx] == "0" || chars[idx] == "1" {
+      let b = chars[idx] == "1"; idx += 1; return b
+    }
+    return num() != 0
+  }
 
   while idx < chars.count {
     skipSep()
@@ -152,6 +214,13 @@ private func appendSVG(_ d: String, to path: inout Path) {
       repeat {
         let c1 = lastCtrl.map { CGPoint(x: 2 * cur.x - $0.x, y: 2 * cur.y - $0.y) } ?? cur
         let e = pt(rel); path.addQuadCurve(to: e, control: c1); cur = e; lastCtrl = c1
+      } while peekNum()
+    case "a":
+      repeat {
+        let rx = num(); let ry = num(); let rot = num()
+        let large = flag(); let sweep = flag(); let e = pt(rel)
+        appendSVGArc(&path, from: cur, rx: rx, ry: ry, rotationDeg: rot, largeArc: large, sweep: sweep, to: e)
+        cur = e; lastCtrl = nil
       } while peekNum()
     case "z":
       path.closeSubpath(); cur = startPt; lastCtrl = nil
@@ -261,6 +330,8 @@ struct ThemedProfileRoot: View {
   var onAction: (String, String?) -> Void
   // The verified row currently expanded to its Visit page / View proof actions.
   @State private var expandedId: String?
+  // The pay sheet (PAY-BUTTON.md) presentation.
+  @State private var payOpen = false
 
   var body: some View {
     if let t = model.theme, let p = model.profile {
@@ -268,6 +339,11 @@ struct ThemedProfileRoot: View {
         // Crossfade colour/style changes when edited — snappy so rapid taps don't
         // feel laggy or queue up.
         .animation(.easeOut(duration: 0.14), value: model.themeToken)
+        .sheet(isPresented: $payOpen) {
+          if let pay = p.pay {
+            PaySheetView(pay: pay, dark: t.dark) { action, value in onAction(action, value) }
+          }
+        }
     } else {
       Color.clear
     }
@@ -455,18 +531,18 @@ struct ThemedProfileRoot: View {
 
   private func payCard(_ pay: PPay, t: Theme) -> some View {
     let payText = Color(hexString: t.pay.text)
-    return Button(action: { onAction("pay", nil) }) {
+    return Button(action: { payOpen = true }) {
       styledCard(fill: t.pay.fill, borderColor: t.pay.borderColor, borderWidth: t.pay.borderWidth,
                  shadow: t.pay.shadow, shadowColor: t.pay.shadowColor, radius: t.link.radius,
                  clipped: t.link.clipped, clipSize: t.link.clipSize, wobble: t.fx.wobble, text: t.text) {
         HStack(spacing: 12) {
           glyphSF("btc")
           VStack(alignment: .leading, spacing: 2) {
-            Text("Pay with Bitcoin").font(face(t, 17)).foregroundColor(payText)
-            Text("Opens your wallet").font(face(t, 13)).foregroundColor(payText.opacity(0.7))
+            Text(pay.title).font(face(t, 17)).foregroundColor(payText)
+            Text("Choose how to pay").font(face(t, 13)).foregroundColor(payText.opacity(0.7))
           }
           Spacer()
-          Image(systemName: "arrow.up.right").font(.system(size: 16)).foregroundColor(payText.opacity(0.7))
+          Image(systemName: "chevron.up").font(.system(size: 14)).foregroundColor(payText.opacity(0.7))
         }
       }
     }.buttonStyle(.plain)
@@ -526,15 +602,15 @@ struct ThemedProfileRoot: View {
     // not the page text, or e.g. a white pay fill + white page text collapses
     // into an unreadable blob.
     let payText = Color(hexString: t.pay.text)
-    return Button(action: { onAction("pay", nil) }) {
+    return Button(action: { payOpen = true }) {
       HStack(spacing: 12) {
         glyphSF("btc")
         VStack(alignment: .leading, spacing: 2) {
-          Text("Pay with Bitcoin").font(face(t, 17)).foregroundColor(payText)
-          Text("Opens your wallet").font(face(t, 13)).foregroundColor(payText.opacity(0.7))
+          Text(pay.title).font(face(t, 17)).foregroundColor(payText)
+          Text("Choose how to pay").font(face(t, 13)).foregroundColor(payText.opacity(0.7))
         }
         Spacer()
-        Image(systemName: "arrow.up.right").font(.system(size: 16)).foregroundColor(payText.opacity(0.7))
+        Image(systemName: "chevron.up").font(.system(size: 14)).foregroundColor(payText.opacity(0.7))
       }
       .contentShape(Rectangle())
     }
@@ -700,6 +776,145 @@ struct ThemedProfileRoot: View {
     Image(systemName: "checkmark.seal.fill")
       .font(.system(size: size))
       .foregroundColor(Color(hexString: fill))
+  }
+}
+
+// MARK: - Pay sheet (PAY-BUTTON.md §5)
+
+private struct PaySheetView: View {
+  let pay: PPay
+  let dark: Bool
+  var onAction: (String, String?) -> Void // ("open", link); copy is handled natively
+  @Environment(\.dismiss) private var dismiss
+  @State private var qrFor: String?
+  @State private var expanded: String?
+  @State private var copied: String?
+
+  var body: some View {
+    NavigationStack {
+      List {
+        ForEach(pay.rows) { row in
+          Section {
+            rowView(row)
+            if expanded == row.id {
+              ForEach(row.methods) { m in methodView(row, m) }
+            }
+            if qrFor == row.id, let data = row.link ?? (row.value.isEmpty ? nil : row.value) {
+              qrBlock(data)
+            }
+          } footer: {
+            if let note = row.note { Text(note).font(.footnote) }
+          }
+        }
+      }
+      .listStyle(.insetGrouped)
+      .navigationTitle(pay.title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+    }
+    .presentationDetents([.medium, .large])
+  }
+
+  // One payment row: label + network, the address, and Open / Copy / QR.
+  @ViewBuilder
+  private func rowView(_ row: PPayRow) -> some View {
+    let isFamily = !row.methods.isEmpty
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(alignment: .center, spacing: 12) {
+        payGlyph(row.icon, size: 30)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(row.title).font(.system(size: 16, weight: .semibold))
+          if let sub = row.subtitle ?? row.network {
+            Text(sub).font(.system(size: 13)).foregroundColor(.secondary)
+          }
+        }
+        Spacer()
+        if isFamily {
+          Button { withAnimation { expanded = expanded == row.id ? nil : row.id } } label: {
+            Image(systemName: expanded == row.id ? "chevron.up" : "chevron.down").foregroundColor(.secondary)
+          }.buttonStyle(.plain)
+        }
+      }
+      if !isFamily {
+        Text(row.display).font(.system(size: 14, design: .monospaced)).foregroundColor(.secondary).lineLimit(1)
+      }
+      HStack(spacing: 8) {
+        if let link = row.link {
+          action("Open wallet", "arrow.up.forward", filled: true) { onAction("openurl", link) }
+        }
+        action(copied == row.id ? "Copied" : "Copy", "doc.on.doc") { copy(row.value, row.id) }
+        action("QR", "qrcode") { withAnimation { qrFor = qrFor == row.id ? nil : row.id } }
+      }
+    }
+    .padding(.vertical, 4)
+  }
+
+  private func methodView(_ row: PPayRow, _ m: PPayMethod) -> some View {
+    // QR goes in the layout flow (not an overlay) so the row grows to fit it.
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 10) {
+        payGlyph(m.icon, size: 24)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(m.label).font(.system(size: 14, weight: .medium)).foregroundColor(.primary)
+          Text(m.display).font(.system(size: 12, design: .monospaced)).foregroundColor(.secondary).lineLimit(1)
+        }
+        Spacer()
+        Button { copy(m.value, m.id) } label: { Image(systemName: copied == m.id ? "checkmark" : "doc.on.doc").font(.system(size: 15)) }.buttonStyle(.plain)
+        Button { withAnimation { qrFor = qrFor == m.id ? nil : m.id } } label: { Image(systemName: "qrcode").font(.system(size: 15)) }.buttonStyle(.plain)
+      }
+      if qrFor == m.id { qrBlock(m.link ?? m.value) }
+    }
+  }
+
+  // The coin's brand glyph, white on its brand-coloured squircle. A coin with no
+  // mark (silent payments, liquid) shows a neutral squircle.
+  @ViewBuilder
+  private func payGlyph(_ icon: PCoinIcon?, size: CGFloat) -> some View {
+    RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
+      .fill(Color(hexString: icon?.color ?? "#8A857E"))
+      .frame(width: size, height: size)
+      .overlay {
+        if let icon {
+          SVGGlyph(commands: icon.d)
+            .fill(.white, style: FillStyle(eoFill: true))
+            .frame(width: size * 0.62, height: size * 0.62)
+        }
+      }
+  }
+
+  private func qrBlock(_ data: String) -> some View {
+    HStack { Spacer(); qrImage(data); Spacer() }.padding(.vertical, 8)
+  }
+
+  private func qrImage(_ string: String) -> some View {
+    let ctx = CIContext()
+    let filter = CIFilter.qrCodeGenerator()
+    filter.message = Data(string.utf8)
+    if let out = filter.outputImage?.transformed(by: CGAffineTransform(scaleX: 7, y: 7)),
+       let cg = ctx.createCGImage(out, from: out.extent) {
+      return AnyView(Image(decorative: cg, scale: 1).interpolation(.none).resizable().frame(width: 180, height: 180))
+    }
+    return AnyView(Color.clear.frame(width: 180, height: 180))
+  }
+
+  private func action(_ label: String, _ icon: String, filled: Bool = false, _ run: @escaping () -> Void) -> some View {
+    Button(action: run) {
+      HStack(spacing: 5) {
+        Image(systemName: icon).font(.system(size: 12, weight: .semibold))
+        Text(label).font(.system(size: 13, weight: .semibold))
+      }
+      .padding(.horizontal, 12).padding(.vertical, 7)
+      // Filled = white on accent; others = readable primary on a system fill.
+      .foregroundColor(filled ? .white : .primary)
+      .background(filled ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary))
+      .clipShape(Capsule())
+    }.buttonStyle(.plain)
+  }
+
+  private func copy(_ value: String, _ id: String) {
+    UIPasteboard.general.string = value
+    copied = id
+    DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) { if copied == id { copied = nil } }
   }
 }
 

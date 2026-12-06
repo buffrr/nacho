@@ -31,6 +31,10 @@ body:has(.lp-profile) {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes nachoFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 @media (prefers-reduced-motion: reduce) {
   .lp-profile * { animation: none !important; }
 }
