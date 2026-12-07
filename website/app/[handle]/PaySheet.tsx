@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import qrcode from "qrcode-generator";
 import { coinGlyph } from "@/lib/coinGlyphs";
 import type { PaySheet as PaySheetModel, PaySheetRow, PayMethod } from "@/lib/payment";
@@ -145,11 +146,17 @@ function Row({ row, qrFirst }: { row: PaySheetRow; qrFirst: boolean }) {
   );
 }
 
+// Self-contained font/colour so the sheet never inherits a themed profile's
+// CSS vars (which made its text green + monospace).
+const SHEET_FONT = `-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif`;
+const INK = "#1C1917";
+
 export function PaySheet({ pay, onClose }: { pay: PaySheetModel; onClose: () => void }) {
-  const [qrFirst, setQrFirst] = useState(false);
+  const [desktop, setDesktop] = useState(false);
   useEffect(() => {
-    // Desktop (pointer + width) leads with the QR; phone leads with Open wallet.
-    setQrFirst(typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches);
+    // Desktop → a centred modal that leads with the QR; phone → a bottom sheet
+    // that leads with Open wallet.
+    setDesktop(typeof window !== "undefined" && window.matchMedia("(min-width: 768px)").matches);
   }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -157,28 +164,33 @@ export function PaySheet({ pay, onClose }: { pay: PaySheetModel; onClose: () => 
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
-  return (
+  const content = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={pay.title}
       onClick={onClose}
-      style={{ position: "fixed", inset: 0, zIndex: 100, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "flex-end", justifyContent: "center", animation: `nachoFade 0.2s both` }}
+      style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: desktop ? "center" : "flex-end", justifyContent: "center", padding: desktop ? 20 : 0, boxSizing: "border-box", color: INK, fontFamily: SHEET_FONT, animation: `nachoFade 0.2s both` }}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        style={{ width: "100%", maxWidth: 440, maxHeight: "88vh", display: "flex", flexDirection: "column", background: "#F2F2F7", borderTopLeftRadius: 22, borderTopRightRadius: 22, boxShadow: "0 -8px 40px rgba(0,0,0,0.25)", animation: `nachoRise 0.28s ${EASE} both` }}
+        style={{ width: "100%", maxWidth: 440, maxHeight: desktop ? "86vh" : "88vh", display: "flex", flexDirection: "column", background: "#F2F2F7", color: INK, fontFamily: SHEET_FONT, borderRadius: desktop ? 22 : "22px 22px 0 0", boxShadow: "0 12px 48px rgba(0,0,0,0.28)", animation: `nachoRise 0.28s ${EASE} both` }}
       >
         <div style={{ display: "flex", alignItems: "center", padding: "18px 18px 10px" }}>
-          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700 }}>{pay.title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: "auto", border: 0, background: "transparent", color: ACCENT, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>
+          <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: INK }}>{pay.title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close" style={{ marginLeft: "auto", border: 0, background: "transparent", color: ACCENT, fontSize: 16, fontWeight: 600, cursor: "pointer", fontFamily: SHEET_FONT }}>
             Done
           </button>
         </div>
         <div style={{ overflowY: "auto", padding: "4px 16px 28px", display: "flex", flexDirection: "column", gap: 12 }}>
-          {pay.rows.map((row) => <Row key={row.id} row={row} qrFirst={qrFirst} />)}
+          {pay.rows.map((row) => <Row key={row.id} row={row} qrFirst={desktop} />)}
         </div>
       </div>
     </div>
   );
+
+  // Portal to <body> so the overlay escapes the themed profile container — both
+  // its CSS vars (colour/font) and any ancestor filter/transform that would
+  // otherwise break position:fixed and strand the sheet mid-page.
+  return typeof document !== "undefined" ? createPortal(content, document.body) : null;
 }

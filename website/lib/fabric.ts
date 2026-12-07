@@ -45,9 +45,12 @@ interface FabricClient extends DiscoverClient {
 
 let clientPromise: Promise<FabricClient> | null = null;
 
+const dev = process.env.NODE_ENV !== "production";
+
 async function getClient(): Promise<FabricClient> {
   if (!clientPromise) {
     clientPromise = (async () => {
+      const t0 = dev ? performance.now() : 0;
       const [{ Fabric, init }] = await Promise.all([
         import("@spacesprotocol/fabric-web"),
         // Side-effect import: auto-registers the BIP-340 Schnorr signer so
@@ -55,12 +58,20 @@ async function getClient(): Promise<FabricClient> {
         import("@spacesprotocol/fabric-web/signing"),
       ]);
       await init(); // ensure WASM is ready before the first network call
+      if (dev) console.log(`[nacho] fabric WASM ready in ${Math.round(performance.now() - t0)}ms`);
       // No seeds → fabric uses its built-in DEFAULT_SEEDS (the same relay pool
       // the app defaults to).
       return new Fabric() as unknown as FabricClient;
     })();
   }
   return clientPromise;
+}
+
+// Kick off the WASM import + init without resolving anything, so it overlaps
+// React hydration / first paint instead of starting only when the first
+// resolve is awaited. Safe to call repeatedly (the client promise is memoised).
+export function warmFabric(): void {
+  void getClient().catch(() => {});
 }
 
 // libveritas Record/RecordSet (web build), loaded once for packing record sets.
@@ -128,12 +139,19 @@ export type LiveZone = {
 };
 
 export async function resolveHandleLive(handle: string): Promise<LiveZone> {
+  const t0 = dev ? performance.now() : 0;
   const client = await getClient();
   const live = client.resolveLive(handle);
   const map = (z: { toJson(): unknown } | null): Zone | null => (z ? (z.toJson() as Zone) : null);
   return {
-    fast: live.fast.then(map),
-    fresh: live.fresh.then(map),
+    fast: live.fast.then((z) => {
+      if (dev) console.log(`[nacho] fast zone in ${Math.round(performance.now() - t0)}ms (incl. WASM)`);
+      return map(z);
+    }),
+    fresh: live.fresh.then((z) => {
+      if (dev) console.log(`[nacho] fresh zone in ${Math.round(performance.now() - t0)}ms`);
+      return map(z);
+    }),
     cancel: () => live.cancel(),
   };
 }

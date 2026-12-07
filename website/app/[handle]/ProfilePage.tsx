@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { resolveHandleLive } from "@/lib/fabric";
+import { resolveHandleLive, warmFabric } from "@/lib/fabric";
 import { displayRecords, isSovereign, seqUpdatedAt, type Zone } from "@/lib/peek";
 import { tokensFor } from "@/lib/theme/record";
 import { toCssVars } from "@/lib/theme/web";
@@ -22,6 +22,11 @@ import { ProfileView } from "./ProfileView";
 //
 // `themeQuery` (the editor's ?theme= preview) themes the shell immediately; a
 // normal visit paints the default theme, then re-themes when the zone resolves.
+
+// Start loading the verifier WASM the moment this client module hydrates, so
+// download + init overlaps first paint instead of blocking the first resolve.
+// Guarded so it never runs during SSR (the WASM is browser-only).
+if (typeof window !== "undefined") warmFabric();
 
 type Status = "resolving" | "found" | "notfound" | "error";
 
