@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { View, Pressable, StyleSheet, Linking, type ViewProps } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import Svg, { Path } from "react-native-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
@@ -28,7 +29,7 @@ const TAB_BAR = 56;
 
 export function ThemedProfileView({ result, tokens, immersive = false, onBack, hideBack = false }: ThemedProfileViewProps) {
   const insets = useSafeAreaInsets();
-  const { profile, openUrlFor, proofUrlFor, payUri } = useThemedProfileData(result);
+  const { profile, openUrlFor, proofUrlFor, copyValueFor, payUri } = useThemedProfileData(result);
 
   useEffect(() => {
     if (!immersive) return;
@@ -39,7 +40,15 @@ export function ThemedProfileView({ result, tokens, immersive = false, onBack, h
   const open = (url: string | null) => url && Linking.openURL(url).catch(() => {});
   const onAction = ({ nativeEvent }: { nativeEvent: { type: string; id?: string } }) => {
     const { type, id } = nativeEvent;
-    if (type === "open") open(id ? openUrlFor(id) : null);
+    if (type === "open") {
+      const url = id ? openUrlFor(id) : null;
+      // A link row opens; a key/copy-type row (no URL) copies its value instead.
+      if (url) open(url);
+      else if (id) {
+        const v = copyValueFor(id);
+        if (v) Clipboard.setStringAsync(v).catch(() => {});
+      }
+    }
     else if (type === "openurl") open(id ?? null); // pay-sheet row: open the link directly
     else if (type === "proof") open(id ? proofUrlFor(id) : null);
     else if (type === "pay") open(payUri);

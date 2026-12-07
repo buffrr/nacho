@@ -26,7 +26,8 @@ import { RecordGlyph, shorten, proofLinkFor } from "@/ui/handleProfileNative";
 import { ResolvedHandle } from "@/fabricResolver";
 import { lookupRecord, recordLink, RecordDef } from "@/recordRegistry";
 import { isProvableKey, verifyRecordClaim, type ProofResult } from "@/crossVerify";
-import { buildPaySheet } from "@/payment";
+import * as Clipboard from "expo-clipboard";
+import { buildPaySheet, isPaymentKey } from "@/payment";
 import { PaySheetRN } from "@/ui/PaySheetRN";
 import { setTabBarStyle, setTabBarHidden } from "@/tabBarStyle";
 import type { Tokens, FontName } from "@/profileTheme";
@@ -394,10 +395,15 @@ export function ThemedProfileNative({
     };
   }, [rows, handle]);
 
-  const links = rows.filter((r) => r.openUrl);
+  // Render every "open" link plus copy-type records that aren't payments
+  // (age/pgp/ssh/did, liquid, unknown keys). Payments live behind the Pay
+  // button; a copy-type row (no openUrl) copies its value on tap.
+  const links = rows.filter((r) => r.openUrl || !isPaymentKey(r.recKey));
   const verified = links.filter((r) => verify[r.id]?.status === "verified");
   const others = links.filter((r) => verify[r.id]?.status !== "verified");
   const open = (url: string | null) => url && Linking.openURL(url).catch(() => {});
+  const openOrCopy = (r: Row) =>
+    r.openUrl ? open(r.openUrl) : Clipboard.setStringAsync(r.primary).catch(() => {});
 
   const glowText = t.fx.glow ? { textShadowColor: t.fx.glow, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 } : null;
 
@@ -495,7 +501,7 @@ export function ThemedProfileNative({
     const muted = rgba(accent, 0.62);
     const value = lighten(accent, 0.55);
     const row = (r: Row, isV: boolean) => (
-      <Pressable key={r.id} onPress={() => open(r.openUrl)} style={({ pressed }) => [styles.termRow, { opacity: pressed ? 0.7 : 1 }]}>
+      <Pressable key={r.id} onPress={() => openOrCopy(r)} style={({ pressed }) => [styles.termRow, { opacity: pressed ? 0.7 : 1 }]}>
         <WobbleBorder color={t.text} radius={10} />
         <Text style={{ fontSize: 14, color: t.text, fontFamily: font }}>{r.label.toLowerCase()}</Text>
         <Text numberOfLines={1} style={{ marginLeft: "auto", fontSize: 13, color: value, fontFamily: font, maxWidth: 150 }}>
@@ -579,7 +585,7 @@ export function ThemedProfileNative({
       </View>
     );
     const row = (r: Row, isV: boolean) => (
-      <Pressable key={r.id} onPress={() => open(r.openUrl)} style={({ pressed }) => [styles.amberRow, { borderColor: frame, opacity: pressed ? 0.8 : 1 }]}>
+      <Pressable key={r.id} onPress={() => openOrCopy(r)} style={({ pressed }) => [styles.amberRow, { borderColor: frame, opacity: pressed ? 0.8 : 1 }]}>
         <View style={{ width: 34, height: 34, borderWidth: 1.5, borderColor: accent, borderRadius: 5, alignItems: "center", justifyContent: "center" }}>
           <r.def.Icon size={18} color={accent} />
         </View>
@@ -661,7 +667,7 @@ export function ThemedProfileNative({
     return (
       <Pressable
         key={r.id}
-        onPress={() => open(r.openUrl)}
+        onPress={() => openOrCopy(r)}
         style={({ pressed }) => [
           styles.cardRow,
           {
