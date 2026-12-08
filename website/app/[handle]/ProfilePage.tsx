@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { resolveHandleLive, warmFabric } from "@/lib/fabric";
 import { displayRecords, isSovereign, seqUpdatedAt, type Zone } from "@/lib/peek";
 import { tokensFor } from "@/lib/theme/record";
@@ -59,6 +59,11 @@ export function ProfilePage({
 }) {
   const [zone, setZone] = useState<Zone | null>(null);
   const [status, setStatus] = useState<Status>(handle ? "resolving" : "notfound");
+  // The full-viewport loading interstitial. It stays up over the whole resolve
+  // so the default→theme recolour happens BEHIND it — the viewer only ever sees
+  // the loader, then the finished themed page, never a half-painted flip.
+  const [cover, setCover] = useState<"shown" | "fading" | "gone">(handle ? "shown" : "gone");
+  const coverStart = useRef<number>(Date.now());
 
   useEffect(() => {
     if (!handle) return;
@@ -96,6 +101,38 @@ export function ProfilePage({
   const t = tokensFor(zone?.records ?? [], themeQuery);
   const fontHref = FONT_HREF[t.font.name];
 
+  // Lift the interstitial once the resolve settles. For a themed hit we give the
+  // webfont a brief window to load first (so text doesn't swap under the viewer
+  // as the cover lifts), capped so a slow/blocked font never strands the loader;
+  // and we hold the cover a short minimum so an instant/cached resolve doesn't
+  // flash it. not-found/error lift right away (default theme, no font to wait on).
+  useEffect(() => {
+    if (status === "resolving") {
+      coverStart.current = Date.now();
+      setCover("shown");
+      return;
+    }
+    let cancelled = false;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const lift = () => {
+      if (cancelled) return;
+      const hold = Math.max(0, 420 - (Date.now() - coverStart.current));
+      timers.push(setTimeout(() => {
+        if (cancelled) return;
+        setCover("fading");
+        timers.push(setTimeout(() => { if (!cancelled) setCover("gone"); }, 460));
+      }, hold));
+    };
+    if (status === "found" && fontHref && typeof document !== "undefined" && document.fonts) {
+      const cap = setTimeout(lift, 650);
+      timers.push(cap);
+      document.fonts.ready.then(() => { clearTimeout(cap); lift(); }).catch(() => {});
+    } else {
+      lift();
+    }
+    return () => { cancelled = true; timers.forEach(clearTimeout); };
+  }, [status, fontHref]);
+
   const data: Data | null =
     zone && handle
       ? {
@@ -124,6 +161,7 @@ export function ProfilePage({
         ...(toCssVars(t) as React.CSSProperties),
       }}
     >
+      {cover !== "gone" && handle && <Interstitial handle={handle} fading={cover === "fading"} />}
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       {fontHref && <link rel="stylesheet" href={fontHref} />}
       {t.fx.wobble && <WobbleDefs />}
@@ -144,7 +182,8 @@ export function ProfilePage({
         {!handle ? (
           <NotFound handle={rawHandle} invalid />
         ) : status === "resolving" ? (
-          <Skeleton handle={handle} />
+          // The interstitial covers this; nothing to paint underneath yet.
+          null
         ) : status === "found" && data ? (
           <ProfileView data={data} t={t} />
         ) : status === "error" ? (
@@ -179,15 +218,56 @@ function WobbleDefs() {
   );
 }
 
-function Skeleton({ handle }: { handle: string }) {
-  const hue = hueFor(handle);
-  const line = (w: number) => <span style={{ display: "inline-block", width: w, height: 12, borderRadius: 6, background: "#EFE9E1" }} />;
+// The full-viewport loading interstitial. Brand-neutral (warm cream + the nacho
+// mark) on purpose: it is plainly a loading screen, NOT a dim preview of the
+// profile, so when it lifts to reveal the finished themed page the change reads
+// as "loading done", never as the page recolouring itself. The resolved theme
+// is applied to the page underneath while this is up, so there is no flip to see.
+function Interstitial({ handle, fading }: { handle: string; fading: boolean }) {
   return (
-    <section style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-      <div aria-hidden="true" style={{ width: 88, height: 88, borderRadius: "50%", background: `linear-gradient(160deg, hsl(${hue} 50% 70%), hsl(${hue} 45% 58%))`, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, fontWeight: 600 }}>{initials(handle)}</div>
-      <h1 style={{ margin: "4px 0 0", fontSize: 28, fontWeight: 700, letterSpacing: "-0.03em" }}>{handle}</h1>
-      {line(120)}
-    </section>
+    <div
+      aria-hidden={fading}
+      role="status"
+      aria-label={`Resolving ${handle}`}
+      style={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 60,
+        background: "linear-gradient(180deg, #FDF0E1 0%, #F6F2EC 62%)",
+        color: "#1C1917",
+        fontFamily: "var(--font-inter), Inter, -apple-system, system-ui, sans-serif",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        gap: 22,
+        opacity: fading ? 0 : 1,
+        transform: fading ? "scale(1.015)" : "none",
+        transition: "opacity 0.46s ease, transform 0.46s ease",
+        pointerEvents: fading ? "none" : "auto",
+      }}
+    >
+      {/* The keyname glyph drawing itself — the loop IS the loading indicator
+          (the stroke-draw CSS lives in profile.css under .ld-draw). */}
+      <svg
+        className="ld-draw"
+        xmlns="http://www.w3.org/2000/svg"
+        viewBox="-2 -3 48 48"
+        width={88}
+        height={88}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={3.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        role="img"
+        aria-label={`Resolving ${handle}`}
+      >
+        <path className="r" pathLength={1} d="M23.9999 15.7377C23.9999 18.4539 21.798 20.6557 19.0819 20.6557C16.3657 20.6557 14.1638 18.4539 14.1638 15.7377C14.1638 13.0215 16.3657 10.8197 19.0819 10.8197C21.798 10.8197 23.9999 13.0215 23.9999 15.7377Z" />
+        <path className="s" pathLength={1} d="M24.0001 10.8197V17.7049C24.0001 18.7484 24.4146 19.7491 25.1525 20.487C25.8903 21.2248 26.891 21.6393 27.9345 21.6393C28.978 21.6393 29.9787 21.2248 30.7166 20.487C31.4544 19.7491 31.8689 18.7484 31.8689 17.7049V15.7377C31.8689 13.2087 31.119 10.7365 29.714 8.63369C28.3089 6.5309 26.3119 4.89197 23.9754 3.92416C21.6389 2.95635 19.0679 2.70313 16.5875 3.19652C14.107 3.6899 11.8286 4.90773 10.0404 6.69601C8.25209 8.48429 7.03425 10.7627 6.54087 13.2431C6.04748 15.7235 6.30071 18.2945 7.26852 20.631C8.23632 22.9675 9.87525 24.9646 11.978 26.3696C14.0808 27.7747 16.5531 28.5246 19.0821 28.5246C23.4099 28.5246 25.5739 29.3115 28.1312 31.8689L29.705 33.4426L23.8034 39.3443H35.6067" />
+      </svg>
+      <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", color: "#6F6860" }}>{handle}</div>
+    </div>
   );
 }
 

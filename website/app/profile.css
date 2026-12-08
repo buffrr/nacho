@@ -35,6 +35,15 @@ body:has(.lp-profile) {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* The loading interstitial's self-drawing keyname glyph. The two strokes draw
+   on, hold, then draw off on a loop, so the animation itself is the spinner. */
+.ld-draw path { stroke-dasharray: 1 1.2; animation: 2.6s cubic-bezier(.65, 0, .35, 1) infinite; }
+.ld-draw .r { animation-name: ld-draw-r; }
+.ld-draw .s { animation-name: ld-draw-s; }
+@keyframes ld-draw-r { 0% { stroke-dashoffset: 1.1; } 22%, 60% { stroke-dashoffset: 0; } 84%, 100% { stroke-dashoffset: -1.1; } }
+@keyframes ld-draw-s { 0%, 6% { stroke-dashoffset: 1.1; } 52%, 62% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -1.1; } }
 @media (prefers-reduced-motion: reduce) {
   .lp-profile * { animation: none !important; }
+  /* No draw-on loop → show the full glyph solid rather than a frozen dash. */
+  .ld-draw path { stroke-dasharray: none !important; }
 }
