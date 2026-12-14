@@ -15,7 +15,7 @@ export type Outcome =
       status: "verified";
       platform: string;
       account: string;
-      source: string; // bio | display_name | website | post | well_known | handle_field | bot_confirmation
+      source: string; // bio | display_name | website | post | well_known | keyname_field | bot_confirmation
       via: "platform" | "notary";
       accountId: string | null;
     }

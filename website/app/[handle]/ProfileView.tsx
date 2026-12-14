@@ -76,7 +76,7 @@ function proofFor(r: Rec, meta: RecordMeta, handle: string, o: Extract<Outcome, 
   const where =
     o.source === "post" ? `${account} posted a proof on ${platform} that names ${handle}.`
     : o.source === "well_known" ? `${account} serves a /.well-known/spaces.txt that names ${handle}.`
-    : o.source === "handle_field" ? `${account}'s profile names ${handle}.`
+    : o.source === "keyname_field" ? `${account}'s profile names ${handle}.`
     : o.via === "notary" ? `A notary confirmed ${account} for ${handle}.`
     : `${account}'s ${o.source.replace(/_/g, " ")} names ${handle}.`;
   // Point "View proof" at the actual back-link via the canonical resolver: the

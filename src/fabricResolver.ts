@@ -138,7 +138,7 @@ export function isStaleAnchorError(e: unknown): boolean {
 }
 
 interface FabricZoneLike {
-  handle: string;
+  keyname: string;
   toJson(): any;
 }
 
@@ -157,7 +157,7 @@ export async function resolveWith(
   }
   const badge = fabric.badge(zone);
   const json = (zone.toJson() ?? {}) as ZoneJson;
-  return { handle: zone.handle, badge, zone: json };
+  return { handle: zone.keyname, badge, zone: json };
 }
 
 // ── Live (stale-while-revalidate) resolution — fabric ≥ 0.2.14 ──────────────
@@ -182,7 +182,7 @@ export type LiveResolved = {
 export function resolveLiveWith(fabric: FabricLiveLike, handle: string): LiveResolved {
   const live = fabric.resolveLive(handle);
   const map = (z: FabricZoneLike | null): ResolvedHandle | null =>
-    z ? { handle: z.handle, badge: fabric.badge(z), zone: (z.toJson() ?? {}) as ZoneJson } : null;
+    z ? { handle: z.keyname, badge: fabric.badge(z), zone: (z.toJson() ?? {}) as ZoneJson } : null;
   return { fast: live.fast.then(map), fresh: live.fresh.then(map), cancel: () => live.cancel() };
 }
 
@@ -192,7 +192,7 @@ export function liveZoneToResolved(
   badgeOf: (z: FabricZoneLike) => VerificationBadge,
 ): ResolvedHandle | null {
   if (!zone) return null;
-  return { handle: zone.handle, badge: badgeOf(zone), zone: (zone.toJson() ?? {}) as ZoneJson };
+  return { handle: zone.keyname, badge: badgeOf(zone), zone: (zone.toJson() ?? {}) as ZoneJson };
 }
 
 // Resolution + the full certificate chain in one round trip (fabric 0.2.8).
@@ -223,7 +223,7 @@ export async function resolveWithCertsWith(
   const res = await fabric.resolveWithCerts(handle);
   if (!res) return null;
   return {
-    handle: res.zone.handle,
+    handle: res.zone.keyname,
     badge: fabric.badge(res.zone),
     zone: (res.zone.toJson() ?? {}) as ZoneJson,
     parents: (res.parents ?? []).map((p) => (p.toJson() ?? {}) as ZoneJson),

@@ -18,8 +18,8 @@ const DERIVATION_PREFIX = "m/35053/0/0/";
 
 // Minimal structural view of the fabric client (native or web).
 export interface DiscoverClient {
-  discover(spks: string[]): Promise<{ controlling_spk: string; handle: string }[]>;
-  resolve(handle: string): Promise<{ handle: string; toJson(): unknown } | null>;
+  discover(spks: string[]): Promise<{ controlling_spk: string; keyname: string }[]>;
+  resolve(handle: string): Promise<{ keyname: string; toJson(): unknown } | null>;
 }
 
 export type DiscoveredHandle = { handle: string; path: string };
@@ -66,15 +66,15 @@ export async function discoverOwnedHandles(
 
     for (const hint of hints) {
       const path = spkToPath.get(normSpk(hint.controlling_spk));
-      if (!path || seen.has(hint.handle)) continue;
-      // Forward-verify: resolve the hinted handle and confirm its on-network
+      if (!path || seen.has(hint.keyname)) continue;
+      // Forward-verify: resolve the hinted keyname and confirm its on-network
       // controlling spk matches the one we derived (anti-spoof).
       try {
-        const zone = await client.resolve(hint.handle);
+        const zone = await client.resolve(hint.keyname);
         const json = zone?.toJson() as { script_pubkey?: unknown } | undefined;
         if (zone && normSpk(json?.script_pubkey) === normSpk(hint.controlling_spk)) {
-          found.push({ handle: hint.handle, path });
-          seen.add(hint.handle);
+          found.push({ handle: hint.keyname, path });
+          seen.add(hint.keyname);
         }
       } catch {
         // Resolve/verify failed (network, or the zone no longer verifies) — skip;

@@ -5,7 +5,7 @@ export type ProofFailReason =
   | "no_proof"
   | "not_found"
   | "account_mismatch"
-  | "handle_not_found"
+  | "keyname_not_found"
   | "bad_response"
   | "bad_notary";
 
@@ -13,7 +13,7 @@ export type ProofResult =
   | {
       status: "verified";
       // Where the link was found: bio, display_name, website, post,
-      // bot_confirmation, well_known, handle_field.
+      // bot_confirmation, well_known, keyname_field.
       source: string;
       via: "platform" | "notary";
       accountId?: string;

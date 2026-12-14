@@ -97,7 +97,7 @@ export default function ProveSheet({
       return { cls: "mg-err", text: `Couldn't check right now. ${result.message}` };
     }
     const msg =
-      result.reason === "handle_not_found"
+      result.reason === "keyname_not_found"
         ? `We found that account but it doesn't mention ${handle} yet. Did you save your changes?`
         : result.reason === "account_mismatch"
           ? `That proof points at ${result.found ?? "another account"}, not this one.`

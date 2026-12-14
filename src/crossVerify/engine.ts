@@ -1,4 +1,4 @@
-// Native (iOS/Android) cross-verify engine — backed by libveritas 0.4.6's
+// Native (iOS/Android) cross-verify engine — backed by libveritas 0.5.0's
 // `verifyClaim`. The web build resolves engine.web.ts instead.
 //
 // This is the verify-before-publish gate: we build the SIP-7 value array for a
@@ -9,13 +9,17 @@
 
 import {
   parseClaim,
-  verifyClaim,
   ClaimOutcome_Tags,
   ClaimFailure,
   ClaimVia_Tags,
   type ClaimOutcome,
-  type VerifyClaimOptions,
 } from "@spacesprotocol/react-native-libveritas";
+// 0.5.0 stopped re-exporting the claims helpers (`verifyClaim`,
+// `VerifyClaimOptions`) from the package root; they ship in the claims module.
+import {
+  verifyClaim,
+  type VerifyClaimOptions,
+} from "@spacesprotocol/react-native-libveritas/src/claims";
 import {
   provePlatform,
   canonicalHandle,
@@ -45,7 +49,7 @@ const FAIL_REASON: Record<ClaimFailure, ProofFailReason> = {
   [ClaimFailure.NoProof]: "no_proof",
   [ClaimFailure.NotFound]: "not_found",
   [ClaimFailure.AccountMismatch]: "account_mismatch",
-  [ClaimFailure.HandleNotFound]: "handle_not_found",
+  [ClaimFailure.KeynameNotFound]: "keyname_not_found",
   [ClaimFailure.BadResponse]: "bad_response",
   [ClaimFailure.BadNotaryProof]: "bad_notary",
 };
