@@ -4,9 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { resolveHandleLive } from "@/lib/fabric";
 import { displayRecords, isSovereign, seqUpdatedAt, type Zone } from "@/lib/peek";
-import { tokensFor } from "@/lib/theme/record";
-import { toCssVars } from "@/lib/theme/web";
-import { FONT_HREF } from "@/lib/theme/fonts";
+import { resolveTint, parseThemeValue } from "@/lib/theme/tint";
 import { Logo } from "../Logo";
 import { initials, hueFor, type Data } from "../profileData";
 import { KeyVacuumLoader } from "./KeyVacuumLoader";
@@ -112,10 +110,12 @@ export function ProfilePage({
     };
   }, [handle]);
 
-  // Theme from the resolved zone; the ?theme= preview themes the shell before
-  // (and without) any resolve. Default tokens until a themed zone lands.
-  const t = tokensFor(zone?.records ?? [], themeQuery);
-  const fontHref = FONT_HREF[t.font.name];
+  // The profile's tint (a txt:theme record holding {hue, strength, icons}); the
+  // ?theme= preview tints the shell before (and without) any resolve. Default
+  // (untinted, neutral) until a themed zone lands. Web renders light mode.
+  const themeRec = (zone?.records ?? []).find((r) => r.type === "txt" && r.key === "theme");
+  const themeVal = themeRec ? (Array.isArray(themeRec.value) ? themeRec.value[0] : String(themeRec.value)) : null;
+  const tint = resolveTint(parseThemeValue(themeQuery ?? themeVal), handle ?? "", false);
 
   // The loader (KeyVacuumLoader) drives the hand-off: once the resolve has
   // settled it calls `lift`. We drop the dark loader and show the profile at
@@ -164,16 +164,15 @@ export function ProfilePage({
   return (
     <div
       className="lp-profile"
-      data-details={t.details ?? undefined}
       style={{
         ...WRAP,
-        // Default (untinted) profiles use the new neutral design; themed profiles
-        // keep their theme background until the tint theming lands on web.
-        background: t.isDefault ? "#F5F5F7" : "var(--bg)",
-        color: t.isDefault ? "#1C1917" : "var(--text)",
-        fontFamily: "var(--font)",
+        // Untinted profiles use the neutral design; a tint colours the page +
+        // the header wash. Cards stay white, text stays ink, seals stay orange.
+        background: tint.isDefault
+          ? "#F5F5F7"
+          : `radial-gradient(120% 375px at 50% -50px, ${tint.wash}, ${tint.page})`,
+        color: tint.text,
         position: "relative",
-        ...(toCssVars(t) as React.CSSProperties),
       }}
     >
       {/* The loader stays up through "cover", then (in "lights") fades itself out
@@ -187,14 +186,9 @@ export function ProfilePage({
           fading={reveal === "lights"}
         />
       )}
-      {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-      {fontHref && <link rel="stylesheet" href={fontHref} />}
-      {t.fx.wobble && <WobbleDefs />}
-      {t.fx.scanlines && <div className="nacho-scanlines" aria-hidden />}
-      {t.details === "amber" && <div className="nacho-vignette" aria-hidden />}
 
       <header style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 20px" }}>
-        <a href="/" aria-label="nacho" style={{ display: "flex", alignItems: "center", minHeight: 44, color: "var(--text)", textDecoration: "none" }}><Logo height={36} /></a>
+        <a href="/" aria-label="nacho" style={{ display: "flex", alignItems: "center", minHeight: 44, color: "#1C1917", textDecoration: "none" }}><Logo height={36} /></a>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <button id="profile-share" type="button" aria-label="Share this profile" style={{ height: 40, padding: "0 16px 0 12px", border: 0, borderRadius: 999, background: "#1C1917", color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18v-5.5" /></svg>
@@ -211,7 +205,7 @@ export function ProfilePage({
           // The interstitial covers this; nothing to paint underneath yet.
           null
         ) : status === "found" && data ? (
-          <ProfileView data={data} t={t} />
+          <ProfileView data={data} tint={tint} />
         ) : status === "error" ? (
           <NotFound handle={handle} error />
         ) : (
@@ -221,7 +215,7 @@ export function ProfilePage({
 
       <footer style={{ position: "relative", marginTop: "auto", padding: "8px 20px 40px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, textAlign: "center" }}>
         <a href="/app?add=shop" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 46, padding: "0 20px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get your own keyname</a>
-        <p style={{ margin: 0, fontSize: 13, color: "var(--text)", opacity: 0.7 }}>One keyname for your socials, payments and keys</p>
+        <p style={{ margin: 0, fontSize: 13, color: "#6E6E73" }}>One keyname for your socials, payments and keys</p>
       </footer>
     </div>
   );

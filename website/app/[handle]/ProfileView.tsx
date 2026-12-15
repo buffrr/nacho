@@ -6,9 +6,8 @@ import { proofUrl } from "@/lib/prove/check";
 import { Icon } from "@/lib/icons";
 import { KeynameAvatar } from "../KeynameAvatar";
 import { buildPaySheet, isPaymentKey } from "@/lib/payment";
-import type { Tokens } from "@/lib/theme/theme";
+import type { TintTokens } from "@/lib/theme/tint";
 import type { Data, Rec } from "../ProfileCard";
-import { ThemedProfile } from "./ThemedProfile";
 import { PaySheet } from "./PaySheet";
 
 // Faithful port of the profile redesign mockup (nacho-profile-redesign).
@@ -50,9 +49,9 @@ function ago(sec: number): string {
 }
 const short = (v: string) => (v.length <= 20 ? v : `${v.slice(0, 10)}…${v.slice(-6)}`);
 
-function Glyph({ meta, size = 30 }: { meta: RecordMeta; size?: number }) {
+function Glyph({ meta, size = 30, ink }: { meta: RecordMeta; size?: number; ink?: { chip: string; fg: string } | null }) {
   return (
-    <span aria-hidden="true" style={{ flex: `0 0 ${size}px`, height: size, borderRadius: 8, background: glyphBackground(meta), color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+    <span aria-hidden="true" style={{ flex: `0 0 ${size}px`, height: size, borderRadius: 8, background: ink ? ink.chip : glyphBackground(meta), color: ink ? ink.fg : "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
       <Icon name={meta.icon} size={Math.round(size / 2)} />
     </span>
   );
@@ -83,21 +82,23 @@ function proofFor(r: Rec, meta: RecordMeta, handle: string, o: Extract<Outcome, 
   };
 }
 
-// A theme in effect (anything but base nacho) renders the faithful themed
-// layouts; the default below is the original centred-card profile.
-export function ProfileView({ data, t }: { data: Data; t: Tokens }) {
-  if (!t.isDefault) return <ThemedProfile data={data} t={t} />;
-  return <DefaultProfile data={data} t={t} />;
+// One profile layout for everyone — a tint just recolours it (page + wash +
+// secondary text); there's no separate "themed" implementation.
+export function ProfileView({ data, tint }: { data: Data; tint: TintTokens }) {
+  return <DefaultProfile data={data} tint={tint} />;
 }
 
-function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
+function DefaultProfile({ data, tint }: { data: Data; tint: TintTokens }) {
   const handle = data.handle;
   const local = handle.split("@")[0].replace(/^@/, "");
-  const surface = "#FFFFFF";
-  const muted = "#6E6E73";
-  const hair = "#E5E5EA";
+  const surface = "#FFFFFF"; // cards stay white (light-mode row is #FFFFFF)
+  const ink = tint.text; // #1C1917 in light
+  const muted = tint.isDefault ? "#6E6E73" : tint.secondary;
+  const hair = tint.isDefault ? "#E5E5EA" : tint.line;
   const cardShadow = CARD_SHADOW;
-  const labelCase = t.labels === "lower" ? "lowercase" : t.labels === "upper" ? "uppercase" : undefined;
+  // Icon tinting: link squircles become the hue chip + white logo (else brand).
+  const ink2 = tint.tintIcons ? { chip: tint.iconChip, fg: tint.iconFg } : null;
+  const labelCase: "lowercase" | "uppercase" | undefined = undefined;
   const recs = data.records ?? [];
   const metaOf = (r: Rec) => recordMeta(r.type, r.key);
 
@@ -200,8 +201,8 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
   const accountRow = (r: Rec, right: React.ReactNode, highlight = false) => {
     const meta = metaOf(r);
     return (
-      <a href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 12, minHeight: 56, textDecoration: "none", color: t.text }}>
-        <Glyph meta={meta} />
+      <a href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ flex: "1 1 auto", minWidth: 0, display: "flex", alignItems: "center", gap: 12, minHeight: 56, textDecoration: "none", color: ink }}>
+        <Glyph meta={meta} ink={ink2} />
         <span style={{ fontSize: 16, fontWeight: 500 }}>{meta.label}</span>
         <span style={{ marginLeft: "auto", fontSize: 15, color: highlight ? "#1C1917" : "#6E6E73", transition: "color 0.5s ease", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 160 }}>{short(displayValue(r.key, r.value[0]))}</span>
         {right}
@@ -213,8 +214,8 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
     <>
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <section style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-        <KeynameAvatar name={handle} size={88} style={t.picture.glow ? { filter: `drop-shadow(0 0 18px ${t.picture.glow}73)` } : undefined} />
-        <h1 style={{ margin: "16px 0 0", fontSize: 28, lineHeight: 1.15, fontWeight: 700, letterSpacing: "-0.03em", wordBreak: "break-word", textShadow: "var(--glow)" }}>{handle}</h1>
+        <KeynameAvatar name={handle} size={88} style={undefined} />
+        <h1 style={{ margin: "16px 0 0", fontSize: 28, lineHeight: 1.15, fontWeight: 700, letterSpacing: "-0.03em", wordBreak: "break-word" }}>{handle}</h1>
         <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 5, color: "#197A43", fontSize: 15, fontWeight: 600 }}>
           <Seal size={18} fill={GREEN} /> {data.sovereign ? "Sovereign" : "Registered"}
         </div>
@@ -331,8 +332,8 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
             {others.map((r, i) => {
               const meta = metaOf(r);
               return (
-                <a key={i} href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 56, padding: "0 18px 0 14px", textDecoration: "none", color: t.text, boxShadow: i > 0 ? `inset 0 1px 0 ${hair}` : undefined }}>
-                  <Glyph meta={meta} />
+                <a key={i} href={meta.href!(r.value[0])} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 56, padding: "0 18px 0 14px", textDecoration: "none", color: ink, boxShadow: i > 0 ? `inset 0 1px 0 ${hair}` : undefined }}>
+                  <Glyph meta={meta} ink={ink2} />
                   <span style={{ fontSize: 16, fontWeight: 500 }}>{meta.label}</span>
                   <span style={{ marginLeft: "auto", minWidth: 0, fontSize: 15, color: muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{short(displayValue(r.key, r.value[0]))}</span>
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 14px" }}><path d="M7 17L17 7M9 7h8v8" /></svg>
