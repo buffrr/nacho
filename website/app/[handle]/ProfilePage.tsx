@@ -1,14 +1,24 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { resolveHandleLive, warmFabric } from "@/lib/fabric";
+import dynamic from "next/dynamic";
+import { resolveHandleLive } from "@/lib/fabric";
 import { displayRecords, isSovereign, seqUpdatedAt, type Zone } from "@/lib/peek";
 import { tokensFor } from "@/lib/theme/record";
 import { toCssVars } from "@/lib/theme/web";
 import { FONT_HREF } from "@/lib/theme/fonts";
 import { Logo } from "../Logo";
-import { initials, hueFor, type Data } from "../ProfileCard";
-import { ProfileView } from "./ProfileView";
+import { initials, hueFor, type Data } from "../profileData";
+import { KeyVacuumLoader } from "./KeyVacuumLoader";
+
+// The resolved profile (and its whole subtree — ThemedProfile, PaySheet, record
+// icons, payment/prove helpers) is code-split out of the initial chunk, so the
+// loader paints from a tiny bundle instead of waiting behind it. It's only
+// needed after a resolve anyway; we warm its chunk during the resolve (below).
+const ProfileView = dynamic(
+  () => import("./ProfileView").then((m) => ({ default: m.ProfileView })),
+  { ssr: false },
+);
 
 // The public profile page BODY — resolved and anchor-verified IN THE BROWSER via
 // fabric's resolveLive (fabric 0.2.14), so the client is the source of truth and
@@ -23,12 +33,13 @@ import { ProfileView } from "./ProfileView";
 // `themeQuery` (the editor's ?theme= preview) themes the shell immediately; a
 // normal visit paints the default theme, then re-themes when the zone resolves.
 
-// Start loading the verifier WASM the moment this client module hydrates, so
-// download + init overlaps first paint instead of blocking the first resolve.
-// Guarded so it never runs during SSR (the WASM is browser-only).
-if (typeof window !== "undefined") warmFabric();
-
 type Status = "resolving" | "found" | "notfound" | "error";
+
+// The "lights on" reveal: the dark loader itself fades away over this long,
+// relaxed window, brightening the profile up from dark (no separate veil, so the
+// hex never blinks out).
+const LIGHTS_MS = 1600;
+const LIGHTS_EASE = "cubic-bezier(0.45, 0.05, 0.55, 0.95)"; // gentle ease-in-out, no front-loading
 
 const WRAP: React.CSSProperties = {
   minHeight: "100vh",
@@ -59,11 +70,13 @@ export function ProfilePage({
 }) {
   const [zone, setZone] = useState<Zone | null>(null);
   const [status, setStatus] = useState<Status>(handle ? "resolving" : "notfound");
-  // The full-viewport loading interstitial. It stays up over the whole resolve
-  // so the default→theme recolour happens BEHIND it — the viewer only ever sees
-  // the loader, then the finished themed page, never a half-painted flip.
-  const [cover, setCover] = useState<"shown" | "fading" | "gone">(handle ? "shown" : "gone");
-  const coverStart = useRef<number>(Date.now());
+  // Reveal phases. "cover" = the dark loader is up over the whole resolve. Then a
+  // black veil (same near-black as the loader) lifts off the profile — which has
+  // been rendered underneath the whole time — bringing the lights up gradually,
+  // instead of an abrupt cut. "lit" drops the veil.
+  const [reveal, setReveal] = useState<"cover" | "lights" | "lit">(
+    handle ? "cover" : "lit",
+  );
 
   useEffect(() => {
     if (!handle) return;
@@ -71,6 +84,9 @@ export function ProfilePage({
     let live: Awaited<ReturnType<typeof resolveHandleLive>> | null = null;
     setStatus("resolving");
     setZone(null);
+    // Warm the profile chunk alongside the WASM/resolve (this runs after the
+    // loader has painted), so the reveal isn't gated on its download.
+    void import("./ProfileView");
     (async () => {
       try {
         live = await resolveHandleLive(handle);
@@ -101,37 +117,34 @@ export function ProfilePage({
   const t = tokensFor(zone?.records ?? [], themeQuery);
   const fontHref = FONT_HREF[t.font.name];
 
-  // Lift the interstitial once the resolve settles. For a themed hit we give the
-  // webfont a brief window to load first (so text doesn't swap under the viewer
-  // as the cover lifts), capped so a slow/blocked font never strands the loader;
-  // and we hold the cover a short minimum so an instant/cached resolve doesn't
-  // flash it. not-found/error lift right away (default theme, no font to wait on).
-  useEffect(() => {
-    if (status === "resolving") {
-      coverStart.current = Date.now();
-      setCover("shown");
+  // The loader (KeyVacuumLoader) drives the hand-off: once the resolve has
+  // settled it calls `lift`. We drop the dark loader and show the profile at
+  // brightness(0) — a seamless dark→dark swap — then bring the lights up.
+  const lifted = useRef(false);
+  const lift = React.useCallback(() => {
+    if (lifted.current) return;
+    lifted.current = true;
+    // Reduced motion: reveal straight away (the veil's animation would be
+    // disabled and otherwise sit black until its timer).
+    const reduce =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) {
+      setReveal("lit");
       return;
     }
-    let cancelled = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    const lift = () => {
-      if (cancelled) return;
-      const hold = Math.max(0, 420 - (Date.now() - coverStart.current));
-      timers.push(setTimeout(() => {
-        if (cancelled) return;
-        setCover("fading");
-        timers.push(setTimeout(() => { if (!cancelled) setCover("gone"); }, 460));
-      }, hold));
-    };
-    if (status === "found" && fontHref && typeof document !== "undefined" && document.fonts) {
-      const cap = setTimeout(lift, 650);
-      timers.push(cap);
-      document.fonts.ready.then(() => { clearTimeout(cap); lift(); }).catch(() => {});
-    } else {
-      lift();
-    }
-    return () => { cancelled = true; timers.forEach(clearTimeout); };
-  }, [status, fontHref]);
+    // Swap the dark loader for the black veil (seamless, same colour), which
+    // then animates away on its own (CSS @keyframes, no timing dance); drop it
+    // once the animation has finished.
+    setReveal("lights");
+    setTimeout(() => setReveal("lit"), LIGHTS_MS);
+  }, []);
+  // Safety net: never strand the viewer on the loader if onFinished never fires.
+  useEffect(() => {
+    if (!handle) return;
+    const t = setTimeout(lift, 9000);
+    return () => clearTimeout(t);
+  }, [handle, lift]);
 
   const data: Data | null =
     zone && handle
@@ -161,7 +174,17 @@ export function ProfilePage({
         ...(toCssVars(t) as React.CSSProperties),
       }}
     >
-      {cover !== "gone" && handle && <Interstitial handle={handle} fading={cover === "fading"} />}
+      {/* The loader stays up through "cover", then (in "lights") fades itself out
+          over LIGHTS_MS — the same element, hex and all, so there's no handoff
+          blink; the profile brightens up from dark as it goes. */}
+      {reveal !== "lit" && handle && (
+        <Interstitial
+          handle={handle}
+          done={status !== "resolving"}
+          onFinished={lift}
+          fading={reveal === "lights"}
+        />
+      )}
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       {fontHref && <link rel="stylesheet" href={fontHref} />}
       {t.fx.wobble && <WobbleDefs />}
@@ -194,7 +217,7 @@ export function ProfilePage({
       </main>
 
       <footer style={{ position: "relative", marginTop: "auto", padding: "8px 20px 40px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, textAlign: "center" }}>
-        <a href="/#get" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 46, padding: "0 20px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get your own keyname</a>
+        <a href="/app?add=shop" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 46, padding: "0 20px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get your own keyname</a>
         <p style={{ margin: 0, fontSize: 13, color: "var(--text)", opacity: 0.7 }}>One keyname for your socials, payments and keys</p>
       </footer>
     </div>
@@ -218,55 +241,58 @@ function WobbleDefs() {
   );
 }
 
-// The full-viewport loading interstitial. Brand-neutral (warm cream + the nacho
-// mark) on purpose: it is plainly a loading screen, NOT a dim preview of the
-// profile, so when it lifts to reveal the finished themed page the change reads
-// as "loading done", never as the page recolouring itself. The resolved theme
-// is applied to the page underneath while this is up, so there is no flip to see.
-function Interstitial({ handle, fading }: { handle: string; fading: boolean }) {
+// The full-viewport loading interstitial: a dark screen where the keyname mark
+// draws itself by eating a public key. It stays dark throughout; the reveal is a
+// "lights on" brighten of the profile beneath (see ProfilePage), so the loader
+// ends dark and hands off to a pitch-black profile with no jump.
+function Interstitial({
+  handle,
+  done,
+  onFinished,
+  fading,
+}: {
+  handle: string;
+  done: boolean;
+  onFinished: () => void;
+  fading: boolean;
+}) {
   return (
     <div
-      aria-hidden={fading}
       role="status"
       aria-label={`Resolving ${handle}`}
       style={{
         position: "fixed",
         inset: 0,
         zIndex: 60,
-        background: "linear-gradient(180deg, #FDF0E1 0%, #F6F2EC 62%)",
-        color: "#1C1917",
-        fontFamily: "var(--font-inter), Inter, -apple-system, system-ui, sans-serif",
+        // Light palette — the website is always light, so the loader is too.
+        background: "#f6f2ec",
         display: "flex",
         flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 22,
-        opacity: fading ? 0 : 1,
-        transform: fading ? "scale(1.015)" : "none",
-        transition: "opacity 0.46s ease, transform 0.46s ease",
-        pointerEvents: fading ? "none" : "auto",
+        // The whole loader fades away to reveal the profile beneath.
+        ...(fading
+          ? {
+              pointerEvents: "none",
+              animation: `nachoLightsOn ${LIGHTS_MS}ms ${LIGHTS_EASE} forwards`,
+            }
+          : {}),
       }}
     >
-      {/* The keyname glyph drawing itself — the loop IS the loading indicator
-          (the stroke-draw CSS lives in profile.css under .ld-draw). */}
-      <svg
-        className="ld-draw"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="-2 -3 48 48"
-        width={88}
-        height={88}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={3.6}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        role="img"
-        aria-label={`Resolving ${handle}`}
+      <div style={{ flex: 1, minHeight: 0, width: "100%", maxWidth: 500, margin: "0 auto", position: "relative" }}>
+        <KeyVacuumLoader done={done} onFinished={onFinished} ink="#1c1917" bg="#f6f2ec" />
+      </div>
+      <div
+        style={{
+          padding: "16px 0 34px",
+          textAlign: "center",
+          fontFamily: "var(--font-inter), Inter, -apple-system, system-ui, sans-serif",
+          fontSize: 15,
+          fontWeight: 600,
+          letterSpacing: "-0.01em",
+          color: "#6b635a",
+        }}
       >
-        <path className="r" pathLength={1} d="M23.9999 15.7377C23.9999 18.4539 21.798 20.6557 19.0819 20.6557C16.3657 20.6557 14.1638 18.4539 14.1638 15.7377C14.1638 13.0215 16.3657 10.8197 19.0819 10.8197C21.798 10.8197 23.9999 13.0215 23.9999 15.7377Z" />
-        <path className="s" pathLength={1} d="M24.0001 10.8197V17.7049C24.0001 18.7484 24.4146 19.7491 25.1525 20.487C25.8903 21.2248 26.891 21.6393 27.9345 21.6393C28.978 21.6393 29.9787 21.2248 30.7166 20.487C31.4544 19.7491 31.8689 18.7484 31.8689 17.7049V15.7377C31.8689 13.2087 31.119 10.7365 29.714 8.63369C28.3089 6.5309 26.3119 4.89197 23.9754 3.92416C21.6389 2.95635 19.0679 2.70313 16.5875 3.19652C14.107 3.6899 11.8286 4.90773 10.0404 6.69601C8.25209 8.48429 7.03425 10.7627 6.54087 13.2431C6.04748 15.7235 6.30071 18.2945 7.26852 20.631C8.23632 22.9675 9.87525 24.9646 11.978 26.3696C14.0808 27.7747 16.5531 28.5246 19.0821 28.5246C23.4099 28.5246 25.5739 29.3115 28.1312 31.8689L29.705 33.4426L23.8034 39.3443H35.6067" />
-      </svg>
-      <div style={{ fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", color: "#6F6860" }}>{handle}</div>
+        {handle}
+      </div>
     </div>
   );
 }
@@ -285,7 +311,9 @@ function NotFound({ handle, invalid, error }: { handle: string; invalid?: boolea
       <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#6F6860", maxWidth: 320 }}>{message}</p>
       {!invalid && !error ? (
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 4 }}>
-          <a href="https://atbitcoin.com" target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", height: 46, padding: "0 20px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Check if it&apos;s available</a>
+          {/* Register right here through nacho — the shop opens with this name
+              already searched, so they see availability + add it to their cart. */}
+          <a href={`/app?add=shop&name=${encodeURIComponent(handle.split("@")[0])}`} style={{ display: "inline-flex", alignItems: "center", height: 46, padding: "0 20px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get this keyname</a>
           <a href="/#get" style={{ display: "inline-flex", alignItems: "center", height: 46, padding: "0 20px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.08)", color: "#1C1917", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get the app</a>
         </div>
       ) : null}

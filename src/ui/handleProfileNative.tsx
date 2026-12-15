@@ -229,6 +229,7 @@ export function ResolvedProfileNative({
   immersive = false,
   onBack,
   hideBack = false,
+  hideHeader = false,
 }: {
   result: ResolvedHandle;
   onRefresh?: () => Promise<void>;
@@ -241,6 +242,8 @@ export function ResolvedProfileNative({
   // Suppress the immersive back button so the caller can overlay its own chrome
   // (the theme editor's X / ✓).
   hideBack?: boolean;
+  // Hide the header avatar + name while the resolve loader lands on top of them.
+  hideHeader?: boolean;
 }) {
   const { scheme, colors } = useTheme();
   const router = useRouter();
@@ -529,6 +532,6 @@ export function ResolvedProfileNative({
   // spoofed resolve can never present a custom skin). The default profile is just
   // the same view in the app's default colours — no separate implementation.
   const renderTokens = tokens.isDefault ? appDefaultTokens(colors, scheme === "dark") : tokens;
-  return <ThemedProfileView result={result} tokens={renderTokens} immersive={immersive} onBack={onBack} hideBack={hideBack} />;
+  return <ThemedProfileView result={result} tokens={renderTokens} immersive={immersive} onBack={onBack} hideBack={hideBack} hideHeader={hideHeader} />;
 
 }

@@ -67,7 +67,7 @@ export function ProofSection({ contentStyle }: { contentStyle: CSSProperties }) 
             </span>
             <span aria-hidden style={{ marginLeft: "auto", display: "inline-flex", opacity: 0.9 }}><XMark size={18} /></span>
           </span>
-          <span style={{ fontSize: 18, lineHeight: 1.4 }}>Verifying myself: I am <strong style={{ fontWeight: 700 }}>alice@bitcoin</strong></span>
+          <span style={{ fontSize: 18, lineHeight: 1.4 }}><strong style={{ fontWeight: 700 }}>alice@bitcoin</strong> is my keyname.</span>
           <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", height: 32, padding: "0 12px", borderRadius: 8, border: "1.5px solid #39FF14", color: "#39FF14", textShadow: "0 0 8px rgba(57, 255, 20, 0.45)", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", fontSize: 13 }}>nacho.io/alice@bitcoin</span>
         </div>
       </div>

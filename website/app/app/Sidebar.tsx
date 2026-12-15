@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { KeynameAvatar } from "../KeynameAvatar";
 import { getCachedVerify, setCachedVerify } from "./cache";
 import type { WebSession } from "./types";
 
-const initials = (handle: string) =>
-  (handle.split("@")[0].replace(/^@/, "").slice(0, 2) || "@").toLowerCase();
-const AVATAR = "linear-gradient(160deg, #9BA7E4 0%, #7785D2 100%)";
 const countVerified = (o: Record<string, { status?: string }>) =>
   Object.values(o).filter((x) => x.status === "verified").length;
 
@@ -113,7 +111,7 @@ export default function Sidebar({
               className={`mg-side-item${selected === handle ? " on" : ""}`}
               onClick={() => onSelect(handle)}
             >
-              <span className="mg-side-av" style={{ background: AVATAR }}>{initials(handle)}</span>
+              <span className="mg-side-av"><KeynameAvatar name={handle} size={36} /></span>
               <span className="mg-side-item-main">
                 <span className="mg-side-item-name">{handle}</span>
                 {sub(handle)}

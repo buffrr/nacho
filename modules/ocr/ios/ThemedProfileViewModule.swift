@@ -19,6 +19,9 @@ public class ThemedProfileViewModule: Module {
       Prop("immersive") { (view: ThemedProfileView, value: Bool) in
         view.setImmersive(value)
       }
+      Prop("hideHeader") { (view: ThemedProfileView, value: Bool) in
+        view.setHideHeader(value)
+      }
       Prop("topInset") { (view: ThemedProfileView, value: Double) in
         view.setTopInset(value)
       }

@@ -1,6 +1,7 @@
 "use client";
 
 import { recordMeta, recordGroup, glyphBackground, displayValue } from "@/lib/records";
+import { KeynameAvatar } from "../KeynameAvatar";
 import { Icon } from "@/lib/icons";
 import { resolve, type ThemeRecord } from "@/lib/theme/theme";
 import { toCssVars } from "@/lib/theme/web";
@@ -10,9 +11,6 @@ import type { Data } from "../ProfileCard";
 import type { PreviewRec } from "./types";
 import "@/lib/theme/theme.css";
 
-const initials = (handle: string) =>
-  (handle.split("@")[0].replace(/^@/, "").slice(0, 2) || "@").toLowerCase();
-const AVATAR = "linear-gradient(160deg, #9BA7E4 0%, #7785D2 100%)";
 
 function Glyph({ type, recKey, size = 30 }: { type: string; recKey: string; size?: number }) {
   const meta = recordMeta(type, recKey);
@@ -108,7 +106,7 @@ export default function LivePreview({ handle, recs, theme }: { handle: string; r
 
   return (
     <div className="mg-prev-card mg-prev-card--default">
-      <div className="mg-prev-av" style={{ background: AVATAR }}>{initials(handle)}</div>
+      <div className="mg-prev-av"><KeynameAvatar name={handle} size={56} /></div>
       <p className="mg-prev-handle">{handle}</p>
       <p className="mg-prev-sov">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#197a43" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>

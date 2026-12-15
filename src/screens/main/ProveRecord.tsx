@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Linking } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useLocalSearchParams, useNavigation, useRouter, Stack } from "expo-router";
@@ -18,6 +18,8 @@ import {
   fetchGithubId,
   fetchBlueskyDid,
   verifyProof,
+  createTelegramChallenge,
+  pollTelegramChallenge,
   type Captured,
 } from "@/crossVerify";
 import type { ProofResult } from "@/crossVerify/engine.types";
@@ -56,6 +58,11 @@ export default function ProveRecord() {
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState<ProofResult | null>(null);
   const [copied, setCopied] = useState(false);
+  const [tgWaiting, setTgWaiting] = useState(false);
+  const cancelled = useRef(false);
+  useEffect(() => () => {
+    cancelled.current = true;
+  }, []);
 
   if (!platform) {
     return (
@@ -77,6 +84,7 @@ export default function ProveRecord() {
   // Static context for rendering instruction/copy text (account rarely appears).
   const ctx = { handle, account: params.account ?? "" };
   const needsTweet = method.artifact === "tweetUrl";
+  const isTelegram = method.artifact === "telegramNotary";
 
   const done = () => {
     const nav = navigation as unknown as { pop?: (n?: number) => void };
@@ -185,6 +193,68 @@ export default function ProveRecord() {
       });
     } finally {
       setChecking(false);
+    }
+  };
+
+  // Telegram: start a bot challenge on the nacho server, open the Nacho bot, poll
+  // until the owner confirms (the server signs), then verify the proof on-device
+  // and attach it. The account is whatever the confirming Telegram account is.
+  const verifyTelegram = async () => {
+    setChecking(true);
+    setTgWaiting(true);
+    setResult(null);
+    try {
+      const ch = await createTelegramChallenge(handle);
+      try {
+        await Linking.openURL(ch.link);
+      } catch {
+        Alert.alert("Couldn’t open Telegram", ch.link);
+      }
+      const deadline = ch.expires_at * 1000;
+      for (;;) {
+        if (cancelled.current) return;
+        if (Date.now() > deadline) {
+          setResult({ status: "unavailable", message: "The verification link expired. Try again." });
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 2500));
+        if (cancelled.current) return;
+        const poll = await pollTelegramChallenge(ch.token);
+        if (poll.status === "linked") {
+          const att = poll.attestation;
+          const captured: Captured = { notaryBlob: att.blob };
+          accountRef.current = att.username;
+          const res = await verifyProof("telegram", att.username, handle, captured);
+          if (cancelled.current) return;
+          setResult(res);
+          if (res.status === "verified") {
+            setRecord(handle, index ?? null, {
+              type: "txt",
+              key: platform.recordKey,
+              value: platform.buildValues(att.username, captured),
+            });
+          }
+          break;
+        }
+        if (poll.status === "declined") {
+          setResult({ status: "failed", reason: "no_proof", message: "You cancelled the verification in Telegram." });
+          break;
+        }
+        if (poll.status === "expired") {
+          setResult({ status: "unavailable", message: "The verification link expired. Try again." });
+          break;
+        }
+        // pending / opened → keep polling
+      }
+    } catch (e) {
+      if (!cancelled.current) {
+        setResult({ status: "unavailable", message: e instanceof Error ? e.message : "Couldn’t start Telegram verification." });
+      }
+    } finally {
+      if (!cancelled.current) {
+        setChecking(false);
+        setTgWaiting(false);
+      }
     }
   };
 
@@ -344,11 +414,17 @@ export default function ProveRecord() {
         primary={
           verified
             ? { label: "Done", onPress: done }
-            : {
-                label: checking ? "Checking…" : "Check",
-                onPress: check,
-                disabled: checking,
-              }
+            : isTelegram
+              ? {
+                  label: tgWaiting ? "Waiting for Telegram…" : "Open Nacho bot & verify",
+                  onPress: verifyTelegram,
+                  disabled: checking,
+                }
+              : {
+                  label: checking ? "Checking…" : "Check",
+                  onPress: check,
+                  disabled: checking,
+                }
         }
         secondary={
           verified

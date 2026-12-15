@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { KeynameAvatar } from "../KeynameAvatar";
 import { discoverOwned } from "@/lib/fabric";
 import { markHandlesSynced, getCachedVerify, setCachedVerify } from "./cache";
 import PasskeyOffer from "./PasskeyOffer";
@@ -17,10 +18,6 @@ function Seal() {
   );
 }
 
-// Two-letter initials on the nacho blue-purple avatar (matches the app mockups).
-const initials = (handle: string) =>
-  (handle.split("@")[0].replace(/^@/, "").slice(0, 2) || "@").toLowerCase();
-const AVATAR = "linear-gradient(160deg, #9BA7E4 0%, #7785D2 100%)";
 
 const countVerified = (o: Record<string, { status?: string }>) =>
   Object.values(o).filter((x) => x.status === "verified").length;
@@ -140,7 +137,7 @@ export default function Dashboard({
         <div className="mg-list">
           {handles.map(({ handle }) => (
             <button key={handle} className="mg-row" onClick={() => onSelect(handle)} type="button">
-              <div className="mg-avatar" style={{ background: AVATAR }}>{initials(handle)}</div>
+              <div className="mg-avatar"><KeynameAvatar name={handle} size={48} /></div>
               <div className="mg-row-main">
                 <div className="mg-row-handle">{handle}</div>
                 <div className="mg-row-sub">

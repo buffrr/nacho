@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   Linking,
   Platform,
   Animated,
+  LayoutAnimation,
+  UIManager,
   type LayoutChangeEvent,
 } from "react-native";
 import Svg, {
@@ -18,8 +20,9 @@ import Svg, {
   Stop,
   Rect,
   Path,
-  Text as SvgText,
 } from "react-native-svg";
+import { SvgXml } from "react-native-svg";
+import { keynameAvatarSvg } from "@/ui/keynameAvatar";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Stack, router } from "expo-router";
 import { RecordGlyph, shorten, proofLinkFor } from "@/ui/handleProfileNative";
@@ -31,6 +34,17 @@ import { buildPaySheet, isPaymentKey } from "@/payment";
 import { PaySheetRN } from "@/ui/PaySheetRN";
 import { setTabBarStyle, setTabBarHidden } from "@/tabBarStyle";
 import type { Tokens, FontName } from "@/profileTheme";
+
+if (Platform.OS === "android" && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
+// Reflow used when a record's cross-verify lands and it moves into the
+// "verified accounts" section — so the list glides instead of snapping.
+const VERIFY_ANIM = LayoutAnimation.create(
+  320,
+  LayoutAnimation.Types.easeInEaseOut,
+  LayoutAnimation.Properties.opacity,
+);
 
 // The themed public profile, rendered with plain RN views from the resolved
 // theme Tokens — the counterpart to the web ThemedProfile. Three families:
@@ -64,30 +78,6 @@ function lighten(hex: string, a: number): string {
   const m = (x: number) => Math.round(x + (255 - x) * a);
   return `#${((m((n >> 16) & 255) << 16) | (m((n >> 8) & 255) << 8) | m(n & 255)).toString(16).padStart(6, "0")}`;
 }
-function hslToHex(h: number, s: number, l: number): string {
-  s /= 100;
-  l /= 100;
-  const k = (n: number) => (n + h / 30) % 12;
-  const a = s * Math.min(l, 1 - l);
-  const f = (n: number) => {
-    const c = l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1)));
-    return Math.round(255 * c)
-      .toString(16)
-      .padStart(2, "0");
-  };
-  return `#${f(0)}${f(8)}${f(4)}`;
-}
-
-const HUES = [251, 220, 195, 170, 145, 120, 280, 310, 340, 5];
-function hueFor(s: string): number {
-  let h = 0x811c9dc5 >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return HUES[h % HUES.length];
-}
-const initials = (h: string) => h.split("@")[0].replace(/^@/, "").slice(0, 2) || "@";
 
 function shadowStyle(kind: "none" | "soft" | "hard", color: string | null) {
   if (kind === "hard" && color)
@@ -116,16 +106,17 @@ function Bolt({ color, size = 17 }: { color: string; size?: number }) {
   );
 }
 
-// Themed avatar: handle initials on a hue-derived gradient (matches the web),
-// with the theme's shape / ring / outline / glow.
+// Themed avatar: the deterministic keyname seal (avatar-v1), with the theme's
+// ring / outline / glow kept as a frame. The seal shape itself is always used —
+// the theme's picture shape (circle/rounded/square) no longer clips it, so the
+// avatar reads the same here as on the default profile and the web (see
+// keynameAvatar.ts / SPEC). `radius`/`color` are kept for call-site compatibility.
 function ThemedAvatar({
   handle,
   size,
-  radius,
   ring,
   outline,
   glow,
-  color,
 }: {
   handle: string;
   size: number;
@@ -133,21 +124,18 @@ function ThemedAvatar({
   ring: boolean;
   outline: string | null;
   glow: string | null;
-  color?: string; // text colour when the picture is "plain" (dark theme accent)
+  color?: string;
 }) {
-  const hue = hueFor(handle);
-  const from = hslToHex(hue, 50, 70);
-  const to = hslToHex(hue, 45, 58);
+  const prefix = "kn" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const ringW = ring ? 5 : outline ? 1.5 : 0;
-  const rad = radius === "50%" ? size / 2 : radius;
   const inner = size - ringW * 2;
-  const irad = radius === "50%" ? inner / 2 : Math.max(0, rad - ringW);
+  const xml = useMemo(() => keynameAvatarSvg(handle, inner, prefix), [handle, inner, prefix]);
   return (
     <View
       style={{
         width: size,
         height: size,
-        borderRadius: rad,
+        borderRadius: size / 2,
         borderWidth: ringW,
         borderColor: ring ? "#FFFFFF" : outline ?? "transparent",
         alignItems: "center",
@@ -155,26 +143,7 @@ function ThemedAvatar({
         ...(glow ? { shadowColor: glow, shadowOffset: { width: 0, height: 0 }, shadowRadius: 12, shadowOpacity: 0.5, elevation: 8 } : {}),
       }}
     >
-      <Svg width={inner} height={inner}>
-        <Defs>
-          <LinearGradient id={`av${hue}`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={from} />
-            <Stop offset="1" stopColor={to} />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width={inner} height={inner} rx={irad} ry={irad} fill={`url(#av${hue})`} />
-        <SvgText
-          x={inner / 2}
-          y={inner / 2}
-          fontSize={Math.round(inner * 0.4)}
-          fontWeight="700"
-          fill={color ?? "#FFFFFF"}
-          textAnchor="middle"
-          alignmentBaseline="central"
-        >
-          {initials(handle)}
-        </SvgText>
-      </Svg>
+      <SvgXml xml={xml} width={inner} height={inner} />
     </View>
   );
 }
@@ -302,6 +271,7 @@ export function ThemedProfileNative({
   tokens: t,
   immersive = false,
   onBack,
+  hideHeader = false,
 }: {
   result: ResolvedHandle;
   tokens: Tokens;
@@ -312,7 +282,12 @@ export function ThemedProfileNative({
   // What the custom back button does. Defaults to popping the stack; the resolve
   // tab passes a handler that clears the result back to search instead.
   onBack?: () => void;
+  // Hide the header avatar + name (space kept) while the resolve loader lands its
+  // identical seal on top; cleared the instant it lands (no two avatars / names).
+  hideHeader?: boolean;
 }) {
+  // Opacity for the header avatar + name across every theme family.
+  const headerHide = hideHeader ? 0 : 1;
   const insets = useSafeAreaInsets();
   // Immersive: hide the native tab bar while this page is up, restore on leave.
   // Non-immersive: nudge the Liquid Glass to the theme's light/dark.
@@ -387,7 +362,12 @@ export function ThemedProfileNative({
     for (const row of rows) {
       if (!row.provable) continue;
       verifyRecordClaim(row.recKey, row.values, handle)
-        .then((res) => active && setVerify((prev) => ({ ...prev, [row.id]: res })))
+        .then((res) => {
+          if (!active) return;
+          // Glide the row into "verified accounts" instead of snapping it there.
+          LayoutAnimation.configureNext(VERIFY_ANIM);
+          setVerify((prev) => ({ ...prev, [row.id]: res }));
+        })
         .catch(() => {});
     }
     return () => {
@@ -457,7 +437,9 @@ export function ThemedProfileNative({
   ) : null;
   // Top padding: immersive clears the floating back button; otherwise the opaque
   // header already reserves its space.
-  const topPad = immersive ? insets.top + 52 : 18;
+  // +28 (ResolveStage LOWER): immersive drops the header below the nav bar's blur
+  // band so the avatar isn't shadowed during the resolve-loader landing (matched).
+  const topPad = immersive ? insets.top + 52 + 28 : 18;
 
   // The pay sheet, mounted once and shown by the Pay button in any family.
   const paySheetModal = paySheet ? (
@@ -523,11 +505,11 @@ export function ThemedProfileNative({
         {background}
         {t.fx.scanlines ? <Scanlines tone={t.fx.scanlines} /> : null}
         <ScrollView contentContainerStyle={[styles.termContent, { paddingTop: topPad, paddingBottom: insets.bottom + 48 }]}>
-          <View style={[styles.termAvatar]}>
+          <View style={[styles.termAvatar, { opacity: headerHide }]}>
             <WobbleBorder color={t.text} radius={10} />
-            <Text style={{ fontSize: 22, fontWeight: "600", color: t.text, fontFamily: font }}>{initials(handle)}</Text>
+            <SvgXml xml={keynameAvatarSvg(handle, 56, "knt" + handle.replace(/[^a-z0-9]/gi, ""))} width={56} height={56} />
           </View>
-          <Text style={[{ marginTop: 18, fontSize: 19, fontWeight: "600", color: t.text, fontFamily: font }, glowText]}>
+          <Text style={[{ marginTop: 18, fontSize: 19, fontWeight: "600", color: t.text, fontFamily: font, opacity: headerHide }, glowText]}>
             {"> "}
             {handle}
             <Cursor color={t.text} />
@@ -608,9 +590,11 @@ export function ThemedProfileNative({
         <ScrollView contentContainerStyle={[styles.amberContent, { paddingTop: topPad, paddingBottom: insets.bottom + 40 }]}>
           <Bracket />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 22, marginTop: 24 }}>
-            <ThemedAvatar handle={handle} size={92} radius="50%" ring={false} outline={accent} glow={accent} color={head} />
+            <View style={{ opacity: headerHide }}>
+              <ThemedAvatar handle={handle} size={92} radius="50%" ring={false} outline={accent} glow={accent} color={head} />
+            </View>
             <View style={{ flex: 1, gap: 12 }}>
-              <Text style={[{ fontSize: 26, fontWeight: "600", color: head, fontFamily: font }, glowText]}>{handle}</Text>
+              <Text style={[{ fontSize: 26, fontWeight: "600", color: head, fontFamily: font, opacity: headerHide }, glowText]}>{handle}</Text>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: accent }} />
                 <Text style={{ fontSize: 16, color: head, fontFamily: font }}>{sovereign ? "Sovereign" : "Registered"}</Text>
@@ -707,16 +691,18 @@ export function ThemedProfileNative({
         {background}
       {t.fx.scanlines ? <Scanlines tone={t.fx.scanlines} /> : null}
       <ScrollView contentContainerStyle={[styles.cardContent, { paddingTop: topPad, paddingBottom: insets.bottom + 48 }]}>
-        <ThemedAvatar
-          handle={handle}
-          size={84}
-          radius={t.picture.radius}
-          ring={t.picture.ring}
-          outline={t.picture.outline}
-          glow={t.picture.glow}
-          color={t.picture.plain ? accent : undefined}
-        />
-        <Text style={[{ marginTop: 18, fontSize: 25, fontWeight: "700", color: t.text, fontFamily: font, textAlign: "center" }, glowText]}>{handle}</Text>
+        <View style={{ opacity: headerHide }}>
+          <ThemedAvatar
+            handle={handle}
+            size={84}
+            radius={t.picture.radius}
+            ring={t.picture.ring}
+            outline={t.picture.outline}
+            glow={t.picture.glow}
+            color={t.picture.plain ? accent : undefined}
+          />
+        </View>
+        <Text style={[{ marginTop: 18, fontSize: 25, fontWeight: "700", color: t.text, fontFamily: font, textAlign: "center", opacity: headerHide }, glowText]}>{handle}</Text>
         <View style={{ marginTop: 8, flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Seal size={18} fill={t.sovereign.fill} outline={t.sovereign.outline} />
           <Text style={{ fontSize: 15, fontWeight: "500", color: t.text, fontFamily: font }}>{sovereign ? "Sovereign" : "Registered"}</Text>

@@ -77,6 +77,21 @@ private extension Color {
   }
 }
 
+// Lighten (t > 0, toward white) or darken (t < 0, toward black) a hex colour by
+// |t|. Used to derive the avatar's gradient from the theme background.
+private func shade(_ hex: String, _ t: Double) -> Color {
+  let s = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
+  var n: UInt64 = 0
+  Scanner(string: s).scanHexInt64(&n)
+  let alpha = s.count == 8
+  var r = Double((n >> (alpha ? 24 : 16)) & 0xff) / 255
+  var g = Double((n >> (alpha ? 16 : 8)) & 0xff) / 255
+  var b = Double((n >> (alpha ? 8 : 0)) & 0xff) / 255
+  let target = t >= 0 ? 1.0 : 0.0, k = abs(t)
+  r += (target - r) * k; g += (target - g) * k; b += (target - b) * k
+  return Color(.sRGB, red: r, green: g, blue: b, opacity: 1)
+}
+
 private func sfSymbol(for kind: String) -> String {
   // Phase 1: SF Symbols keyed by record kind. Phase 2 swaps in bundled brand
   // glyphs (X / GitHub / Nostr …). Keep the mapping identical on Android.
@@ -240,6 +255,22 @@ private struct SVGGlyph: Shape {
   }
 }
 
+// The keyname mark (the @-with-cursor glyph used on the Keynames tab), as two
+// stroked subpaths in a 48-unit viewBox (origin -2,-3, so centre ≈ 22,21).
+// Stroked, not filled — matches the tab icon's line weight.
+private struct KeynameGlyph: Shape {
+  private static let ring = "M23.9999 15.7377C23.9999 18.4539 21.798 20.6557 19.0819 20.6557C16.3657 20.6557 14.1638 18.4539 14.1638 15.7377C14.1638 13.0215 16.3657 10.8197 19.0819 10.8197C21.798 10.8197 23.9999 13.0215 23.9999 15.7377Z"
+  private static let stem = "M24.0001 10.8197V17.7049C24.0001 18.7484 24.4146 19.7491 25.1525 20.487C25.8903 21.2248 26.891 21.6393 27.9345 21.6393C28.978 21.6393 29.9787 21.2248 30.7166 20.487C31.4544 19.7491 31.8689 18.7484 31.8689 17.7049V15.7377C31.8689 13.2087 31.119 10.7365 29.714 8.63369C28.3089 6.5309 26.3119 4.89197 23.9754 3.92416C21.6389 2.95635 19.0679 2.70313 16.5875 3.19652C14.107 3.6899 11.8286 4.90773 10.0404 6.69601C8.25209 8.48429 7.03425 10.7627 6.54087 13.2431C6.04748 15.7235 6.30071 18.2945 7.26852 20.631C8.23632 22.9675 9.87525 24.9646 11.978 26.3696C14.0808 27.7747 16.5531 28.5246 19.0821 28.5246C23.4099 28.5246 25.5739 29.3115 28.1312 31.8689L29.705 33.4426L23.8034 39.3443H35.6067"
+  func path(in rect: CGRect) -> Path {
+    var p = Path()
+    appendSVG(KeynameGlyph.ring, to: &p)
+    appendSVG(KeynameGlyph.stem, to: &p)
+    let s = min(rect.width, rect.height) / 48.0
+    let tf = CGAffineTransform(a: s, b: 0, c: 0, d: s, tx: rect.midX - 22 * s, ty: rect.midY - 21 * s)
+    return p.applying(tf)
+  }
+}
+
 // A rectangle with its four corners cut at 45° (the "clipped" link shape, as on
 // the web's amber/terminal cards).
 private struct ClippedRect: Shape {
@@ -309,6 +340,7 @@ final class ThemedProfileModel: ObservableObject {
   // changes, so colour / style edits crossfade instead of snapping (preview).
   @Published fileprivate var themeToken: String = ""
   @Published var immersive: Bool = false
+  @Published var hideHeader: Bool = false
   // The native List can't read the RN screen's safe area, so JS passes the
   // content insets (nav bar / tab bar) and we apply them as content margins.
   @Published var topInset: CGFloat = 0
@@ -319,7 +351,14 @@ final class ThemedProfileModel: ObservableObject {
     themeToken = json
   }
   func setProfile(_ json: String) {
-    profile = (try? JSONDecoder().decode(Profile.self, from: Data(json.utf8)))
+    let decoded = try? JSONDecoder().decode(Profile.self, from: Data(json.utf8))
+    // The first profile just appears; later updates (a record's cross-verify
+    // landing, which moves it into "Verified accounts") glide instead of snapping.
+    if profile == nil {
+      profile = decoded
+    } else {
+      withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) { profile = decoded }
+    }
   }
 }
 
@@ -536,7 +575,6 @@ struct ThemedProfileRoot: View {
                  shadow: t.pay.shadow, shadowColor: t.pay.shadowColor, radius: t.link.radius,
                  clipped: t.link.clipped, clipSize: t.link.clipSize, wobble: t.fx.wobble, text: t.text) {
         HStack(spacing: 12) {
-          glyphSF("btc")
           VStack(alignment: .leading, spacing: 2) {
             Text(pay.title).font(face(t, 17)).foregroundColor(payText)
             Text("Choose how to pay").font(face(t, 13)).foregroundColor(payText.opacity(0.7))
@@ -604,7 +642,6 @@ struct ThemedProfileRoot: View {
     let payText = Color(hexString: t.pay.text)
     return Button(action: { payOpen = true }) {
       HStack(spacing: 12) {
-        glyphSF("btc")
         VStack(alignment: .leading, spacing: 2) {
           Text(pay.title).font(face(t, 17)).foregroundColor(payText)
           Text("Choose how to pay").font(face(t, 13)).foregroundColor(payText.opacity(0.7))
@@ -663,17 +700,16 @@ struct ThemedProfileRoot: View {
   private func headerView(_ t: Theme, _ p: Profile) -> some View {
     let textColor = Color(hexString: t.text)
     let trustGreen = Color(hexString: t.sovereign.fill)
-    // Avatar identical to the default profile: a fixed gradient circle + white @.
-    let avTop = Color(hexString: t.dark ? "#555265" : "#A6BFDE")
-    let avBottom = Color(hexString: t.dark ? "#2D283F" : "#7580BA")
+    // Avatar: the deterministic keyname seal (avatar-v1), rendered natively via
+    // Core Graphics so it matches the React Native and web avatars for the same
+    // name byte-for-byte (see KeynameAvatar.swift / SPEC). The seal shape is used
+    // on every theme — the theme's picture shape no longer clips it.
     return VStack(spacing: 8) {
-      ZStack {
-        Circle()
-          .fill(LinearGradient(colors: [avTop, avBottom], startPoint: .top, endPoint: .bottom))
-          .frame(width: 76, height: 76)
-        Image(systemName: "at").font(.system(size: 38)).foregroundColor(.white)
-      }
-      Text(p.handle).font(face(t, 22).weight(.bold)).foregroundColor(textColor)
+      // Avatar + name are hidden (space kept) while the resolve loader is landing
+      // on top of them — the loader's identical seal/name drops into this exact
+      // spot, then the host clears hideHeader and these take over with no cut.
+      KeynameAvatarView(name: p.handle, size: 76).opacity(model.hideHeader ? 0 : 1)
+      Text(p.handle).font(face(t, 22).weight(.bold)).foregroundColor(textColor).opacity(model.hideHeader ? 0 : 1)
       if p.sovereign {
         HStack(spacing: 6) {
           seal(fill: t.sovereign.fill, outline: t.sovereign.outline, size: 18)
@@ -960,6 +996,7 @@ class ThemedProfileView: ExpoView {
   func setTheme(_ json: String) { model.setTheme(json); if window != nil { applyChrome() } }
   func setProfile(_ json: String) { model.setProfile(json) }
   func setImmersive(_ value: Bool) { model.immersive = value }
+  func setHideHeader(_ value: Bool) { model.hideHeader = value }
   func setTopInset(_ value: Double) { model.topInset = CGFloat(value) }
   func setBottomInset(_ value: Double) { model.bottomInset = CGFloat(value) }
 

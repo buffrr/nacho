@@ -1,5 +1,13 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
-import { Keyboard } from "react-native";
+import { Keyboard, StyleSheet } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   Stack,
   useLocalSearchParams,
@@ -16,6 +24,8 @@ import {
 import { recordResolve } from "@/resolveHistory";
 import { ResolvedProfileNative, recordCountOf } from "@/ui/handleProfileNative";
 import { NativeEmpty } from "@/ui/nativeEmpty";
+import { ResolveStage, type ResolveStageKind } from "@/ui/ResolveStage";
+import { NotRegisteredCard } from "@/ui/NotRegisteredCard";
 import { ShopResults } from "@/ui/shopResults";
 import { isExample, resolveExampleFromCache } from "@/exampleResolve";
 
@@ -43,6 +53,52 @@ export default function Resolve() {
         : error
           ? "error"
           : "idle";
+
+  // The keyname's own avatar is the loader (keyname-avatar-resolve-loader-spec):
+  // it grows to the centre and turns fast while resolving, then drops into the
+  // profile's avatar spot as the result comes up. The result is revealed the
+  // instant it's ready — the landing animates on top, never delaying resolution.
+  const insets = useSafeAreaInsets();
+  const [landed, setLanded] = useState(false);
+  // The profile content stays hidden behind the loader until the avatar begins its
+  // drop (onDropStart), then fades + rises in around it — so the avatar landing is
+  // the motion, not a fade onto an already-present profile (resolve-loader spec).
+  const reveal = useSharedValue(0);
+  useEffect(() => {
+    if (phase === "loading") {
+      setLanded(false);
+      reveal.value = 0;
+    }
+  }, [phase, reveal]);
+  const revealStyle = useAnimatedStyle(() => ({
+    opacity: reveal.value,
+    transform: [{ translateY: (1 - reveal.value) * 14 }],
+  }));
+  const stageName =
+    result?.handle ?? notFound ?? (handle.includes("@") ? handle : `${handle}@bitcoin`);
+  const stageKind: ResolveStageKind | null =
+    phase === "loading"
+      ? "resolving"
+      : (phase === "result" || phase === "notfound") && !landed
+        ? "landing"
+        : phase === "idle" && handle
+          ? "preview"
+          : null;
+  const stage = stageKind ? (
+    <ResolveStage
+      name={stageName}
+      stage={stageKind}
+      topInset={insets.top}
+      textColor={colors.text}
+      onDropStart={() => {
+        // A short beat so the avatar + name are clearly on their way down before
+        // the profile builds in around them (spec: content starts ~0.15 s into the
+        // 0.75 s drop and settles just after it lands).
+        reveal.value = withDelay(150, withTiming(1, { duration: 560, easing: Easing.out(Easing.cubic) }));
+      }}
+      onLanded={() => setLanded(true)}
+    />
+  ) : null;
 
   // Bumped on every resolve/refresh so a late `fresh` from a superseded live
   // resolve can't clobber a newer result.
@@ -235,6 +291,10 @@ export default function Resolve() {
   const searchScreen = (
     <Stack.Screen
       options={{
+        // Re-assert the header explicitly: the immersive profile sets
+        // headerShown:false on this same screen, and that can stick after back —
+        // leaving the search field gone. Setting it true here restores it.
+        headerShown: true,
         headerSearchBarOptions: {
           ref: searchRef,
           // No autoFocus: it re-fires on every re-render (e.g. entering the
@@ -287,30 +347,28 @@ export default function Resolve() {
     );
   }
 
-  // Result → the native @expo/ui profile (its own scroll container). A themed
-  // handle renders full-screen immersive (no header/tab bar); its back button
-  // clears the result back to search, like the search-cancel above.
-  if (phase === "result" && result) {
-    const backToSearch = () => {
-      setHandle("");
-      setError(null);
-      setNotFound(null);
-      setResult(null);
-      setShopQuery(null);
-    };
-    return (
-      <>
-        {searchScreen}
-        <ResolvedProfileNative result={result} onRefresh={refreshResult} immersive onBack={backToSearch} />
-      </>
-    );
-  }
+  // The result (native profile) and the loader/typing stage share ONE tree so the
+  // avatar never remounts across typing → resolving → landing. A themed handle is
+  // full-screen immersive; its back clears the result to search.
+  const backToSearch = () => {
+    setHandle("");
+    setError(null);
+    setNotFound(null);
+    setResult(null);
+    setShopQuery(null);
+  };
 
   return (
     <>
       {searchScreen}
 
-      {phase === "idle" && (
+      {phase === "result" && result && (
+        <Animated.View style={[StyleSheet.absoluteFill, revealStyle]}>
+          <ResolvedProfileNative result={result} onRefresh={refreshResult} immersive onBack={backToSearch} hideHeader={!landed} />
+        </Animated.View>
+      )}
+
+      {phase === "idle" && !handle && (
         <NativeEmpty
           sf="at"
           title="Resolve a keyname"
@@ -318,21 +376,17 @@ export default function Resolve() {
         />
       )}
 
-      {phase === "loading" && (
-        <NativeEmpty sf="magnifyingglass" title="Resolving…" />
-      )}
-
       {phase === "notfound" && notFound && (
-        <NativeEmpty
-          sf="questionmark.circle"
-          title={notFound}
-          message="Not registered, or no records published yet."
-          primary={{
-            label: "Buy this keyname",
-            onPress: () =>
-              router.push({ pathname: "/(main)/(tabs)/handles/shop", params: { prefill: notFound } }),
-          }}
-        />
+        <Animated.View style={[StyleSheet.absoluteFill, revealStyle]}>
+          <NotRegisteredCard
+            name={notFound}
+            hideHeader={!landed}
+            onBack={backToSearch}
+            onRegister={() =>
+              router.push({ pathname: "/(main)/(tabs)/handles/shop", params: { prefill: notFound } })
+            }
+          />
+        </Animated.View>
       )}
 
       {phase === "error" && error === "network" && (
@@ -359,6 +413,8 @@ export default function Resolve() {
           secondary={{ label: "Trust settings", onPress: () => router.push("/(main)/trust") }}
         />
       )}
+
+      {stage}
     </>
   );
 }

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { recordMeta, glyphBackground, displayValue, type RecordMeta } from "@/lib/records";
 import { proofUrl } from "@/lib/prove/check";
 import { Icon } from "@/lib/icons";
+import { KeynameAvatar } from "../KeynameAvatar";
 import { buildPaySheet, isPaymentKey } from "@/lib/payment";
 import type { Tokens } from "@/lib/theme/theme";
 import type { Data, Rec } from "../ProfileCard";
@@ -27,18 +28,6 @@ type Outcome =
 
 const recordId = (r: { type: string; key: string; value: string[] }) => `${r.type}:${r.key}:${r.value[0] ?? ""}`;
 
-// Avatar helpers (local so this client component doesn't pull in the server-side
-// ProfileCard module graph).
-const HUES = [251, 220, 195, 170, 145, 120, 280, 310, 340, 5];
-function hueFor(s: string): number {
-  let h = 0x811c9dc5 >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return HUES[h % HUES.length];
-}
-const initials = (h: string) => h.split("@")[0].replace(/^@/, "").slice(0, 2) || "@";
 
 function Seal({ size = 16, fill = ACCENT, check = 2, delay, outline, tick = "#FFFFFF" }: { size?: number; fill?: string; check?: number; delay?: string; outline?: string | null; tick?: string }) {
   const os = outline ? { stroke: outline, strokeWidth: 1.4 } : {};
@@ -104,7 +93,6 @@ export function ProfileView({ data, t }: { data: Data; t: Tokens }) {
 function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
   const handle = data.handle;
   const local = handle.split("@")[0].replace(/^@/, "");
-  const hue = hueFor(handle);
   const surface = "#FFFFFF";
   const muted = "#6F6860";
   const hair = "#F1ECE5";
@@ -226,7 +214,7 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
     <>
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <section style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-        <div aria-hidden="true" style={{ width: 88, height: 88, borderRadius: t.picture.radius === "50%" ? "50%" : t.picture.radius, background: `linear-gradient(160deg, hsl(${hue} 50% 70%), hsl(${hue} 45% 58%))`, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, fontWeight: 600, letterSpacing: "-0.03em", border: t.picture.ring ? "4px solid #FFFFFF" : t.picture.outline ? `1.5px solid ${t.picture.outline}` : undefined, boxShadow: t.picture.glow ? `0 0 18px ${t.picture.glow}73` : undefined }}>{initials(handle)}</div>
+        <KeynameAvatar name={handle} size={88} style={t.picture.glow ? { filter: `drop-shadow(0 0 18px ${t.picture.glow}73)` } : undefined} />
         <h1 style={{ margin: "16px 0 0", fontSize: 28, lineHeight: 1.15, fontWeight: 700, letterSpacing: "-0.03em", wordBreak: "break-word", textShadow: "var(--glow)" }}>{handle}</h1>
         <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 5, color: t.accent ?? "#197A43", fontSize: 15, fontWeight: 600 }}>
           <Seal size={18} fill={t.sovereign.fill} outline={t.sovereign.outline} /> {data.sovereign ? "Sovereign" : "Registered"}
@@ -242,10 +230,7 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
       {/* ── Pay ───────────────────────────────────────────────────────── */}
       {paySheet ? (
         <section>
-          <button type="button" onClick={() => setPayOpen(true)} style={{ width: "100%", background: surface, borderRadius: 22, boxShadow: cardShadow, border: 0, display: "flex", alignItems: "center", gap: 12, padding: "0 16px 0 14px", minHeight: 68, cursor: "pointer", textAlign: "left", color: t.text }}>
-            <span aria-hidden="true" style={{ flex: "0 0 40px", height: 40, borderRadius: "50%", background: ACCENT, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Icon name="zap" size={18} />
-            </span>
+          <button type="button" onClick={() => setPayOpen(true)} style={{ width: "100%", background: surface, borderRadius: 22, boxShadow: cardShadow, border: 0, display: "flex", alignItems: "center", gap: 12, padding: "0 16px", minHeight: 68, cursor: "pointer", textAlign: "left", color: t.text }}>
             <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
               <span style={{ fontSize: 16, fontWeight: 600, letterSpacing: "-0.01em" }}>Pay {local}</span>
               <span style={{ fontSize: 13, color: muted }}>{payCount === 1 ? "1 way to pay" : `${payCount} ways to pay`}</span>
@@ -295,10 +280,12 @@ function DefaultProfile({ data, t }: { data: Data; t: Tokens }) {
                 <div key={i}>
                   <div onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} style={rowStyle(on, dim)}>
                     {accountRow(r, null, on)}
-                    <button type="button" aria-pressed={open} aria-label={`How ${r.value[0]} is verified`} onClick={() => setProof(open ? null : i)} style={{ flex: "0 0 48px", height: 48, border: 0, background: "transparent", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
-                      <span style={{ width: 34, height: 34, borderRadius: "50%", background: open ? "#FCE8D8" : "transparent", transition: "background 0.3s ease", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                        <Seal size={22} fill={t.seal.fill} outline={sealOutline} tick={t.seal.tick} delay={`${0.3 + i * 0.12}s`} />
-                      </span>
+                    {/* A clear "tap to see the proof" chip — the seal alone read
+                        as decoration, so pair it with a chevron that opens the
+                        proof panel below (matches the app's "View proof"). */}
+                    <button type="button" aria-pressed={open} aria-label={`${open ? "Hide" : "View"} how ${r.value[0]} is verified`} onClick={() => setProof(open ? null : i)} style={{ flex: "0 0 auto", height: 36, marginRight: 6, border: 0, borderRadius: 999, background: open ? "#FCE8D8" : "#FBF4EB", display: "flex", alignItems: "center", gap: 2, padding: "0 7px 0 8px", cursor: "pointer", transition: "background 0.3s ease" }}>
+                      <Seal size={20} fill={t.seal.fill} outline={sealOutline} tick={t.seal.tick} delay={`${0.3 + i * 0.12}s`} />
+                      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B2957A" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? "rotate(180deg)" : "none", transition: "transform 0.25s ease" }}><path d="M6 9l6 6 6-6" /></svg>
                     </button>
                   </div>
                   {open ? (

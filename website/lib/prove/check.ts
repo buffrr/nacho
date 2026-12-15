@@ -37,6 +37,7 @@ export type CheckInput = {
   account: string; // raw user input (normalized here)
   handle: string;
   tweetUrl?: string; // for X
+  notaryBlob?: string; // for Telegram: base64url proof (no "notary:" prefix)
 };
 
 // Returns the verification result plus the SIP-7 value array to store on the
@@ -55,6 +56,12 @@ export async function proveCheck(
 
   let account = p.normalizeAccount(input.account);
   const captured: Captured = {};
+
+  // Telegram: the notary already signed the proof; just carry it into the value
+  // array (the server re-verifies it against the pinned notary key).
+  if (input.platformId === "telegram" && input.notaryBlob) {
+    captured.notaryBlob = input.notaryBlob;
+  }
 
   if (input.platformId === "x") {
     const parsed = input.tweetUrl ? parseTweetUrl(input.tweetUrl) : null;

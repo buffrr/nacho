@@ -44,16 +44,20 @@ export type NavLink = { label: string; href: string };
 export function SiteNav({
   links = [],
   cta,
+  maxWidth = 1080,
+  logoHeight = 32,
 }: {
   links?: NavLink[];
   cta?: NavLink;
+  maxWidth?: number;
+  logoHeight?: number;
 }) {
   return (
-    <header style={WRAP}>
+    <header style={{ ...WRAP, maxWidth }}>
       <a href="/" aria-label="nacho" style={{ display: "flex", alignItems: "center", minHeight: 44, color: "#1C1917", textDecoration: "none" }}>
-        <Logo height={32} />
+        <Logo height={logoHeight} />
       </a>
-      <nav style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 6px", fontSize: 15, fontWeight: 500 }}>
+      <nav className="site-nav" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 6px", fontSize: 15, fontWeight: 500 }}>
         {links.map((l) => (
           <a key={`${l.href}:${l.label}`} href={l.href} style={LINK}>{l.label}</a>
         ))}

@@ -1,9 +1,9 @@
 {
   "platforms": ["apple", "android"],
   "apple": {
-    "modules": ["ScanViewModule", "TabBarStyleModule", "ThemedProfileViewModule", "GlassSegmentedViewModule"]
+    "modules": ["ScanViewModule", "TabBarStyleModule", "ThemedProfileViewModule", "GlassSegmentedViewModule", "KeynameVacuumLoaderModule", "KeynameMorphViewModule"]
   },
   "android": {
-    "modules": ["expo.modules.ocr.ScanViewModule"]
+    "modules": ["expo.modules.ocr.ScanViewModule", "expo.modules.ocr.KeynameVacuumLoaderModule", "expo.modules.ocr.KeynameMorphViewModule"]
   }
 }

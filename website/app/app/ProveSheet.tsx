@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { recordMeta, glyphBackground } from "@/lib/records";
 import { Icon } from "@/lib/icons";
 import { provePlatform } from "@/lib/prove/platforms";
 import { proveCheck } from "@/lib/prove/check";
+import { createTelegramChallenge, pollTelegramChallenge } from "@/lib/prove/telegram";
 import type { ProofResult } from "@/lib/prove/types";
 
 // Guided "prove you own this account" sheet (web port of the app's ProveRecord).
@@ -35,6 +36,9 @@ export default function ProveSheet({
   const [result, setResult] = useState<ProofResult | null>(null);
   const [values, setValues] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
+  const [tgWaiting, setTgWaiting] = useState(false);
+  const cancelled = useRef(false);
+  useEffect(() => () => { cancelled.current = true; }, []);
 
   if (!platform) {
     return (
@@ -53,6 +57,7 @@ export default function ProveSheet({
   const method = platform.methods.find((m) => m.id === methodId) ?? platform.methods[0];
   const ctx = { handle, account };
   const needsTweet = method.artifact === "tweetUrl";
+  const isTelegram = method.artifact === "telegramNotary";
   const verified = result?.status === "verified";
 
   const copy = async () => {
@@ -73,6 +78,56 @@ export default function ProveSheet({
     setResult(out.result);
     setValues(out.values);
     setChecking(false);
+  };
+
+  // Telegram: start a bot challenge, open the Nacho bot, poll until the owner
+  // confirms (the bot signs), then verify the returned proof and attach it.
+  const verifyTelegram = async () => {
+    setChecking(true);
+    setTgWaiting(true);
+    setResult(null);
+    try {
+      const ch = await createTelegramChallenge(handle);
+      window.open(ch.link, "_blank", "noopener,noreferrer");
+      const deadline = ch.expires_at * 1000;
+      for (;;) {
+        if (cancelled.current) return;
+        if (Date.now() > deadline) {
+          setResult({ status: "unavailable", message: "The verification link expired. Try again." });
+          break;
+        }
+        await new Promise((r) => setTimeout(r, 2500));
+        if (cancelled.current) return;
+        const poll = await pollTelegramChallenge(ch.token);
+        if (poll.status === "linked") {
+          const att = poll.attestation;
+          const out = await proveCheck({ platformId, account: att.username, handle, notaryBlob: att.blob });
+          if (cancelled.current) return;
+          setAccount(att.username);
+          setResult(out.result);
+          setValues(out.values);
+          break;
+        }
+        if (poll.status === "declined") {
+          setResult({ status: "failed", reason: "no_proof", message: "You cancelled the verification in Telegram." });
+          break;
+        }
+        if (poll.status === "expired") {
+          setResult({ status: "unavailable", message: "The verification link expired. Try again." });
+          break;
+        }
+        // pending / opened → keep polling
+      }
+    } catch (e) {
+      if (!cancelled.current) {
+        setResult({ status: "unavailable", message: e instanceof Error ? e.message : "Couldn't start Telegram verification." });
+      }
+    } finally {
+      if (!cancelled.current) {
+        setChecking(false);
+        setTgWaiting(false);
+      }
+    }
   };
 
   const saveUnverified = () => {
@@ -215,6 +270,11 @@ export default function ProveSheet({
       )}
 
       {line && <p className={line.cls}>{line.text}</p>}
+      {tgWaiting && !line && (
+        <p className="mg-sub" style={{ margin: "4px 0 0" }}>
+          Confirm in the Nacho bot, then come back — we&apos;ll detect it automatically.
+        </p>
+      )}
 
       <div style={{ height: 12 }} />
 
@@ -224,10 +284,17 @@ export default function ProveSheet({
         </button>
       ) : (
         <>
-          <button className="mg-btn mg-btn--primary" onClick={check} disabled={checking}>
-            {checking ? <span className="mg-spin" /> : null}
-            {checking ? "Checking…" : "Check"}
-          </button>
+          {isTelegram ? (
+            <button className="mg-btn mg-btn--primary" onClick={verifyTelegram} disabled={checking}>
+              {tgWaiting ? <span className="mg-spin" /> : null}
+              {tgWaiting ? "Waiting for Telegram…" : "Open Nacho bot & verify"}
+            </button>
+          ) : (
+            <button className="mg-btn mg-btn--primary" onClick={check} disabled={checking}>
+              {checking ? <span className="mg-spin" /> : null}
+              {checking ? "Checking…" : "Check"}
+            </button>
+          )}
           <button className="mg-btn mg-btn--ghost" style={{ marginTop: 10 }} onClick={saveUnverified} disabled={checking}>
             Save without verifying
           </button>

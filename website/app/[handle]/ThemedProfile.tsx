@@ -8,6 +8,7 @@ import { buildPaySheet, isPaymentKey } from "@/lib/payment";
 import type { Tokens } from "@/lib/theme/theme";
 import type { Data, Rec } from "../ProfileCard";
 import { PaySheet } from "./PaySheet";
+import { KeynameAvatar } from "../KeynameAvatar";
 
 // The themed profile — the faithful port of nacho-concept-themes
 // (ThemesDesktop.dc.html). Default (base nacho) stays in ProfileView; this
@@ -27,15 +28,7 @@ type Outcome =
   | { status: "unavailable"; message: string };
 
 const recordId = (r: { type: string; key: string; value: string[] }) => `${r.type}:${r.key}:${r.value[0] ?? ""}`;
-const initials = (h: string) => h.split("@")[0].replace(/^@/, "").slice(0, 2) || "@";
 const short = (v: string) => (v.length <= 20 ? v : `${v.slice(0, 10)}…${v.slice(-6)}`);
-
-const HUES = [251, 220, 195, 170, 145, 120, 280, 310, 340, 5];
-function hueFor(s: string): number {
-  let h = 0x811c9dc5 >>> 0;
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-  return HUES[h % HUES.length];
-}
 
 // rgba()/lighten() let the detail layouts derive their second (dim / bright)
 // tone from the one accent the tokens carry (terminal uses one green for labels
@@ -62,10 +55,6 @@ function Seal({ size = 20, fill, tick = "#FFFFFF", outline }: { size?: number; f
   );
 }
 
-function Bolt({ color, size = 16 }: { color: string; size?: number }) {
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill={color} style={{ flex: `0 0 ${size}px` }}><path d="M13.5 2L5 13.5h5.5L9.5 22 19 10h-6z" /></svg>;
-}
-
 function Glyph({ meta, size = 30 }: { meta: RecordMeta; size?: number }) {
   return (
     <span aria-hidden="true" style={{ flex: `0 0 ${size}px`, height: size, borderRadius: 8, background: glyphBackground(meta), color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -80,7 +69,6 @@ function Glyph({ meta, size = 30 }: { meta: RecordMeta; size?: number }) {
 export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data; t: Tokens; outcomes?: Record<string, Outcome> }) {
   const handle = data.handle;
   const local = handle.split("@")[0].replace(/^@/, "");
-  const hue = hueFor(handle);
   const L = t.link;
 
   const term = t.details === "terminal";
@@ -152,7 +140,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
       <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
         <div style={{ position: "relative", width: 64, height: 64, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, fontWeight: 600, color: t.text }}>
           <span className="nacho-wobble-outline" aria-hidden style={{ inset: 0, borderRadius: 10 }} />
-          {initials(handle)}
+          <KeynameAvatar name={handle} size={56} />
         </div>
         <p style={{ margin: "18px 0 0", fontSize: 19, fontWeight: 600, color: t.text, textShadow: "var(--glow)", wordBreak: "break-word" }}>{"> "}{handle}<span className="nacho-cursor" style={{ marginLeft: 4 }}>█</span></p>
         <div style={{ marginTop: 6, fontSize: 13, color: t.text }}>[ {data.sovereign ? "sovereign" : "registered"} ]</div>
@@ -160,7 +148,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
 
         {paySheet ? (
           <button type="button" onClick={() => setPayOpen(true)} style={{ alignSelf: "stretch", marginTop: 20, display: "flex", alignItems: "center", gap: 10, minHeight: 52, padding: "0 14px", fontSize: 15, fontWeight: 600, color: t.pay.text, background: t.pay.fill ?? "transparent", border: t.pay.borderColor ? `${t.pay.borderWidth}px solid ${t.pay.borderColor}` : "0", borderRadius: 10, cursor: "pointer", textAlign: "left" }}>
-            <Bolt color={t.pay.text} /> $ pay {local}
+            $ pay {local}
           </button>
         ) : null}
 
@@ -221,7 +209,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
     };
     const rows = (list: Rec[], isV: boolean) => <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>{list.map((r) => row(r, isV))}</div>;
     const avatar = (
-      <div style={{ flex: "0 0 92px", width: 92, height: 92, boxSizing: "border-box", borderRadius: "50%", border: `1.5px solid ${accent}`, boxShadow: `0 0 14px ${rgba(accent, 0.25)}, inset 0 0 14px ${rgba(accent, 0.12)}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 34, fontWeight: 600, color: head }}>{initials(handle)}</div>
+      <KeynameAvatar name={handle} size={92} style={{ filter: `drop-shadow(0 0 14px ${rgba(accent, 0.3)})` }} />
     );
     return (
       <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 28 }}>
@@ -239,7 +227,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
           {paySheet ? (
             <button type="button" onClick={() => setPayOpen(true)} style={{ display: "block", width: "100%", marginTop: 28, filter: "var(--pay-glow)", border: 0, background: "transparent", color: "inherit", cursor: "pointer", padding: 0 }}>
               <div style={{ clipPath: clip(6), background: t.pay.fill, minHeight: 60, padding: "0 22px", display: "flex", alignItems: "center", gap: 14, color: t.pay.text, fontSize: 20, fontWeight: 600 }}>
-                <span aria-hidden style={{ width: 0, height: 0, borderTop: "6px solid transparent", borderBottom: "6px solid transparent", borderLeft: `9px solid ${t.pay.text}` }} /> Pay {local}
+                Pay {local}
               </div>
             </button>
           ) : null}
@@ -265,7 +253,6 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
   const linkClip = L.clipped ? clip(L.clipSize) : undefined;
   const mutedOnLink = rgba(L.text, 0.72);
   const payShadow = t.pay.shadow === "hard" ? `0 5px 0 ${t.pay.shadowColor}` : t.pay.shadow === "soft" ? "0 1px 2px rgba(0,0,0,0.06), 0 8px 22px rgba(0,0,0,0.12)" : "none";
-  const picRadius = t.picture.radius === "50%" ? "50%" : t.picture.radius;
 
   const CardIcon = ({ meta }: { meta: RecordMeta }) => {
     if (t.icons === "none") return null;
@@ -306,7 +293,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
 
   return (
     <div style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-      <div aria-hidden style={{ width: 84, height: 84, borderRadius: picRadius, background: `linear-gradient(160deg, hsl(${hue} 50% 70%), hsl(${hue} 45% 58%))`, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 30, fontWeight: 700, boxSizing: "border-box", border: t.picture.ring ? "5px solid #FFFFFF" : t.picture.outline ? `1.5px solid ${t.picture.outline}` : undefined, boxShadow: t.picture.glow ? `0 0 18px ${rgba(t.picture.glow, 0.45)}` : undefined }}>{initials(handle)}</div>
+      <KeynameAvatar name={handle} size={84} style={t.picture.glow ? { filter: `drop-shadow(0 0 18px ${rgba(t.picture.glow, 0.45)})` } : undefined} />
       <p style={{ margin: "18px 0 0", fontSize: 25, fontWeight: 700, letterSpacing: "-0.02em", color: t.text, textShadow: "var(--glow)", wordBreak: "break-word" }}>{handle}</p>
       <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 6, fontSize: 15, fontWeight: 500, color: t.text }}>
         <Seal size={18} fill={t.sovereign.fill} outline={t.sovereign.outline} /> {data.sovereign ? "Sovereign" : "Registered"}
@@ -315,7 +302,7 @@ export function ThemedProfile({ data, t, outcomes: outcomesProp }: { data: Data;
 
       {paySheet ? (
         <button type="button" onClick={() => setPayOpen(true)} style={{ alignSelf: "stretch", marginTop: 24, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minHeight: 56, borderRadius: L.radius, background: t.pay.fill, color: t.pay.text, border: t.pay.borderColor ? `${t.pay.borderWidth}px solid ${t.pay.borderColor}` : "0", boxShadow: payShadow, fontSize: 17, fontWeight: 600, cursor: "pointer" }}>
-          <Bolt color={t.pay.text} size={17} /> Pay {local}
+          Pay {local}
         </button>
       ) : null}
       {payOpen && paySheet ? <PaySheet pay={paySheet} onClose={() => setPayOpen(false)} /> : null}

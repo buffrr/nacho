@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   searchHandles,
   cartAdd,
@@ -35,15 +35,17 @@ export default function ShopView({
   onBack,
   onSetup,
   firstTime = false,
+  initialQuery = null,
 }: {
   session: WebSession;
   onSessionChange: (s: WebSession) => void;
   onBack: () => void;
   onSetup?: (handle: string) => void;
   firstTime?: boolean;
+  initialQuery?: string | null;
 }) {
   const [mode, setMode] = useState<"shop" | "prove">("shop");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery?.trim() ?? "");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<SpaceMatch[] | null>(null);
   const [searchErr, setSearchErr] = useState("");
@@ -89,6 +91,16 @@ export default function ShopView({
   const effectiveFree = freeId && inCart(freeId) ? freeId : null;
   const isFreeEligible = (h: string) => freeTlds.has(tldOf(h));
   const freeItems = cart.filter((c) => isFreeEligible(c.handle));
+
+  // Pre-searched name (from a "not found" profile's "Get this keyname"): run the
+  // search once on mount so they land straight on availability + Add.
+  const autoRan = useRef(false);
+  useEffect(() => {
+    if (autoRan.current) return;
+    autoRan.current = true;
+    if (initialQuery?.trim()) search();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const search = async () => {
     const query = q.trim();

@@ -205,14 +205,19 @@ export default function Preferences() {
 
   const clean = (ids: string[]) =>
     ids.map((id) => (values.current.get(id) ?? "").trim()).filter(Boolean);
-  const cfgSig = (seeds: string[], api: string) =>
-    JSON.stringify({ seeds, api: api.trim() });
+  const cfgSig = (seeds: string[], api: string, notary: string) =>
+    JSON.stringify({ seeds, api: api.trim(), notary: notary.trim() });
 
   // Seed the values map once (and re-seed on reset via the ver bump path).
   useMemo(() => {
     values.current.set("api", conf.apiUrl);
+    values.current.set("notary", conf.notaryUrl);
     seedIds.forEach((id, i) => values.current.set(id, conf.seeds[i] ?? ""));
-    savedSig.current = cfgSig(conf.seeds.map((s) => s.trim()).filter(Boolean), conf.apiUrl);
+    savedSig.current = cfgSig(
+      conf.seeds.map((s) => s.trim()).filter(Boolean),
+      conf.apiUrl,
+      conf.notaryUrl,
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -226,12 +231,14 @@ export default function Preferences() {
     // currently configured so saving here doesn't wipe them.
     const seeds = clean(seedIds);
     const apiUrl = (values.current.get("api") ?? "").trim();
+    const notaryUrl = (values.current.get("notary") ?? "").trim();
     await saveNetConfig({
       anchorRelays: getNetConfig().anchorRelays,
       seeds,
       apiUrl,
+      notaryUrl,
     });
-    savedSig.current = cfgSig(seeds, apiUrl);
+    savedSig.current = cfgSig(seeds, apiUrl, notaryUrl);
     setSavedTick(true);
     setTimeout(() => setSavedTick(false), 1600);
   };
@@ -239,6 +246,7 @@ export default function Preferences() {
   const onReset = () => {
     values.current.clear();
     values.current.set("api", DEFAULT_NET_CONFIG.apiUrl);
+    values.current.set("notary", DEFAULT_NET_CONFIG.notaryUrl);
     const sids = (DEFAULT_NET_CONFIG.seeds.length ? DEFAULT_NET_CONFIG.seeds : [""]).map(
       () => mk(),
     );
@@ -261,7 +269,11 @@ export default function Preferences() {
   };
 
   const dirty =
-    cfgSig(clean(seedIds), values.current.get("api") ?? "") !== savedSig.current;
+    cfgSig(
+      clean(seedIds),
+      values.current.get("api") ?? "",
+      values.current.get("notary") ?? "",
+    ) !== savedSig.current;
 
   // Only surface "Save" when there are unsaved edits (or a save just landed, so
   // "Saved ✓" still flashes). Theme changes save immediately and don't count.
@@ -381,6 +393,16 @@ export default function Preferences() {
                   initial={values.current.get("api") ?? ""}
                   placeholder="https://…/api"
                   onChangeText={set("api")}
+                  removeColor={colors.danger}
+                />
+              </FieldGroup.Section>
+
+              <FieldGroup.Section title="Notary URL">
+                <Field
+                  key={`${ver}:notary`}
+                  initial={values.current.get("notary") ?? ""}
+                  placeholder="https://nacho.io"
+                  onChangeText={set("notary")}
                   removeColor={colors.danger}
                 />
               </FieldGroup.Section>

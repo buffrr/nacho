@@ -10,32 +10,11 @@ const APP_STORE_URL = "https://apps.apple.com/app/id6755894049";
 const PLAY_STORE_URL =
   "https://play.google.com/store/apps/details?id=com.impervious.nacho";
 
-export type Rec = { type: string; key: string; value: string[] };
-export type Data = {
-  handle: string;
-  found: boolean;
-  sovereign?: boolean;
-  updatedAt?: number | null;
-  anchor?: number | null;
-  pubkey?: string | null;
-  numId?: string | null;
-  alias?: string | null;
-  relayHost?: string;
-  records?: Rec[];
-};
-
-// avatar hue: FNV-1a over the handle → the app's hue palette
-const HUES = [251, 220, 195, 170, 145, 120, 280, 310, 340, 5];
-export function hueFor(s: string) {
-  let h = 0x811c9dc5 >>> 0;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return HUES[h % HUES.length];
-}
-export const initials = (h: string) =>
-  h.split("@")[0].replace(/^@/, "").slice(0, 2) || "@";
+// Types + avatar helpers live in the dependency-free profileData module;
+// imported here for local use and re-exported so existing importers keep working.
+import { hueFor, initials, type Data, type Rec } from "./profileData";
+export { hueFor, initials };
+export type { Data, Rec };
 
 function ago(sec: number): string {
   const d = Math.floor(Date.now() / 1000) - sec;

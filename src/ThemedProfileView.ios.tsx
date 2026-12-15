@@ -16,6 +16,7 @@ type NativeProps = ViewProps & {
   theme: string;
   profile: string;
   immersive: boolean;
+  hideHeader: boolean;
   topInset: number;
   bottomInset: number;
   onAction: (e: { nativeEvent: { type: string; id?: string } }) => void;
@@ -27,7 +28,7 @@ const NativeThemedProfile = requireNativeView<NativeProps>("ThemedProfileView");
 const NAV_BAR = 44;
 const TAB_BAR = 56;
 
-export function ThemedProfileView({ result, tokens, immersive = false, onBack, hideBack = false }: ThemedProfileViewProps) {
+export function ThemedProfileView({ result, tokens, immersive = false, onBack, hideBack = false, hideHeader = false }: ThemedProfileViewProps) {
   const insets = useSafeAreaInsets();
   const { profile, openUrlFor, proofUrlFor, copyValueFor, payUri } = useThemedProfileData(result);
 
@@ -88,7 +89,11 @@ export function ThemedProfileView({ result, tokens, immersive = false, onBack, h
         theme={JSON.stringify(tokens)}
         profile={JSON.stringify(profile)}
         immersive={immersive}
-        topInset={insets.top + 8}
+        hideHeader={hideHeader}
+        // +28 (ResolveStage LOWER): drop the whole header below the nav bar's blur
+        // band so the avatar's top isn't shadowed; keeps the resolve-loader landing
+        // pixel-matched to this header.
+        topInset={insets.top + 8 + 28}
         // Immersive hides the tab bar, but the safe-area context can still report
         // its inset; cap to the home indicator so content isn't left floating a
         // tab-bar's height above the bottom.

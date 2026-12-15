@@ -1,4 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { StyleSheet } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter, Stack } from "expo-router";
 import { useTheme } from "@/theme";
 import { resolveHandleLive, refreshSemiTrust } from "@/fabric";
@@ -10,6 +19,8 @@ import {
 import { recordResolve } from "@/resolveHistory";
 import { ResolvedProfileNative, recordCountOf } from "@/ui/handleProfileNative";
 import { NativeEmpty } from "@/ui/nativeEmpty";
+import { ResolveStage, type ResolveStageKind } from "@/ui/ResolveStage";
+import { NotRegisteredCard } from "@/ui/NotRegisteredCard";
 import { isExample, resolveExampleFromCache } from "@/exampleResolve";
 import { shareHeaderItem } from "@/ui/shareHandle";
 import { headerRightItemsOption } from "@/ui/androidHeaderItems";
@@ -117,37 +128,62 @@ export default function HandleView() {
     />
   );
 
-  // Result → the native @expo/ui view, which is its own scroll container (fills
-  // the screen directly, not inside the RN Layout ScrollView). Header + native
-  // Form now share the theme background (see theme.ts — dark bg matches iOS's
-  // grouped background), so no seam and no per-screen override needed.
-  if (!pending && result) {
-    return (
-      <>
-        {screen}
-        {/* Read-only view → a themed handle renders full-screen immersive (no
-            header / tab bar, custom back button); default back pops the stack. */}
-        <ResolvedProfileNative result={result} immersive />
-      </>
-    );
-  }
+  // The keyname's avatar is the loader: it turns fast while resolving, then drops
+  // into the profile's avatar spot (keyname-avatar-resolve-loader-spec). The result
+  // is shown the instant it's ready; the landing animates on top. One tree, so the
+  // avatar never remounts between resolving and landing.
+  const insets = useSafeAreaInsets();
+  const [landed, setLanded] = useState(false);
+  // Profile content fades + rises in around the avatar's drop (see Resolve.tsx).
+  const reveal = useSharedValue(0);
+  useEffect(() => {
+    if (pending) {
+      setLanded(false);
+      reveal.value = 0;
+    }
+  }, [pending, reveal]);
+  const revealStyle = useAnimatedStyle(() => ({
+    opacity: reveal.value,
+    transform: [{ translateY: (1 - reveal.value) * 14 }],
+  }));
+  const stageName = result?.handle ?? (name.includes("@") ? name : `${name}@bitcoin`);
+  const stageKind: ResolveStageKind | null = pending
+    ? "resolving"
+    : (result || notFound) && !landed
+      ? "landing"
+      : null;
+  const stage = stageKind ? (
+    <ResolveStage
+      name={stageName}
+      stage={stageKind}
+      topInset={insets.top}
+      textColor={colors.text}
+      onDropStart={() => {
+        reveal.value = withDelay(150, withTiming(1, { duration: 560, easing: Easing.out(Easing.cubic) }));
+      }}
+      onLanded={() => setLanded(true)}
+    />
+  ) : null;
 
-  // Loading / not-found / error → native centered states.
+  // Result + loader share one tree. A themed handle renders full-screen immersive.
   return (
     <>
       {screen}
-      {pending && <NativeEmpty sf="magnifyingglass" title="Resolving…" />}
+      {!pending && result && (
+        <Animated.View style={[StyleSheet.absoluteFill, revealStyle]}>
+          <ResolvedProfileNative result={result} immersive hideHeader={!landed} />
+        </Animated.View>
+      )}
       {!pending && notFound && (
-        <NativeEmpty
-          sf="questionmark.circle"
-          title={name}
-          message="Not registered, or no records published yet."
-          primary={{
-            label: "Buy this keyname",
-            onPress: () =>
-              router.push({ pathname: "/(main)/(tabs)/handles/shop", params: { prefill: name } }),
-          }}
-        />
+        <Animated.View style={[StyleSheet.absoluteFill, revealStyle]}>
+          <NotRegisteredCard
+            name={stageName}
+            hideHeader={!landed}
+            onRegister={() =>
+              router.push({ pathname: "/(main)/(tabs)/handles/shop", params: { prefill: name } })
+            }
+          />
+        </Animated.View>
       )}
       {!pending && error === "network" && (
         <NativeEmpty
@@ -172,6 +208,8 @@ export default function HandleView() {
           secondary={{ label: "Trust settings", onPress: () => router.push("/(main)/trust") }}
         />
       )}
+
+      {stage}
     </>
   );
 }

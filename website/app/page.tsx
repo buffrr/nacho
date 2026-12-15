@@ -5,20 +5,36 @@ import { useRouter } from "next/navigation";
 import "./home.css";
 import { APP_STORE_URL, PLAY_STORE_URL } from "./ProfileCard";
 import { SiteNav } from "./SiteNav";
-import { HandleShowcase, ThemeCard } from "./HandleShowcase";
-import { PortableSection } from "./PortableSection";
+import { HeroPhone } from "./HeroPhone";
 import { ProofSection } from "./ProofSection";
+import { PortableSection } from "./PortableSection";
 import { StepsSection } from "./StepsSection";
 
 // ─────────────────────────────────────────────────────────────────────────
-// Faithful port of the home redesign mockup (nacho-home-redesign/Home.dc.html).
-// Warm-cream theme, Inter. Values (colors, sizes, spacing, radii, shadows) are
-// copied from the mockup's inline styles; the hero/record animations port the
-// mockup's DCLogic class to React state.
+// Faithful port of the home redesign — the "device frame" variant
+// (nacho home hero / HomeFrame.dc.html). Warm-cream theme, Inter. The hero is
+// an animated 3D phone (HeroPhone) that tells the key → name → profile → proof
+// story; the sections below it (proof, portability, ownership, records, steps,
+// CTA) are shared marketing components. Values are copied from the mockup.
 // ─────────────────────────────────────────────────────────────────────────
 
-const CARD_SHADOW = "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)";
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+const MONO = "'IBM Plex Mono', ui-monospace, 'SF Mono', monospace";
+
+// How long the "How it works" explainer runs — public/nacho-how-it-works.mp4 is
+// 19s. Keep this in sync if the file is swapped.
+const VIDEO_SECONDS = 19;
+
+// TODO: set to the real registered-keyname count before this ships. Placeholder.
+const KEYNAMES_REGISTERED = 1000;
+
+// The trust bar under the hero (four columns in the mockup).
+const HERO_STATS: { title: string; body: string }[] = [
+  { title: `${KEYNAMES_REGISTERED.toLocaleString()}+ keynames registered`, body: "Real names already live on @bitcoin." },
+  { title: "Built on the open Spaces protocol", body: "Any app can read your records, not only ours." },
+  { title: "Ownership anchored in Bitcoin", body: "Your name lives on keys only you hold." },
+  { title: "Can't be taken down", body: "Not by a platform, and not by us." },
+];
 
 // The 8-point "seal" badge (two rounded squares, one rotated 45°, white check).
 function Seal({ size = 16, fill, check = 2 }: { size?: number; fill: string; check?: number }) {
@@ -47,12 +63,9 @@ function LogoMark() {
   );
 }
 
-// Small record-row icons used in the hero card + feature tiles.
+// Small record-row icons used in the feature tiles.
 const IconBolt = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 10h-6z" /></svg>
-);
-const IconX = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M5 4l14 16M19 4L5 20" /></svg>
 );
 const IconGlobe = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18" /></svg>
@@ -61,56 +74,9 @@ const IconKey = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="15" r="4" /><path d="M11 12l8.5-8.5M16 7l3 3" /></svg>
 );
 
-type RowVis = {
-  on: boolean;
-  dim: boolean;
-  z: number;
-  t: string;
-  s: string;
-  o: number;
-  sealScale: string;
-  val: string;
-  chars: { ch: string; pad: string; color: string; delay: string }[];
-};
-
 export default function Home() {
   const router = useRouter();
   const [value, setValue] = useState("");
-
-  // Hero card: auto-cycle highlight through rows [0,1,2] then settle; stops on
-  // the first scroll / pointer interaction. Hover overrides the auto highlight.
-  const [auto, setAuto] = useState(-1);
-  const [hover, setHover] = useState<number | null>(null);
-
-  // Hero deck: card 0 is the alice card, 1–6 are theme cards. `ord[0]` is the
-  // front; clicking a visible back card brings it forward (the stack reshuffles).
-  const [ord, setOrd] = useState<number[]>([0, 1, 3, 4, 5, 2, 6]);
-  const SLOT = [{ x: 0, y: 0, r: 0 }, { x: -150, y: -26, r: -11 }, { x: 146, y: 22, r: 10 }];
-  const DECK_GLOW = ["#FFC98F", "#39FF14", "#AEB8F0", "#FFD25A", "#F2A93B", "#7C6CF8", "#8FD3B4"];
-  const deckCard = (j: number) => {
-    const p = ord.indexOf(j);
-    const sl = SLOT[p] ?? { x: 0, y: 14, r: 0 };
-    const big = j === 0;
-    const s = p === 0 ? (big ? 1 : 1.13) : p < 3 ? (big ? 0.97 : 1.1) : 0.8;
-    const style = {
-      "--x": `${sl.x}px`, "--y": `${sl.y}px`, "--r": `${sl.r}deg`, "--s": s,
-      zIndex: p === 0 ? 5 : p < 3 ? 3 : 1, opacity: p < 3 ? 1 : 0,
-      pointerEvents: (p < 3 ? "auto" : "none") as CSSProperties["pointerEvents"],
-      cursor: p === 0 ? "default" : "pointer",
-    } as CSSProperties;
-    const pick = () => { if (ord[0] === j) return; setOrd([j, ...ord.filter((v) => v !== j)]); };
-    return { style, pick };
-  };
-  const DECK_THEMES: { handle: string; record: Parameters<typeof ThemeCard>[0]["record"] }[] = [
-    { handle: "buffrr@bitcoin", record: { v: 1, base: "terminal" } },
-    { handle: "mike@bitcoin", record: { v: 1, base: "nacho" } },
-    { handle: "curious@bitcoin", record: { v: 1, base: "pop" } },
-    { handle: "satoshi@bitcoin", record: { v: 1, base: "amber" } },
-    { handle: "andrew@bitcoin", record: { v: 1, base: "nacho", bg: "dusk", font: "lexend", links: { shape: "round", style: "fill" }, pay: "#FFD25A", picture: { ring: true } } },
-    { handle: "tabconf@bitcoin", record: { v: 1, base: "nacho", bg: "#CFE8DC", links: { style: "hard", icons: "outline" } } },
-  ];
-  const heroDone = useRef(false);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   // "What you get": records fill in one-by-one once the section scrolls into
   // view; a tile can be picked to highlight its matching record.
@@ -118,45 +84,21 @@ export default function Home() {
   const [picked, setPicked] = useState<number | null>(null);
   const [videoOpen, setVideoOpen] = useState(false);
   const filling = useRef(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   function go(raw: string) {
     const handle = raw.trim().toLowerCase();
     if (handle) router.push(`/${handle}`);
   }
 
-  const stopHero = () => {
-    if (heroDone.current) return;
-    heroDone.current = true;
-    timers.current.forEach(clearTimeout);
-    setAuto(-1);
-  };
-
   useEffect(() => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    window.addEventListener("scroll", stopHero, { passive: true });
 
     if (reduce) {
-      heroDone.current = true;
       filling.current = true;
       setStep(4);
-      return () => window.removeEventListener("scroll", stopHero);
+      return;
     }
-
-    // Hero auto-cycle: 0 → 1 → 2 → off, 2.4s apart, starting at 1.2s.
-    const order = [0, 1, 2, -1];
-    let k = -1;
-    const tick = () => {
-      if (heroDone.current) return;
-      k += 1;
-      const f = order[k];
-      setAuto(f);
-      if (f === -1) {
-        heroDone.current = true;
-        return;
-      }
-      timers.current.push(setTimeout(tick, 2400));
-    };
-    timers.current.push(setTimeout(tick, 1200));
 
     // Fill the "what you get" records when the section enters view.
     const fill = () => {
@@ -188,37 +130,12 @@ export default function Home() {
       fill();
     }
 
+    const localTimers = timers.current;
     return () => {
-      timers.current.forEach(clearTimeout);
-      window.removeEventListener("scroll", stopHero);
+      localTimers.forEach(clearTimeout);
       io?.disconnect();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // Hero row visual state (ports renderVals.row()).
-  const heroRow = (i: number, handle: string | null): RowVis => {
-    const on = hover !== null ? hover === i : auto === i;
-    const dim = hover === null && auto !== -1 && !on;
-    return {
-      on,
-      dim,
-      z: on ? 2 : 1,
-      t: on ? "scale(1.045)" : "scale(1)",
-      s: on
-        ? "0 14px 34px 0 rgba(70, 45, 20, 0.15), 0 0 0 1px rgba(70, 45, 20, 0.05)"
-        : "0 0 0 0 rgba(70, 45, 20, 0)",
-      o: dim ? 0.45 : 1,
-      sealScale: on ? "scale(1.16)" : "scale(1)",
-      val: on ? "#1C1917" : "#6F6860",
-      chars: Array.from(handle || "").map((ch, j) => ({
-        ch,
-        pad: on ? "2.5px" : "0px",
-        color: on ? "#1C1917" : "#6F6860",
-        delay: on ? `${j * 35}ms` : "0ms",
-      })),
-    };
-  };
 
   const active = picked !== null ? picked : step - 1;
   const tile = (i: number) => ({
@@ -241,51 +158,9 @@ export default function Home() {
         : "0 0 0 0 rgba(70, 45, 20, 0)",
   });
 
-  const hx = heroRow(0, "@alice");
-  const hn = heroRow(1, null);
-  const hw = heroRow(2, "alice.com");
-
-  const rowCharSpan = (r: RowVis) => (
-    <span aria-hidden="true" style={{ marginLeft: "auto", display: "inline-flex", fontSize: 14, whiteSpace: "nowrap" }}>
-      {r.chars.map((c, j) => (
-        <span
-          key={j}
-          style={{
-            display: "inline-block",
-            padding: `0 ${c.pad}`,
-            color: c.color,
-            transition: `padding 0.5s ${EASE} ${c.delay}, color 0.5s ease ${c.delay}`,
-          }}
-        >
-          {c.ch}
-        </span>
-      ))}
-    </span>
-  );
-
-  const heroRowStyle = (r: RowVis): CSSProperties => ({
-    position: "relative",
-    zIndex: r.z,
-    display: "flex",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 52,
-    margin: "0 4px",
-    padding: "0 6px 0 8px",
-    borderRadius: 14,
-    background: "#FFFFFF",
-    transform: r.t,
-    boxShadow: r.s,
-    opacity: r.o,
-    transition: `transform 0.7s ${EASE}, box-shadow 0.7s ease, opacity 0.7s ease`,
-  });
-
-  const CONTENT: CSSProperties = {
-    width: "100%",
-    maxWidth: 1080,
-    margin: "0 auto",
-    boxSizing: "border-box",
-  };
+  // One shared content width for the header, hero and every section so their
+  // left/right edges line up.
+  const CONTENT: CSSProperties = { width: "100%", maxWidth: 1222, margin: "0 auto", boxSizing: "border-box" };
 
   // Close the "How it works" video on Escape.
   useEffect(() => {
@@ -300,8 +175,6 @@ export default function Home() {
   return (
     <div
       className="lp-home"
-      onPointerDown={stopHero}
-      onWheel={stopHero}
       style={{
         minHeight: "100vh",
         boxSizing: "border-box",
@@ -313,119 +186,89 @@ export default function Home() {
     >
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <SiteNav
+        maxWidth={1222}
+        logoHeight={54}
         links={[
           { label: "What you get", href: "#what" },
           { label: "Why it's yours", href: "#own" },
-          { label: "Pricing", href: "/pricing" },
+          { label: "How it works", href: "#how" },
           { label: "Sign in", href: "/app" },
         ]}
         cta={{ label: "Sign up", href: "/pricing" }}
       />
 
-      <main style={{ display: "flex", flexDirection: "column", gap: 112, padding: "40px 0 112px" }}>
+      <main style={{ display: "flex", flexDirection: "column", gap: 112, padding: "16px 0 112px" }}>
         {/* ── Hero ──────────────────────────────────────────────────────── */}
-        <section style={{ ...CONTENT, padding: "0 24px", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "48px 64px", isolation: "isolate" }}>
-          <div style={{ flex: "1 1 420px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
-            <h1 style={{ margin: 0, maxWidth: 430, fontSize: 80, lineHeight: 1.04, fontWeight: 700, letterSpacing: "-0.04em" }}>One name. Really you.</h1>
-            <p style={{ margin: 0, fontSize: 19, lineHeight: 1.5, color: "#3D3833", maxWidth: 480 }}>Link your accounts and prove each one is yours. No more fakes.</p>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 24px" }}>
-              <a href="/pricing" style={{ display: "inline-flex", alignItems: "center", height: 56, padding: "0 28px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Sign up</a>
+        <section className="hero" style={{ ...CONTENT, padding: "0 24px", display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "48px 40px", isolation: "isolate" }}>
+          <div className="hero-copy" style={{ flex: "1.35 1 560px", maxWidth: 700, minWidth: 0, paddingTop: 90, display: "flex", flexDirection: "column", gap: 36 }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 18 }}>
               <button
                 type="button"
                 onClick={() => setVideoOpen(true)}
-                style={{ display: "inline-flex", alignItems: "center", gap: 9, minHeight: 44, border: 0, background: "transparent", font: "inherit", fontSize: 16, fontWeight: 600, color: "#1C1917", cursor: "pointer", padding: 0 }}
+                style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px 0 7px", border: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px rgba(70, 45, 20, 0.16), 0 2px 8px rgba(70, 45, 20, 0.06)", font: "inherit", fontSize: 13.5, fontWeight: 600, color: "#1C1917", cursor: "pointer" }}
               >
-                <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="#FF7B00"><path d="M8 5v14l11-7z" /></svg>
-                How it works
+                <span aria-hidden="true" style={{ flex: "0 0 22px", height: 22, borderRadius: "50%", background: "#1C1917", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <svg width="9" height="9" viewBox="0 0 24 24" fill="#FFFFFF"><path d="M7 4.5v15a1 1 0 0 0 1.52.85l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 7 4.5z" /></svg>
+                </span>
+                Watch how it works · {VIDEO_SECONDS}s
               </button>
+              <h1 style={{ margin: 0, fontSize: "clamp(52px, 8.4vw, 96px)", lineHeight: 0.98, fontWeight: 700, letterSpacing: "-0.05em" }}>One name.<br />Really you.</h1>
             </div>
-            <p style={{ margin: "-8px 0 0", fontSize: 14, color: "#6F6860" }}>No email needed.</p>
-            <div style={{ marginTop: 8, display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 14px" }}>
+            <p style={{ margin: 0, fontSize: "clamp(17px, 2.2vw, 20px)", lineHeight: 1.5, color: "#3D3833", maxWidth: "40ch" }}>A keyname like <span style={{ fontFamily: MONO, fontWeight: 500, fontSize: "0.92em" }}>alice@bitcoin</span> is your permanent address online. Whatever platforms come and go, people can always find the real you.</p>
+
+            <div className="hero-lookup" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+              <label htmlFor="hero-lookup-input" style={{ fontSize: 14, fontWeight: 600, color: "#1C1917" }}>Look up a keyname, or register yours</label>
               <form
-                style={{ flex: "0 1 300px", minWidth: 0, display: "flex", alignItems: "center", gap: 8, height: 52, padding: "0 4px 0 16px", boxSizing: "border-box", background: "#FFFFFF", borderRadius: 999, boxShadow: "0 1px 2px rgba(70, 45, 20, 0.06), 0 6px 18px rgba(70, 45, 20, 0.06)" }}
+                style={{ width: "100%", maxWidth: 500, minWidth: 0, display: "flex", alignItems: "center", gap: 8, height: 60, padding: "0 8px 0 18px", boxSizing: "border-box", background: "#FFFFFF", borderRadius: 999, boxShadow: "inset 0 0 0 1.5px #1C1917, 0 6px 16px rgba(70, 45, 20, 0.06)" }}
                 onSubmit={(e) => { e.preventDefault(); go(value); }}
               >
-                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6F6860" strokeWidth="2" strokeLinecap="round" style={{ flex: "0 0 18px" }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                {/* The keyname glyph (single-zigzag @) — same mark as the app's
+                    Keynames tab; ring + swirl paths are the canonical 48-unit form. */}
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 42 42" fill="none" stroke="#6F6860" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 20px" }}>
+                  <path d="M23.9999 15.7377C23.9999 18.4539 21.798 20.6557 19.0819 20.6557C16.3657 20.6557 14.1638 18.4539 14.1638 15.7377C14.1638 13.0215 16.3657 10.8197 19.0819 10.8197C21.798 10.8197 23.9999 13.0215 23.9999 15.7377Z" />
+                  <path d="M24.0001 10.8197V17.7049C24.0001 18.7484 24.4146 19.7491 25.1525 20.487C25.8903 21.2248 26.891 21.6393 27.9345 21.6393C28.978 21.6393 29.9787 21.2248 30.7166 20.487C31.4544 19.7491 31.8689 18.7484 31.8689 17.7049V15.7377C31.8689 13.2087 31.119 10.7365 29.714 8.63369C28.3089 6.5309 26.3119 4.89197 23.9754 3.92416C21.6389 2.95635 19.0679 2.70313 16.5875 3.19652C14.107 3.6899 11.8286 4.90773 10.0404 6.69601C8.25209 8.48429 7.03425 10.7627 6.54087 13.2431C6.04748 15.7235 6.30071 18.2945 7.26852 20.631C8.23632 22.9675 9.87525 24.9646 11.978 26.3696C14.0808 27.7747 16.5531 28.5246 19.0821 28.5246C23.4099 28.5246 25.5739 29.3115 28.1312 31.8689L29.705 33.4426L23.8034 39.3443H35.6067" />
+                </svg>
                 <input
+                  id="hero-lookup-input"
                   type="text"
                   aria-label="Look up a keyname"
-                  placeholder="Look up a keyname"
+                  placeholder="alice@bitcoin"
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
-                  style={{ flex: "1 1 auto", minWidth: 0, height: 44, border: 0, outline: 0, background: "transparent", font: "inherit", fontSize: 15, color: "#1C1917" }}
+                  style={{ flex: "1 1 auto", minWidth: 0, height: 44, border: 0, outline: 0, background: "transparent", fontFamily: MONO, fontSize: 16, color: "#1C1917" }}
                 />
-                <button type="submit" aria-label="Look up" style={{ flex: "0 0 44px", height: 44, border: 0, borderRadius: "50%", background: "#F6F2EC", color: "#1C1917", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
-                  <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-                </button>
+                <button type="submit" style={{ flex: "0 0 auto", height: 44, padding: "0 22px", border: 0, borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, cursor: "pointer" }}>Search</button>
               </form>
-              <span style={{ fontSize: 14, color: "#6F6860" }}>Try <a href="/buffrr@bitcoin" style={{ display: "inline-flex", alignItems: "center", minHeight: 44, fontWeight: 600, color: "#1C1917" }}>buffrr@bitcoin</a></span>
-            </div>
-          </div>
-
-          {/* Hero deck — the alice card up front, theme cards behind it. Click a
-              back card to bring it forward; the stack reshuffles. */}
-          <div className="hstack" aria-label="Example pages — click one to bring it forward">
-            <div className="hglow" aria-hidden style={{ backgroundColor: DECK_GLOW[ord[0]] }} />
-            <div className="hcard" onClick={deckCard(0).pick} style={deckCard(0).style}>
-              <div className="hfloat">
-                <div className="hbf2" style={{ width: 280, boxSizing: "border-box", background: "#FFFFFF", borderRadius: 32, boxShadow: "0 2px 4px rgba(70, 45, 20, 0.05), 0 28px 64px rgba(70, 45, 20, 0.12)", padding: "28px 8px 8px", display: "flex", flexDirection: "column", alignItems: "center" }}>
-                  <div aria-hidden="true" style={{ width: 72, height: 72, borderRadius: "50%", background: "linear-gradient(160deg, #9BA7E4 0%, #7785D2 100%)", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 27, fontWeight: 600, letterSpacing: "-0.03em" }}>al</div>
-                  <p style={{ margin: "14px 0 0", fontSize: 22, fontWeight: 700, letterSpacing: "-0.03em" }}>alice@bitcoin</p>
-                  <div style={{ marginTop: 6, display: "inline-flex", alignItems: "center", gap: 5, color: "#197A43", fontSize: 14, fontWeight: 600 }}><Seal fill="#23995A" /> Sovereign</div>
-                  <div style={{ alignSelf: "stretch", marginTop: 20, display: "flex", flexDirection: "column" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 60, margin: "0 2px 8px", padding: "0 10px", borderRadius: 18, background: "#FBF6EF" }}>
-                      <span aria-hidden="true" style={{ flex: "0 0 34px", height: 34, borderRadius: "50%", background: "#E66C1A", display: "flex", alignItems: "center", justifyContent: "center" }}><IconBolt /></span>
-                      <span style={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                        <span style={{ fontSize: 15, fontWeight: 600 }}>Pay alice</span>
-                        <span style={{ fontSize: 13, color: "#6F6860" }}>Opens your wallet</span>
-                      </span>
-                    </div>
-                    <div onMouseEnter={() => setHover(0)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hx)}>
-                      <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#111111", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconX /></span>
-                      <span style={{ fontSize: 15, fontWeight: 500 }}>X</span>
-                      {rowCharSpan(hx)}
-                      <span style={{ display: "inline-flex", transform: hx.sealScale, transition: `transform 0.7s ${EASE} 0.35s` }}>
-                        <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.5s both" }}><Seal size={20} fill="#E66C1A" /></span>
-                      </span>
-                    </div>
-                    <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 50 }} />
-                    <div onMouseEnter={() => setHover(1)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hn)}>
-                      <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#8B5CF6", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, fontWeight: 700, lineHeight: 1 }}>n</span>
-                      <span style={{ fontSize: 15, fontWeight: 500 }}>Nostr</span>
-                      <span style={{ marginLeft: "auto", fontSize: 14, color: hn.val, transition: "color 0.7s ease", whiteSpace: "nowrap" }}>npub1sn0w…jdv9</span>
-                      <span style={{ display: "inline-flex", transform: hn.sealScale, transition: `transform 0.7s ${EASE} 0.35s` }}>
-                        <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.65s both" }}><Seal size={20} fill="#E66C1A" /></span>
-                      </span>
-                    </div>
-                    <div aria-hidden="true" style={{ height: 1, background: "#F1ECE5", marginLeft: 50 }} />
-                    <div onMouseEnter={() => setHover(2)} onMouseLeave={() => setHover(null)} style={heroRowStyle(hw)}>
-                      <span aria-hidden="true" style={{ flex: "0 0 28px", height: 28, borderRadius: 8, background: "#5B8DEF", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}><IconGlobe /></span>
-                      <span style={{ fontSize: 15, fontWeight: 500 }}>Website</span>
-                      {rowCharSpan(hw)}
-                      <span style={{ display: "inline-flex", transform: hw.sealScale, transition: `transform 0.7s ${EASE} 0.35s` }}>
-                        <span style={{ display: "inline-flex", animation: "nachoPop 0.4s 0.8s both" }}><Seal size={20} fill="#E66C1A" /></span>
-                      </span>
-                    </div>
-                  </div>
-                </div>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, fontSize: 14, color: "#6F6860" }}>
+                <span>Try a real one:</span>
+                {["buffrr@bitcoin", "mike@bitcoin"].map((h) => (
+                  <a key={h} href={`/${h}`} style={{ display: "inline-flex", alignItems: "center", height: 36, padding: "0 14px", borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px rgba(70, 45, 20, 0.14)", fontFamily: MONO, fontSize: 14, fontWeight: 500, color: "#1C1917", textDecoration: "none" }}>{h}</a>
+                ))}
               </div>
             </div>
-            {DECK_THEMES.map((t, idx) => {
-              const d = deckCard(idx + 1);
-              return (
-                <div key={idx} className="hcard" onClick={d.pick} style={d.style}>
-                  <div className="hfloat"><ThemeCard handle={t.handle} record={t.record} /></div>
-                </div>
-              );
-            })}
+
+            <p style={{ margin: 0, display: "inline-flex", alignItems: "center", gap: 9, fontSize: 16, fontWeight: 500, color: "#3D3832" }}>
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D9821E" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "0 0 18px" }}><circle cx="8" cy="15" r="4.5" /><path d="M11.2 12.8l7.3-7.3M15.5 8.5l2.4 2.4M13 11l2 2" /></svg>
+              Sign up with a passkey. No email, no password.
+            </p>
+          </div>
+
+          {/* The animated 3D phone — key → name → profile → proof. */}
+          <HeroPhone />
+
+          {/* Trust bar — full-width row under the hero, same content box. */}
+          <div className="hero-stats" style={{ flex: "1 1 100%", width: "100%", borderTop: "1px solid rgba(70, 45, 20, 0.12)", paddingTop: 34, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "28px 32px" }}>
+            {HERO_STATS.map((s) => (
+              <div key={s.title} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", color: "#1C1917" }}>{s.title}</h3>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, color: "#6F6860" }}>{s.body}</p>
+              </div>
+            ))}
           </div>
         </section>
-
-        {/* ── Look who's here (theme carousel) ──────────────────────────── */}
-        <HandleShowcase contentStyle={CONTENT} />
 
         {/* ── Proof, not just links ─────────────────────────────────────── */}
         <ProofSection contentStyle={CONTENT} />

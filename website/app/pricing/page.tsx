@@ -134,7 +134,7 @@ export default function Pricing() {
                 <QualRow badge={<QualBadge bg="#F6D24A" color="#1C1917">SN</QualBadge>} name="Stacker News" req="100,000+ sats stacked" />
               </ul>
               <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-                <a href="/claim" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#FFFFFF", color: INK, boxShadow: "inset 0 0 0 2px #1C1917", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname free</a>
+                <a href="/app?claim=free" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#FFFFFF", color: INK, boxShadow: "inset 0 0 0 2px #1C1917", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname free</a>
                 <p style={{ margin: 0, textAlign: "center", fontSize: 14, color: MUTED }}>Verify here and it&apos;s yours.</p>
               </div>
             </div>

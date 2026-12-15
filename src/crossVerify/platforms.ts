@@ -77,10 +77,12 @@ const stripAt = (s: string) => s.trim().replace(/^@+/, "");
 const stripAtLower = (s: string) => stripAt(s).toLowerCase();
 
 // The Nacho Telegram notary bot + its x-only pubkey (hex) we pin in
-// `trusted_notaries`. TODO(prove): fill with the real bot username and the
-// bot's crossverify/notary/v1 signing key before shipping Telegram.
-export const NACHO_TG_BOT = "NachoVerifyBot"; // placeholder
-export const NACHO_TG_NOTARY_PUBKEY_HEX = ""; // placeholder — 32-byte x-only hex
+// `trusted_notaries`. The notary runs in the nacho web server (website/lib/notary/*);
+// the app creates a challenge + polls it over the network (see ./telegram.ts) and
+// verifies the returned proof on-device against this pinned key.
+export const NACHO_TG_BOT = "NachoVerifyBot";
+export const NACHO_TG_NOTARY_PUBKEY_HEX =
+  "b0fbde5591632d57971d423748c659eb5459a42ee8faa42751073463ee043423";
 
 const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
   github: {
@@ -294,10 +296,9 @@ const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
           `You'll be returned to nacho automatically.`,
         ],
         copyText: null,
-        // start payload carries the handle so the bot signs the right message.
-        openUrl: ({ handle }) =>
-          `https://t.me/${NACHO_TG_BOT}?start=${encodeURIComponent(handle)}`,
-        openLabel: "Open Nacho bot",
+        // The challenge flow opens t.me/<bot>?start=<token> itself (see
+        // ProveRecord's verifyTelegram); no static link here.
+        openUrl: null,
         artifact: "telegramNotary",
       },
     ],

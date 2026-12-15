@@ -2010,7 +2010,7 @@ PODS:
     - React-utils (= 0.86.2)
     - ReactNativeDependencies
   - ReactNativeDependencies (0.86.2)
-  - ReactNativeLibveritas (0.4.6):
+  - ReactNativeLibveritas (0.5.0):
     - hermes-engine
     - RCTRequired
     - RCTTypeSafety
@@ -2838,7 +2838,7 @@ SPEC CHECKSUMS:
   ReactCodegen: 3bbb7de19774794a7428ef623a7b777106cf3737
   ReactCommon: 9002f006f571256348994183f7d4387aa7cf84e8
   ReactNativeDependencies: 2bd6854ade79bf1b60586d1ab7813a389df1b6bf
-  ReactNativeLibveritas: 52b7b70baae145ed2e86daeb6fc214f323d94766
+  ReactNativeLibveritas: 1ac7a586083913bcac5df6000c6f79e831d42f26
   ReactNativePasskeys: 6d48d3d4a7dbe674e325ae632e820053a068f9fe
   RNCAsyncStorage: 2ad919e88b8bc2cd80e8697ce66d04d006743283
   RNCMaskedView: eb2b2e538afa907f05a5848a1a1ac26092e6fec9

@@ -1,7 +1,8 @@
 import React from "react";
 import { View, Text, StyleSheet } from "react-native";
-import Svg, { Defs, LinearGradient, Stop, Circle, Rect, Path } from "react-native-svg";
-import { AtSign, AlertCircle } from "@/ui/icons";
+import Svg, { Rect, Path, SvgXml } from "react-native-svg";
+import { AlertCircle } from "@/ui/icons";
+import { keynameAvatarSvg } from "@/ui/keynameAvatar";
 import type { Tokens } from "@/profileTheme";
 import type { Pill } from "@/handleTile";
 
@@ -37,25 +38,13 @@ export function SharedProfileHeader({
   tokens: Tokens;
 }) {
   const text = tokens.text;
-  const [avTop, avBottom] = tokens.dark ? ["#555265", "#2D283F"] : ["#A6BFDE", "#7580BA"];
   const statusColor = unverified ? "#D9534F" : pill.fg;
   const showStatus = unverified || sovereign;
 
   return (
     <View style={styles.wrap}>
       <View style={{ width: 76, height: 76 }}>
-        <Svg width={76} height={76}>
-          <Defs>
-            <LinearGradient id="shAv" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={avTop} />
-              <Stop offset="1" stopColor={avBottom} />
-            </LinearGradient>
-          </Defs>
-          <Circle cx={38} cy={38} r={38} fill="url(#shAv)" />
-        </Svg>
-        <View style={[StyleSheet.absoluteFill, styles.center]}>
-          <AtSign size={38} color="#FFFFFF" />
-        </View>
+        <SvgXml xml={keynameAvatarSvg(handle, 76, "knsh" + handle.replace(/[^a-z0-9]/gi, ""))} width={76} height={76} />
       </View>
 
       <Text style={{ marginTop: 8, fontSize: 22, fontWeight: "700", color: text }}>{handle}</Text>
@@ -72,6 +61,5 @@ export function SharedProfileHeader({
 
 const styles = StyleSheet.create({
   wrap: { alignItems: "center", paddingTop: 10, paddingBottom: 12 },
-  center: { alignItems: "center", justifyContent: "center" },
   row: { marginTop: 6, flexDirection: "row", alignItems: "center", gap: 6 },
 });

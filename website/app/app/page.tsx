@@ -26,6 +26,9 @@ export default function AppPage() {
   const [claimNotice, setClaimNotice] = useState<string | null>(null);
   // A deep-link intent from the marketing pages, pending a session.
   const [intent, setIntent] = useState<null | "claim" | "shop">(null);
+  // A keyname to pre-search in the shop (e.g. from a "not found" profile's "Get
+  // this keyname"); survives the sign-in gate since it lives in state.
+  const [shopName, setShopName] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const revalidated = useRef(false);
 
@@ -61,8 +64,11 @@ export default function AppPage() {
       const want = q.get("claim") ? "claim" : q.get("add") === "shop" ? "shop" : null;
       if (want) {
         setIntent(want);
+        const name = q.get("name");
+        if (name) setShopName(name);
         q.delete("claim");
         q.delete("add");
+        q.delete("name");
         const qs = q.toString();
         history.replaceState(null, "", location.pathname + (qs ? `?${qs}` : ""));
       }
@@ -179,16 +185,9 @@ export default function AppPage() {
           </div>
         </div>
         <main className="lp-manage lp-manage--center">
-          {intent && (
-            <div className="mg-nudge" style={{ background: "#fff7ec", borderColor: "#f2dcc0", marginBottom: 14 }}>
-              <p className="mg-nudge-body" style={{ color: "#8a5a1e", margin: 0 }}>
-                {intent === "claim"
-                  ? "Sign in to get your keyname — or create a new account below."
-                  : "Sign in or create an account to buy a keyname."}
-              </p>
-            </div>
-          )}
-          <SignIn onSignedIn={update} />
+          {/* No separate banner — the buy/claim context lives in the card's own
+              subtitle (see SignIn's `purpose`), matching the account-screen design. */}
+          <SignIn onSignedIn={update} purpose={intent ? "signup" : "signin"} />
         </main>
         {foot}
       </>
@@ -231,6 +230,7 @@ export default function AppPage() {
         onSessionChange={update}
         onBack={() => setView("dashboard")}
         onSetup={(h) => { setView("dashboard"); setEditing(h); }}
+        initialQuery={shopName}
       />
     );
   } else if (view === "redeem") {
@@ -252,6 +252,7 @@ export default function AppPage() {
           onSessionChange={update}
           onBack={() => setDrawerOpen(true)}
           onSetup={(h) => { setView("dashboard"); setEditing(h); }}
+          initialQuery={shopName}
         />
       ) : null;
   }

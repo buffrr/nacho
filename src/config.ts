@@ -19,6 +19,9 @@ export type NetConfig = {
   seeds: string[];
   // atbitcoin API base URL (…/api) for search / reserve / claim.
   apiUrl: string;
+  // nacho web server origin — hosts the Telegram notary (/api/telegram/*).
+  // Override for local dev (e.g. http://192.168.x.x:3000 to reach a laptop).
+  notaryUrl: string;
 };
 
 export const DEFAULT_NET_CONFIG: NetConfig = {
@@ -31,6 +34,7 @@ export const DEFAULT_NET_CONFIG: NetConfig = {
     "https://relay-atlas.spacesprotocol.org",
   ],
   apiUrl: "https://atbitcoin.com/api",
+  notaryUrl: "https://nacho.io",
 };
 
 const KV_KEY = "net_config";
@@ -44,6 +48,7 @@ function merge(saved: Partial<NetConfig> | null): NetConfig {
     anchorRelays: saved.anchorRelays ?? DEFAULT_NET_CONFIG.anchorRelays,
     seeds: saved.seeds ?? DEFAULT_NET_CONFIG.seeds,
     apiUrl: saved.apiUrl ?? DEFAULT_NET_CONFIG.apiUrl,
+    notaryUrl: saved.notaryUrl ?? DEFAULT_NET_CONFIG.notaryUrl,
   };
 }
 
@@ -98,6 +103,11 @@ export function activeSeeds(): string[] | undefined {
 
 export function activeApiUrl(): string {
   return current.apiUrl || DEFAULT_NET_CONFIG.apiUrl;
+}
+
+// nacho web server origin (no trailing slash) for the Telegram notary endpoints.
+export function activeNotaryUrl(): string {
+  return (current.notaryUrl || DEFAULT_NET_CONFIG.notaryUrl).replace(/\/+$/, "");
 }
 
 // A short, stable tag of the active endpoints, used to namespace persisted trust

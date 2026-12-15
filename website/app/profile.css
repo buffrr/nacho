@@ -35,6 +35,12 @@ body:has(.lp-profile) {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+/* "Lights on" reveal: a black veil over the already-rendered profile lifts away
+   (opacity 1→0 is identical to a brightness 0→1 ramp, but animates reliably). */
+@keyframes nachoLightsOn {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
 /* The loading interstitial's self-drawing keyname glyph. The two strokes draw
    on, hold, then draw off on a loop, so the animation itself is the spinner. */
 .ld-draw path { stroke-dasharray: 1 1.2; animation: 2.6s cubic-bezier(.65, 0, .35, 1) infinite; }
