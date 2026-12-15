@@ -15,33 +15,30 @@ import CertificateView from "./CertificateView";
 import { pendingRecordsFor, clearPendingRecords } from "./pendingRecords";
 import Appearance from "./Appearance";
 import LivePreview from "./LivePreview";
-import { validate, minimal, type ThemeRecord } from "@/lib/theme/theme";
+import { parseThemeValue, serializeTint, tintDefault, type TintRecord } from "@/lib/theme/tint";
 import type { WebSession, HandleEntry, PreviewRec } from "./types";
 
 // The theme lives in a txt:theme record. It's managed by the Appearance tab, not
 // shown among the editable rows, and re-attached on publish.
 const THEME_KEY = "theme";
-function splitTheme(records: EditableRecord[]): { theme: ThemeRecord | null; rest: EditableRecord[] } {
-  let theme: ThemeRecord | null = null;
+function splitTheme(records: EditableRecord[]): { theme: TintRecord | null; rest: EditableRecord[] } {
+  let theme: TintRecord | null = null;
   const rest: EditableRecord[] = [];
   for (const rec of records) {
     if (rec.type === "txt" && rec.key === THEME_KEY) {
-      try { theme = validate(JSON.parse(rec.value[0] ?? "")); } catch { theme = null; }
+      theme = parseThemeValue(rec.value[0]);
       continue;
     }
     rest.push(rec);
   }
   return { theme, rest };
 }
-// A theme record worth publishing (not the trivial "base nacho only" default).
-function themeRecordValue(theme: ThemeRecord | null): string | null {
-  if (!theme) return null;
-  const m = minimal(theme);
-  const keys = Object.keys(m).filter((k) => k !== "v");
-  if (keys.length === 0 || (keys.join() === "base" && (m.base ?? "nacho") === "nacho")) return null;
-  return JSON.stringify(m);
+// A tint worth publishing (not the Default: strength off and no icon tinting).
+function themeRecordValue(theme: TintRecord | null): string | null {
+  if (!theme || (theme.strength <= 0 && !theme.tintIcons)) return null;
+  return serializeTint(theme);
 }
-const themeKey = (t: ThemeRecord | null) => (t ? JSON.stringify(minimal(t)) : "");
+const themeKey = (t: TintRecord | null) => (t ? serializeTint(t) : "");
 
 // One editable row = a single (type, key, value). Multi-value records flatten to
 // one row per value on load and regroup by (type,key) on publish, so nothing is
@@ -215,8 +212,8 @@ export default function HandleEditor({
   const dirtyRef = useRef(false); // read inside async revalidation without stale closure
   const [tab, setTab] = useState<"records" | "appearance" | "certificate">("records");
   const [previewOpen, setPreviewOpen] = useState(false); // mobile: preview in a sheet
-  const [theme, setTheme] = useState<ThemeRecord | null>(null);
-  const loadedThemeRef = useRef<ThemeRecord | null>(null); // for Reset + dirty check
+  const [theme, setTheme] = useState<TintRecord | null>(null);
+  const loadedThemeRef = useRef<TintRecord | null>(null); // for Reset + dirty check
   const [adding, setAdding] = useState(false);
   const [addQuery, setAddQuery] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -365,7 +362,7 @@ export default function HandleEditor({
   const previewRecs: PreviewRec[] = rows.map((r) => ({ type: r.type, key: r.key, value: r.value, verified: !!r.verified }));
 
   const themeDirty = themeKey(theme) !== themeKey(loadedThemeRef.current);
-  const changeTheme = (next: ThemeRecord) => {
+  const changeTheme = (next: TintRecord) => {
     setTheme(next);
     touched();
   };
@@ -671,7 +668,8 @@ export default function HandleEditor({
             <div className="mg-card"><p className="mg-sub" style={{ margin: 0 }}>{loadError}</p></div>
           ) : tab === "appearance" ? (
             <Appearance
-              value={theme ?? { v: 1 }}
+              value={theme ?? tintDefault()}
+              handle={handle}
               onChange={changeTheme}
               onReset={resetTheme}
               dirty={themeDirty}

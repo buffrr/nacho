@@ -3,17 +3,18 @@
 import { recordMeta, recordGroup, glyphBackground, displayValue } from "@/lib/records";
 import { KeynameAvatar } from "../KeynameAvatar";
 import { Icon } from "@/lib/icons";
-import { resolve, type ThemeRecord } from "@/lib/theme/theme";
-import { toCssVars } from "@/lib/theme/web";
-import { FONT_HREF } from "@/lib/theme/fonts";
-import { ThemedProfile } from "../[handle]/ThemedProfile";
-import type { Data } from "../ProfileCard";
+import { resolveTint, type TintRecord } from "@/lib/theme/tint";
 import type { PreviewRec } from "./types";
-import "@/lib/theme/theme.css";
 
-
-function Glyph({ type, recKey, size = 30 }: { type: string; recKey: string; size?: number }) {
+function Glyph({ type, recKey, size = 30, ink }: { type: string; recKey: string; size?: number; ink?: { chip: string; fg: string } | null }) {
   const meta = recordMeta(type, recKey);
+  if (ink) {
+    return (
+      <span className="mg-glyph" style={{ width: size, height: size, background: ink.chip, color: ink.fg }} aria-hidden="true">
+        <Icon name={meta.icon} size={Math.round(size * 0.52)} />
+      </span>
+    );
+  }
   if (meta.icon === "hackernews") {
     return (
       <span className="mg-glyph" style={{ width: size, height: size, background: "#e8e8ec", color: "#1c1917", fontSize: Math.round(size * 0.35), fontWeight: 700 }} aria-hidden="true">HN</span>
@@ -26,57 +27,15 @@ function Glyph({ type, recKey, size = 30 }: { type: string; recKey: string; size
   );
 }
 
-function WobbleDefs() {
-  const seeds = [3, 10, 17, 24];
-  return (
-    <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute" }}>
-      <defs>
-        {seeds.map((seed, i) => (
-          <filter key={i} id={`nacho-wq${i}`} x="-10%" y="-30%" width="120%" height="160%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={seed} result="n" />
-            <feDisplacementMap in="SourceGraphic" in2="n" scale={5} />
-          </filter>
-        ))}
-      </defs>
-    </svg>
-  );
-}
-
-// The live preview — the real profile at 300px, in a plain 1px-outlined card
-// (no phone bezel, so a dark theme fills only the card). Themed pages render the
-// shared ThemedProfile (resolver-driven seal + Pay); the default renders a
-// compact centred profile.
-export default function LivePreview({ handle, recs, theme }: { handle: string; recs: PreviewRec[]; theme?: ThemeRecord | null }) {
-  const t = resolve(theme ?? null);
-
-  if (!t.isDefault) {
-    const withValue = recs.filter((r) => r.value.trim());
-    const data: Data = {
-      handle,
-      found: true,
-      sovereign: true,
-      records: withValue.map((r) => ({ type: r.type, key: r.key, value: [r.value.trim()] })),
-    };
-    const outcomes: Record<string, { status: "verified"; platform: string; account: string; source: string; via: "platform"; accountId: null }> = {};
-    for (const r of withValue) {
-      if (r.verified) outcomes[`${r.type}:${r.key}:${r.value.trim()}`] = { status: "verified", platform: r.key, account: r.value.trim(), source: "preview", via: "platform", accountId: null };
-    }
-    const fontHref = FONT_HREF[t.font.name];
-    return (
-      <div className="mg-prev-card lp-profile mg-prev-themed" data-details={t.details ?? undefined} style={{ position: "relative", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font)", ...(toCssVars(t) as React.CSSProperties) }}>
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        {fontHref && <link rel="stylesheet" href={fontHref} />}
-        {t.fx.wobble && <WobbleDefs />}
-        {t.fx.scanlines && <div className="nacho-scanlines" aria-hidden />}
-        {t.details === "amber" && <div className="nacho-vignette" aria-hidden />}
-        {/* Render the profile at full page width, then shrink to the column with
-            `zoom` (collapses layout height, so no wrapping and no empty gap). */}
-        <div className="mg-prev-zoom">
-          <div className="mg-prev-pagepad"><ThemedProfile data={data} t={t} outcomes={outcomes} /></div>
-        </div>
-      </div>
-    );
-  }
+// The live preview — the real profile at ~300px in a plain outlined card. A tint
+// recolours the card (page + wash + secondary) and, with icon tinting, the glyphs.
+export default function LivePreview({ handle, recs, theme }: { handle: string; recs: PreviewRec[]; theme?: TintRecord | null }) {
+  const tint = resolveTint(theme ?? null, handle, false);
+  const ink = tint.tintIcons ? { chip: tint.iconChip, fg: tint.iconFg } : null;
+  const cardStyle: React.CSSProperties | undefined = tint.isDefault
+    ? undefined
+    : { background: `radial-gradient(120% 200px at 50% -24px, ${tint.wash}, ${tint.page})`, color: tint.text };
+  const mutedStyle: React.CSSProperties | undefined = tint.isDefault ? undefined : { color: tint.secondary };
 
   const withValue = recs.filter((r) => r.value.trim());
   const note = withValue.find((r) => recordGroup(r.key, recordMeta(r.type, r.key)) === "note");
@@ -90,9 +49,9 @@ export default function LivePreview({ handle, recs, theme }: { handle: string; r
     const meta = recordMeta(r.type, r.key);
     return (
       <div key={`${r.type}:${r.key}:${i}`} className="mg-prev-row">
-        <Glyph type={r.type} recKey={r.key} size={30} />
+        <Glyph type={r.type} recKey={r.key} size={30} ink={ink} />
         <span className="mg-prev-row-label">{meta.label}</span>
-        <span className="mg-prev-row-val">{displayValue(r.key, r.value)}</span>
+        <span className="mg-prev-row-val" style={mutedStyle}>{displayValue(r.key, r.value)}</span>
         {r.verified && (
           <svg width="14" height="14" viewBox="0 0 24 24" aria-label="Verified" style={{ flex: "0 0 14px" }}>
             <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" />
@@ -105,31 +64,31 @@ export default function LivePreview({ handle, recs, theme }: { handle: string; r
   };
 
   return (
-    <div className="mg-prev-card mg-prev-card--default">
+    <div className="mg-prev-card mg-prev-card--default" style={cardStyle}>
       <div className="mg-prev-av"><KeynameAvatar name={handle} size={56} /></div>
       <p className="mg-prev-handle">{handle}</p>
       <p className="mg-prev-sov">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#197a43" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
         Sovereign
       </p>
-      {note && <p className="mg-prev-bio">{note.value}</p>}
+      {note && <p className="mg-prev-bio" style={mutedStyle}>{note.value}</p>}
 
       <div className="mg-prev-rows">
         {pay && (
           <div className="mg-prev-pay">
-            <Glyph type={pay.type} recKey={pay.key} size={34} />
+            <Glyph type={pay.type} recKey={pay.key} size={34} ink={ink} />
             <span className="mg-prev-pay-main">
               <span className="mg-prev-pay-title">Pay {name}</span>
-              <span className="mg-prev-pay-sub">Opens your wallet</span>
+              <span className="mg-prev-pay-sub" style={mutedStyle}>Opens your wallet</span>
             </span>
           </div>
         )}
-        {verified.length > 0 && <p className="mg-prev-group">Verified accounts</p>}
+        {verified.length > 0 && <p className="mg-prev-group" style={mutedStyle}>Verified accounts</p>}
         {verified.map(row)}
-        {others.length > 0 && <p className="mg-prev-group">Other links</p>}
+        {others.length > 0 && <p className="mg-prev-group" style={mutedStyle}>Other links</p>}
         {others.map(row)}
         {list.length === 0 && !pay && !note && (
-          <p className="mg-prev-empty">Add records to build your page.</p>
+          <p className="mg-prev-empty" style={mutedStyle}>Add records to build your page.</p>
         )}
       </div>
     </div>
