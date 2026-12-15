@@ -167,8 +167,10 @@ export function ProfilePage({
       data-details={t.details ?? undefined}
       style={{
         ...WRAP,
-        background: "var(--bg)",
-        color: "var(--text)",
+        // Default (untinted) profiles use the new neutral design; themed profiles
+        // keep their theme background until the tint theming lands on web.
+        background: t.isDefault ? "#F5F5F7" : "var(--bg)",
+        color: t.isDefault ? "#1C1917" : "var(--text)",
         fontFamily: "var(--font)",
         position: "relative",
         ...(toCssVars(t) as React.CSSProperties),
@@ -194,10 +196,11 @@ export function ProfilePage({
       <header style={{ position: "relative", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "14px 20px" }}>
         <a href="/" aria-label="nacho" style={{ display: "flex", alignItems: "center", minHeight: 44, color: "var(--text)", textDecoration: "none" }}><Logo height={36} /></a>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <button id="profile-share" type="button" aria-label="Share this profile" style={{ width: 44, height: 44, border: 0, borderRadius: "50%", background: "transparent", color: "var(--text)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", padding: 0 }}>
+          <button id="profile-share" type="button" aria-label="Share this profile" style={{ height: 40, padding: "0 16px 0 12px", border: 0, borderRadius: 999, background: "#1C1917", color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 8, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
             <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V18a2.5 2.5 0 0 0 2.5 2.5h9A2.5 2.5 0 0 0 19 18v-5.5" /></svg>
+            <span>Share</span>
           </button>
-          <a href="/#get" style={{ display: "inline-flex", alignItems: "center", height: 40, padding: "0 16px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.08)", color: "#1C1917", fontWeight: 600, fontSize: 14, textDecoration: "none" }}>Get the app</a>
+          <a href="/#get" style={{ display: "inline-flex", alignItems: "center", height: 40, padding: "0 16px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(0, 0, 0, 0.08)", color: "#1C1917", fontWeight: 600, fontSize: 14, textDecoration: "none" }}>Get the app</a>
         </div>
       </header>
 
@@ -308,13 +311,13 @@ function NotFound({ handle, invalid, error }: { handle: string; invalid?: boolea
     <section style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 14, padding: "24px 8px" }}>
       <div aria-hidden="true" style={{ width: 80, height: 80, borderRadius: "50%", background: `linear-gradient(180deg, hsl(${hue} 12% 74%), hsl(${hue} 10% 62%))`, color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, fontWeight: 600 }}>{initials(handle)}</div>
       <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700, letterSpacing: "-0.03em", wordBreak: "break-word" }}>{handle}</h1>
-      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#6F6860", maxWidth: 320 }}>{message}</p>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#6E6E73", maxWidth: 320 }}>{message}</p>
       {!invalid && !error ? (
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, marginTop: 4 }}>
           {/* Register right here through nacho — the shop opens with this name
               already searched, so they see availability + add it to their cart. */}
           <a href={`/app?add=shop&name=${encodeURIComponent(handle.split("@")[0])}`} style={{ display: "inline-flex", alignItems: "center", height: 46, padding: "0 20px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get this keyname</a>
-          <a href="/#get" style={{ display: "inline-flex", alignItems: "center", height: 46, padding: "0 20px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.08)", color: "#1C1917", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get the app</a>
+          <a href="/#get" style={{ display: "inline-flex", alignItems: "center", height: 46, padding: "0 20px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(0, 0, 0, 0.08)", color: "#1C1917", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get the app</a>
         </div>
       ) : null}
     </section>
