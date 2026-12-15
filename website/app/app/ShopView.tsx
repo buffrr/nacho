@@ -293,13 +293,13 @@ export default function ShopView({
       <li key={keyBase} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 64, padding: "0 12px 0 20px", borderTop: "1px solid #F1EBE2" }}>
         <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 18, letterSpacing: "-0.01em", opacity: taken ? 0.45 : 1 }}>
           <span style={{ fontWeight: 700 }}>{name}</span>
-          <span style={{ fontWeight: 500, color: "#6F6860" }}>@{suffix}</span>
+          <span style={{ fontWeight: 500, color: "#6e6e73" }}>@{suffix}</span>
         </span>
         {taken ? (
-          <span style={{ paddingRight: 10, fontSize: 14, color: "#6F6860" }}>Taken</span>
+          <span style={{ paddingRight: 10, fontSize: 14, color: "#6e6e73" }}>Taken</span>
         ) : (
           <>
-            <span style={{ fontSize: 15, color: "#3D3833", whiteSpace: "nowrap" }}>{dollars(opts.price)} once</span>
+            <span style={{ fontSize: 15, color: "#3a3a3c", whiteSpace: "nowrap" }}>{dollars(opts.price)} once</span>
             {m && (
               <button type="button" onClick={() => toggleRow(m)} disabled={busy} aria-pressed={added} style={{ flex: "0 0 auto", minWidth: 96, height: 44, padding: "0 18px", border: 0, borderRadius: 999, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", background: added ? "#FFFFFF" : "#1C1917", color: added ? "#1C1917" : "#FFFFFF", boxShadow: "inset 0 0 0 1.5px #1C1917", opacity: busy ? 0.6 : 1 }}>
                 {busy ? "…" : added ? "✓ Added" : "Add"}
@@ -331,13 +331,13 @@ export default function ShopView({
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "24px 40px", paddingTop: firstTime ? 28 : 6, marginBottom: 28 }}>
         <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 12 }}>
           {firstTime ? (
-            <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 14px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70,45,20,.06)", fontSize: 13, fontWeight: 600, color: "#3D3833" }}>
+            <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 14px", borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(0, 0, 0,.06)", fontSize: 13, fontWeight: 600, color: "#3a3a3c" }}>
               <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#FFD25A" stroke="#111" strokeWidth="2" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg>You&apos;re in
             </span>
           ) : null}
           <h1 style={{ margin: 0, fontSize: "clamp(30px, 4.2vw, 44px)", lineHeight: 1.05, fontWeight: 700, letterSpacing: "-0.04em" }}>{firstTime ? "Now pick your first keyname." : "Add another keyname."}</h1>
           {firstTime ? null : (
-            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "#6F6860" }}>Grab another one and point it anywhere you like.</p>
+            <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: "#6e6e73" }}>Grab another one and point it anywhere you like.</p>
           )}
         </div>
         <div className="fstack" aria-hidden="true" style={{ flex: "0 0 300px", position: "relative", height: 210 }}>
@@ -375,7 +375,7 @@ export default function ShopView({
         <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
           <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
             {!firstTime && <label htmlFor="shopq" style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.02em" }}>Find your keyname</label>}
-            <form onSubmit={(e) => { e.preventDefault(); if (!q.trim()) { document.getElementById("shopq")?.focus(); return; } search(); }} style={{ display: "flex", alignItems: "center", gap: 8, height: firstTime ? 68 : 60, padding: `0 6px 0 ${firstTime ? 26 : 22}px`, borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)" }}>
+            <form onSubmit={(e) => { e.preventDefault(); if (!q.trim()) { document.getElementById("shopq")?.focus(); return; } search(); }} style={{ display: "flex", alignItems: "center", gap: 8, height: firstTime ? 68 : 60, padding: `0 6px 0 ${firstTime ? 26 : 22}px`, borderRadius: 999, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)" }}>
               <input id="shopq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a keyname" aria-label="Find your keyname" autoCapitalize="none" autoCorrect="off" spellCheck={false} style={{ flex: "1 1 auto", minWidth: 0, height: 48, border: 0, outline: 0, background: "transparent", font: "inherit", fontSize: 18, fontWeight: 500, color: "#1C1917" }} />
               <button type="submit" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: 48, padding: "0 22px", border: 0, borderRadius: 999, font: "inherit", fontSize: 15, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", background: "#1C1917", color: "#FFFFFF" }}>
                 {searching ? "…" : "Search"}
@@ -385,8 +385,8 @@ export default function ShopView({
           </section>
 
           {/* Results list */}
-          <section aria-label="Results" style={{ borderRadius: 24, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)", overflow: "hidden" }}>
-            <p role="status" style={{ margin: 0, padding: "16px 20px", fontSize: 14, color: "#6F6860" }}>{status}</p>
+          <section aria-label="Results" style={{ borderRadius: 24, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)", overflow: "hidden" }}>
+            <p role="status" style={{ margin: 0, padding: "16px 20px", fontSize: 14, color: "#6e6e73" }}>{status}</p>
             <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column" }}>
               {idle
                 ? allTlds.map((sfx) => row(`idle-${sfx}`, idleName, sfx, {}))
@@ -397,10 +397,10 @@ export default function ShopView({
           </section>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: "0 6px" }}>
-            <p style={{ margin: 0, padding: "6px 0", fontSize: 15, lineHeight: 1.5, color: "#6F6860" }}>
+            <p style={{ margin: 0, padding: "6px 0", fontSize: 15, lineHeight: 1.5, color: "#6e6e73" }}>
               Have an X, Hacker News or Stacker News account? <span style={{ fontWeight: 600, color: "#1C1917" }}>One keyname can be free.</span> Add it to your cart to see the option.
             </p>
-            <button type="button" onClick={() => setShowCode((v) => !v)} aria-expanded={showCode} style={{ alignSelf: "flex-start", minHeight: 44, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 15, color: "#6F6860", cursor: "pointer" }}>
+            <button type="button" onClick={() => setShowCode((v) => !v)} aria-expanded={showCode} style={{ alignSelf: "flex-start", minHeight: 44, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 15, color: "#6e6e73", cursor: "pointer" }}>
               Already bought a keyname? <span style={{ fontWeight: 600, color: "#1C1917", textDecoration: "underline", textUnderlineOffset: 3 }}>Redeem a code</span>
             </button>
             {showCode && (
@@ -410,17 +410,17 @@ export default function ShopView({
                 {redeemMsg ? (
                   <p style={{ flex: "1 1 100%", margin: 0, fontSize: 14, color: redeemMsg.ok ? "#197A43" : "#B4540F" }}>{redeemMsg.text}</p>
                 ) : (
-                  <p style={{ flex: "1 1 100%", margin: 0, fontSize: 14, color: "#6F6860" }}>This adds a keyname you&apos;ve already paid for to this account.</p>
+                  <p style={{ flex: "1 1 100%", margin: 0, fontSize: 14, color: "#6e6e73" }}>This adds a keyname you&apos;ve already paid for to this account.</p>
                 )}
               </div>
             )}
 
-            <button type="button" onClick={() => setShowAdv((v) => !v)} aria-expanded={showAdv} style={{ alignSelf: "flex-start", minHeight: 36, marginTop: 2, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13.5, color: "#9B9284", cursor: "pointer" }}>
+            <button type="button" onClick={() => setShowAdv((v) => !v)} aria-expanded={showAdv} style={{ alignSelf: "flex-start", minHeight: 36, marginTop: 2, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13.5, color: "#9a9aa4", cursor: "pointer" }}>
               Advanced {showAdv ? "▾" : "▸"}
             </button>
             {showAdv && (
               <div style={{ display: "flex", flexDirection: "column", gap: 8, maxWidth: 460 }}>
-                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#6F6860" }}>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#6e6e73" }}>
                   Have a keyname&apos;s secret key? Import it to manage that one keyname here. Get it from the nacho app → the keyname → Show secret key.
                 </p>
                 <input value={impHandle} onChange={(e) => { setImpHandle(e.target.value); setImpErr(""); }} aria-label="Keyname" placeholder="alice@bitcoin" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={impBusy} style={{ height: 52, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 16, color: "#1C1917" }} />
@@ -436,12 +436,12 @@ export default function ShopView({
 
         {/* Right: cart — the grid cell reveals + fades in once it has items */}
         <div className="add-cart">
-          <aside className="add-cart-inner" aria-label="Your cart" style={{ boxSizing: "border-box", padding: 24, borderRadius: 24, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)" }}>
+          <aside className="add-cart-inner" aria-label="Your cart" style={{ boxSizing: "border-box", padding: 24, borderRadius: 24, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)" }}>
             {cart.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
                 <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, letterSpacing: "-0.02em" }}>Your cart</h2>
-                <span style={{ fontSize: 14, color: "#6F6860" }}>{cart.length === 1 ? "1 keyname" : `${cart.length} keynames`}</span>
+                <span style={{ fontSize: 14, color: "#6e6e73" }}>{cart.length === 1 ? "1 keyname" : `${cart.length} keynames`}</span>
               </div>
 
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column" }}>
@@ -453,13 +453,13 @@ export default function ShopView({
                       <div style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 40 }}>
                         <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 16, fontWeight: 600 }}>{c.handle}</span>
                         {free && <span style={{ display: "inline-flex", alignItems: "center", height: 24, padding: "0 10px", borderRadius: 999, background: "#E3F3E8", color: "#197A43", fontSize: 12, fontWeight: 700 }}>Free</span>}
-                        <span style={{ fontSize: 15, color: "#6F6860", textDecoration: free ? "line-through" : "none" }}>{dollars(c.price)}</span>
-                        <button type="button" onClick={() => remove(c.handle)} disabled={pending === c.handle} aria-label={`Remove ${c.handle}`} style={{ flex: "0 0 36px", width: 36, height: 36, marginRight: -8, border: 0, borderRadius: "50%", background: "transparent", color: "#6F6860", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
+                        <span style={{ fontSize: 15, color: "#6e6e73", textDecoration: free ? "line-through" : "none" }}>{dollars(c.price)}</span>
+                        <button type="button" onClick={() => remove(c.handle)} disabled={pending === c.handle} aria-label={`Remove ${c.handle}`} style={{ flex: "0 0 36px", width: 36, height: 36, marginRight: -8, border: 0, borderRadius: "50%", background: "transparent", color: "#6e6e73", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center" }}>
                           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
                         </button>
                       </div>
                       {canFree && (
-                        <button type="button" onClick={() => makeFree(c.handle)} style={{ alignSelf: "flex-start", minHeight: 32, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13, color: "#6F6860", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>Make this one free instead</button>
+                        <button type="button" onClick={() => makeFree(c.handle)} style={{ alignSelf: "flex-start", minHeight: 32, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13, color: "#6e6e73", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>Make this one free instead</button>
                       )}
                     </li>
                   );
@@ -469,7 +469,7 @@ export default function ShopView({
               {/* Free-as-discount box (only @bitcoin items are eligible) */}
               {!effectiveFree && freeItems.length > 0 && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 10, padding: 16, borderRadius: 18, background: "#F3FAF5", boxShadow: "inset 0 0 0 1px #CFE8D8" }}>
-                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, color: "#3D3833" }}>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, color: "#3a3a3c" }}>
                     <strong style={{ fontWeight: 700, color: "#1C1917" }}>{cart.length === 1 ? "This one can be free." : "One of these can be free."}</strong> Prove an eligible X, Hacker News or Stacker News account you own.
                   </p>
                   <button type="button" onClick={() => makeFree([...freeItems].sort((a, b) => (b.price ?? 2500) - (a.price ?? 2500))[0].handle)} style={{ alignSelf: "flex-start", height: 40, padding: "0 16px", border: 0, borderRadius: 999, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", background: "#FFFFFF", color: "#197A43", boxShadow: "inset 0 0 0 1.5px #23995A" }}>{cart.length === 1 ? "Make it free" : "Make one free"}</button>
@@ -477,21 +477,21 @@ export default function ShopView({
               )}
               {effectiveFree && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 16, borderRadius: 18, background: "#F3FAF5", boxShadow: "inset 0 0 0 1px #CFE8D8" }}>
-                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, color: "#3D3833" }}>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.45, color: "#3a3a3c" }}>
                     <strong style={{ fontWeight: 700, color: "#1C1917" }}>{effectiveFree} is free</strong> once you prove an account. That&apos;s the next step.
                   </p>
-                  <button type="button" onClick={clearFree} style={{ alignSelf: "flex-start", minHeight: 32, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13, color: "#6F6860", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>{cart.length === 1 ? "I’d rather pay for it" : "I’d rather pay for all of them"}</button>
+                  <button type="button" onClick={clearFree} style={{ alignSelf: "flex-start", minHeight: 32, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13, color: "#6e6e73", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>{cart.length === 1 ? "I’d rather pay for it" : "I’d rather pay for all of them"}</button>
                 </div>
               )}
 
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 16, borderTop: "1px solid #EBE3D8" }}>
-                <span style={{ fontSize: 15, color: "#3D3833" }}>Total, paid once</span>
+                <span style={{ fontSize: 15, color: "#3a3a3c" }}>Total, paid once</span>
                 <span style={{ fontSize: 30, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.03em" }}>{dollars(total)}</span>
               </div>
 
               {owes && (
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: "#6F6860" }}>Pay with</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#6e6e73" }}>Pay with</span>
                   <div role="group" aria-label="Payment method" style={{ display: "flex", gap: 6 }}>
                     {([["stripe", "Card"], ["bitcoin", "Bitcoin"], ["lightning", "Lightning"]] as [PayMethod, string][]).map(([m, label]) => {
                       const on = method === m;
@@ -516,7 +516,7 @@ export default function ShopView({
               </button>
               {payErr && <p className="mg-err" style={{ margin: 0 }}>{payErr}</p>}
 
-              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: "#6F6860" }}>
+              <p style={{ margin: 0, fontSize: 13, lineHeight: 1.45, color: "#6e6e73" }}>
                 {effectiveFree
                   ? owes
                     ? "First you prove the account, then you pay for the rest on a secure checkout page. Your keynames show up here as soon as the payment clears."

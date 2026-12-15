@@ -91,7 +91,7 @@ export default function CreateKeystore({
       >
         {words.map((w, i) => (
           <div key={i} style={{ display: "flex", alignItems: "baseline", gap: 8, fontSize: 15 }}>
-            <span style={{ width: 20, textAlign: "right", color: "#9b9284", fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>
+            <span style={{ width: 20, textAlign: "right", color: "#9a9aa4", fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>
             <span style={{ fontWeight: 600, color: "#1c1917" }}>{w}</span>
           </div>
         ))}
@@ -101,7 +101,7 @@ export default function CreateKeystore({
         {copied ? "Copied ✓" : "Copy phrase"}
       </button>
 
-      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 16, fontSize: 14.5, color: "#3d3833", cursor: "pointer" }}>
+      <label style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 16, fontSize: 14.5, color: "#3a3a3c", cursor: "pointer" }}>
         <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} style={{ marginTop: 3, width: 18, height: 18, flex: "0 0 18px" }} />
         <span>I&apos;ve written down my recovery phrase and understand it&apos;s the only way to restore my account.</span>
       </label>

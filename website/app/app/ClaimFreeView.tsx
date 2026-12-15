@@ -166,9 +166,9 @@ export default function ClaimFreeView({
     const done = n < idx;
     const active = n === idx;
     const bg = active ? "#1C1917" : done ? "#E3F3E8" : "#F3ECE1";
-    const fg = active ? "#FFFFFF" : done ? "#197A43" : "#9B9284";
+    const fg = active ? "#FFFFFF" : done ? "#197A43" : "#9a9aa4";
     const nbg = active ? "#FFFFFF" : done ? "#23995A" : "#E4DACC";
-    const nfg = active ? "#111111" : done ? "#FFFFFF" : "#9B9284";
+    const nfg = active ? "#111111" : done ? "#FFFFFF" : "#9a9aa4";
     return (
       <li key={n} style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 14px 0 6px", borderRadius: 999, fontSize: 13, fontWeight: 600, background: bg, color: fg }}>
         <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 22, height: 22, borderRadius: "50%", fontSize: 12, background: nbg, color: nfg }}>{done ? "✓" : n}</span>
@@ -184,7 +184,7 @@ export default function ClaimFreeView({
     return (
       <>
         <style>{`@keyframes nachoRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}@keyframes nachoConf{0%{transform:translateY(-12px) rotate(0);opacity:1}100%{transform:translateY(340px) rotate(360deg);opacity:0}}.cf-conf i{position:absolute;top:-12px;border-radius:2px;animation:nachoConf 1.4s ease-in forwards}`}</style>
-        <div style={{ position: "relative", overflow: "hidden", marginTop: 8, padding: "56px 24px 40px", borderRadius: 32, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 18, animation: "nachoRise 0.4s both" }}>
+        <div style={{ position: "relative", overflow: "hidden", marginTop: 8, padding: "56px 24px 40px", borderRadius: 32, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)", display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 18, animation: "nachoRise 0.4s both" }}>
           <div className="cf-conf" aria-hidden="true" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 0 }}>
             {([["6%", "#EE5A5A", 0, 10, 14], ["16%", "#111", 0.15, 8, 8], ["27%", "#5B2E7A", 0.05, 12, 8], ["38%", "#23995A", 0.25, 8, 14], ["50%", "#E66C1A", 0.1, 10, 10], ["61%", "#EE5A5A", 0.3, 8, 12], ["72%", "#2A2C5A", 0.02, 12, 8], ["83%", "#23995A", 0.2, 9, 13], ["93%", "#111", 0.12, 8, 8]] as const).map(([left, bg, d, w, h], i) => (
               <i key={i} style={{ left, background: bg, animationDelay: `${d}s`, width: w, height: h }} />
@@ -205,10 +205,10 @@ export default function ClaimFreeView({
             </div>
           </div>
           <h1 style={{ margin: "18px 0 0", fontSize: "clamp(30px, 5vw, 40px)", lineHeight: 1.08, fontWeight: 700, letterSpacing: "-0.035em" }}>{handle} is yours</h1>
-          <p style={{ margin: 0, maxWidth: 440, fontSize: 17, lineHeight: 1.5, color: "#3D3833" }}>For good. Your {claimedPlat?.label} account already shows as verified on your page.</p>
+          <p style={{ margin: 0, maxWidth: 440, fontSize: 17, lineHeight: 1.5, color: "#3a3a3c" }}>For good. Your {claimedPlat?.label} account already shows as verified on your page.</p>
           <div style={{ width: "100%", maxWidth: 480, marginTop: 8, display: "flex", flexWrap: "wrap", gap: 10 }}>
             <button type="button" onClick={() => (onSetup ? onSetup(handle) : onBack())} style={{ ...bigBtn, flex: "1 1 200px", width: "auto" }}>Set up your page</button>
-            <button type="button" onClick={onBack} style={{ ...bigBtn, flex: "1 1 200px", width: "auto", background: "#F6F2EC", color: "#1C1917" }}>Add another keyname</button>
+            <button type="button" onClick={onBack} style={{ ...bigBtn, flex: "1 1 200px", width: "auto", background: "#f5f5f7", color: "#1C1917" }}>Add another keyname</button>
           </div>
         </div>
       </>
@@ -229,15 +229,15 @@ export default function ClaimFreeView({
         <div style={{ display: "flex", flexWrap: "wrap-reverse", alignItems: "flex-end", gap: "40px 56px" }}>
           <div style={{ flex: "1 1 440px", minWidth: 0, display: "flex", flexDirection: "column", gap: 22 }}>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <button type="button" onClick={onBack} style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 4, minHeight: 44, marginLeft: -4, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 15, fontWeight: 500, color: "#6F6860", cursor: "pointer" }}>
+              <button type="button" onClick={onBack} style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 4, minHeight: 44, marginLeft: -4, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 15, fontWeight: 500, color: "#6e6e73", cursor: "pointer" }}>
                 <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
                 Back to cart
               </button>
               <h1 style={{ margin: 0, fontSize: "clamp(28px, 4.5vw, 38px)", lineHeight: 1.08, fontWeight: 700, letterSpacing: "-0.035em" }}>Prove an account</h1>
-              <p style={{ margin: "8px 0 0", fontSize: 17, lineHeight: 1.5, color: "#3D3833" }}>Prove one account you own and <strong style={{ fontWeight: 600, color: "#1C1917" }}>{handle}</strong> is free. It also shows as verified on your page.</p>
+              <p style={{ margin: "8px 0 0", fontSize: 17, lineHeight: 1.5, color: "#3a3a3c" }}>Prove one account you own and <strong style={{ fontWeight: 600, color: "#1C1917" }}>{handle}</strong> is free. It also shows as verified on your page.</p>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-              <span style={{ fontSize: 14, fontWeight: 600, color: "#3D3833" }}>Which account?</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: "#3a3a3c" }}>Which account?</span>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {PLATFORMS.map((p) => {
                   const on = platform === p.id;
@@ -246,7 +246,7 @@ export default function ClaimFreeView({
                       <Badge p={p} />
                       <span style={{ display: "flex", flexDirection: "column", gap: 1 }}>
                         <span style={{ fontSize: 15, fontWeight: 600 }}>{p.label}</span>
-                        <span style={{ fontSize: 13, color: "#6F6860" }}>{p.reqShort}</span>
+                        <span style={{ fontSize: 13, color: "#6e6e73" }}>{p.reqShort}</span>
                       </span>
                     </button>
                   );
@@ -257,13 +257,13 @@ export default function ClaimFreeView({
             {plat && (
               <div style={{ display: "flex", flexDirection: "column", gap: 22, animation: "nachoRise 0.3s both" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <label htmlFor="cuser" style={{ fontSize: 14, fontWeight: 600, color: "#3D3833" }}>{plat.userLabel}</label>
+                  <label htmlFor="cuser" style={{ fontSize: 14, fontWeight: 600, color: "#3a3a3c" }}>{plat.userLabel}</label>
                   <input id="cuser" value={account} onChange={(e) => { setAccount(e.target.value); setError(""); }} placeholder="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={busy} style={{ boxSizing: "border-box", width: "100%", height: 56, padding: "0 22px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 17, fontWeight: 600, color: "#1C1917" }} />
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  <span style={{ fontSize: 14, fontWeight: 600, color: "#3D3833" }}>{plat.id === "x" ? "Prove it on X" : plat.how}</span>
+                  <span style={{ fontSize: 14, fontWeight: 600, color: "#3a3a3c" }}>{plat.id === "x" ? "Prove it on X" : plat.how}</span>
                   {plat.id === "x" && (
-                    <p style={{ margin: "0 0 2px", fontSize: 14, lineHeight: 1.5, color: "#6F6860" }}>
+                    <p style={{ margin: "0 0 2px", fontSize: 14, lineHeight: 1.5, color: "#6e6e73" }}>
                       Add <strong style={{ fontWeight: 600, color: "#1C1917" }}>{handle}</strong> to your X display name, or post the tweet below — then paste a link to any of your tweets.
                     </p>
                   )}
@@ -283,13 +283,13 @@ export default function ClaimFreeView({
                   {plat.id === "x" && (
                     <input value={tweetUrl} onChange={(e) => { setTweetUrl(e.target.value); setError(""); }} placeholder="Paste a link to any of your tweets" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={busy} style={{ boxSizing: "border-box", width: "100%", height: 52, padding: "0 20px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 15, color: "#1C1917" }} />
                   )}
-                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#6F6860", padding: "0 6px" }}>Leave it up — it&apos;s how anyone can check the account is really yours on your page. The keyname itself is yours for good.</p>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#6e6e73", padding: "0 6px" }}>Leave it up — it&apos;s how anyone can check the account is really yours on your page. The keyname itself is yours for good.</p>
                 </div>
                 {error && <p className="mg-err" style={{ margin: 0 }}>{error}</p>}
                 <button type="button" onClick={claim} disabled={busy || !account.trim() || (platform === "x" && !tweetUrl.trim())} style={{ ...bigBtn, opacity: busy || !account.trim() || (platform === "x" && !tweetUrl.trim()) ? 0.5 : 1 }}>{busy ? "Verifying…" : hasPaid ? "Check, then pay for the rest" : "Check and get it"}</button>
               </div>
             )}
-            <p style={{ margin: 0, padding: "0 6px", fontSize: 15, color: "#6F6860" }}>
+            <p style={{ margin: 0, padding: "0 6px", fontSize: 15, color: "#6e6e73" }}>
               None of these?{" "}
               <button type="button" onClick={onBack} style={{ padding: 0, border: 0, background: "transparent", font: "inherit", fontWeight: 600, color: "#1C1917", textDecoration: "underline", textUnderlineOffset: 3, cursor: "pointer" }}>Pay for it instead</button>
             </p>
@@ -310,7 +310,7 @@ export default function ClaimFreeView({
                 {plat ? `${plat.label} — shows as verified` : "Prove an account to claim it"}
               </div>
             </div>
-            <p style={{ margin: 0, padding: "0 6px", fontSize: 13, lineHeight: 1.45, color: "#6F6860" }}>A preview. You choose the look later.</p>
+            <p style={{ margin: 0, padding: "0 6px", fontSize: 13, lineHeight: 1.45, color: "#6e6e73" }}>A preview. You choose the look later.</p>
           </div>
         </div>
       </div>

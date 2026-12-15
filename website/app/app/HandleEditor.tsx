@@ -172,7 +172,7 @@ function Glyph({ type, recKey, size = 40 }: { type: string; recKey: string; size
     return (
       <span
         className="mg-glyph"
-        style={{ width: size, height: size, background: "#efe9e1", color: "#1c1917", fontSize: Math.round(size * 0.35), fontWeight: 700 }}
+        style={{ width: size, height: size, background: "#e8e8ec", color: "#1c1917", fontSize: Math.round(size * 0.35), fontWeight: 700 }}
         aria-hidden="true"
       >
         HN
@@ -727,7 +727,7 @@ export default function HandleEditor({
 
               {canEdit && (
                 <section className="mg-rec-sec" style={{ marginTop: 16 }}>
-                  <button type="button" onClick={() => setShowAdv((v) => !v)} aria-expanded={showAdv} style={{ minHeight: 36, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13.5, color: "#9B9284", cursor: "pointer" }}>
+                  <button type="button" onClick={() => setShowAdv((v) => !v)} aria-expanded={showAdv} style={{ minHeight: 36, padding: 0, border: 0, background: "transparent", font: "inherit", fontSize: 13.5, color: "#9a9aa4", cursor: "pointer" }}>
                     Advanced {showAdv ? "▾" : "▸"}
                   </button>
                   {showAdv && (
@@ -822,7 +822,7 @@ export default function HandleEditor({
                   </button>
                 </div>
                 <div className="mg-add-search">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9b9284" strokeWidth="2" strokeLinecap="round" style={{ flex: "0 0 18px" }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#9a9aa4" strokeWidth="2" strokeLinecap="round" style={{ flex: "0 0 18px" }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
                   <input
                     value={addQuery}
                     onChange={(e) => setAddQuery(e.target.value)}

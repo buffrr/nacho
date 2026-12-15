@@ -88,7 +88,7 @@ export default function Sidebar({
 
       {handles.length > 4 && (
         <div className="mg-side-search">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9b9284" strokeWidth="2" strokeLinecap="round" style={{ flex: "0 0 16px" }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a9aa4" strokeWidth="2" strokeLinecap="round" style={{ flex: "0 0 16px" }}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}

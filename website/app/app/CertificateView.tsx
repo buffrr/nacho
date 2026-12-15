@@ -27,13 +27,13 @@ import { getCachedCert, setCachedCert } from "./cache";
 const GREEN = "#197A43";
 const AMBER = "#B8730D";
 const INK = "#1C1917";
-const MUTED = "#6F6860";
+const MUTED = "#6e6e73";
 const LINE = "#F1EBE2";
 
 const card = {
   background: "#FFFFFF",
   borderRadius: 24,
-  boxShadow: "0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06)",
+  boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)",
 } as const;
 
 // ── little inline icons (stroke, currentColor) ──────────────────────────────
@@ -231,7 +231,7 @@ export default function CertificateView({ handle }: { handle: string }) {
   if (error || !resolved) {
     return container(
       <div style={{ ...card, padding: "22px 22px", display: "flex", flexDirection: "column", gap: 14 }}>
-        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#3D3833" }}>
+        <p style={{ margin: 0, fontSize: 15, lineHeight: 1.5, color: "#3a3a3c" }}>
           Couldn’t load this keyname’s certificate. It may not have one yet, or the relays are unreachable right now.
         </p>
         <button type="button" onClick={() => setNonce((n) => n + 1)} style={{ alignSelf: "flex-start", height: 44, padding: "0 18px", border: 0, borderRadius: 999, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", background: INK, color: "#FFFFFF" }}>Try again</button>
@@ -298,7 +298,7 @@ export default function CertificateView({ handle }: { handle: string }) {
         <span style={{ flex: "0 0 40px", width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center", background: hero.tone === "green" ? "#E3F3E8" : "#F3ECE1", color: heroColor }}>{hero.icon}</span>
         <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
           <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", color: hero.tone === "green" ? GREEN : INK }}>{hero.title}</span>
-          <span style={{ fontSize: 14, lineHeight: 1.5, color: "#3D3833" }}>{hero.desc}</span>
+          <span style={{ fontSize: 14, lineHeight: 1.5, color: "#3a3a3c" }}>{hero.desc}</span>
           {hero.note && <span style={{ fontSize: 13, lineHeight: 1.45, color: MUTED, marginTop: 2 }}>{hero.note}</span>}
         </div>
       </div>
@@ -320,7 +320,7 @@ export default function CertificateView({ handle }: { handle: string }) {
                 </div>
               );
             }
-            return <div key={`e${i}`} style={{ borderTop: `1px solid ${LINE}`, background: "#FCFAF6" }}>{edgeRow(row, `e${i}`)}</div>;
+            return <div key={`e${i}`} style={{ borderTop: `1px solid ${LINE}`, background: "#fafafc" }}>{edgeRow(row, `e${i}`)}</div>;
           })}
         </div>
         <p style={{ margin: "0 6px", fontSize: 13, lineHeight: 1.5, color: MUTED }}>A zone is included in the commitment its parent publishes. Tap a root to copy it.</p>

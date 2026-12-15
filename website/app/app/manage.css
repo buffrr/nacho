@@ -4,21 +4,21 @@
    .lp-manage so it never touches other pages. */
 
 .lp-manage {
-  --bg: #f6f2ec;
+  --bg: #f5f5f7;
   --card: #ffffff;
   --ink: #1c1917;
-  --ink2: #3d3833;
-  --muted: #6f6860;
-  --faint: #9b9284;
-  --line: #f1ece5;
-  --field: #faf7f1;
-  --field-line: #e7ddce;
-  --accent: #ff7b00;
+  --ink2: #3a3a3c;
+  --muted: #6e6e73;
+  --faint: #9a9aa4;
+  --line: #e5e5ea;
+  --field: #fafafc;
+  --field-line: #e5e5ea;
+  --accent: #e66c1a;
   --accent-ink: #a8430f;
   --green: #197a43;
   --danger: #b42318;
-  --shadow: 0 1px 2px rgba(70, 45, 20, 0.05), 0 10px 28px rgba(70, 45, 20, 0.06);
-  --shadow-sm: 0 1px 2px rgba(70, 45, 20, 0.05), 0 6px 18px rgba(70, 45, 20, 0.05);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 18px rgba(0, 0, 0, 0.05);
   --radius: 24px;
 
   font-family: var(--font-inter), Inter, -apple-system, system-ui, sans-serif;
@@ -135,7 +135,7 @@
   align-self: flex-start;
   padding: 4px;
   margin: 18px 0 0;
-  background: #efe9e1;
+  background: #e8e8ec;
   border-radius: 999px;
 }
 .mg-tab {
@@ -279,7 +279,7 @@
   text-decoration: none;
 }
 .mg-pill-icon:hover {
-  background: #fcfaf6;
+  background: #fafafc;
 }
 
 /* Sidebar internals */
@@ -657,7 +657,7 @@
    short content, and lay out app-bar / content / footer as a column so the
    footer rests at the bottom. */
 html:has(.lp-manage) {
-  background: #f6f2ec;
+  background: #f5f5f7;
   /* Always reserve the scrollbar's width so switching between a short page
      (no scroll) and a tall one (scroll) doesn't shunt the whole layout
      sideways. No-op on overlay-scrollbar systems. */
@@ -667,8 +667,8 @@ body:has(.lp-manage) {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background-color: #f6f2ec;
-  background-image: linear-gradient(180deg, #fdf0e1 0px, #f6f2ec 420px);
+  background-color: #f5f5f7;
+  background-image: linear-gradient(180deg, #f5f5f7 0px, #f5f5f7 420px);
   background-repeat: no-repeat;
 }
 
@@ -828,7 +828,7 @@ body:has(.lp-manage) {
   box-shadow: var(--shadow-sm);
 }
 .mg-btn--white:hover:not(:disabled) {
-  background: #fcfaf6;
+  background: #fafafc;
 }
 .mg-btn--danger {
   background: #fff;
@@ -857,7 +857,7 @@ body:has(.lp-manage) {
 
 /* ── Inputs ───────────────────────────────────────────────────────────── */
 /* Form inputs are cream PILLS (the design-guide field shape): 56px tall,
-   #f6f2ec fill, no border, generous radius. Focus = inset accent ring. */
+   #f5f5f7 fill, no border, generous radius. Focus = inset accent ring. */
 .mg-input {
   width: 100%;
   box-sizing: border-box;
@@ -922,9 +922,9 @@ body:has(.lp-manage) {
 .mg-foot {
   margin-top: 36px;
   padding-top: 18px;
-  border-top: 1px solid #eae2d6;
+  border-top: 1px solid #e5e5ea;
   font-size: 12.5px;
-  color: #9b9284;
+  color: #9a9aa4;
   text-align: center;
 }
 
@@ -995,7 +995,7 @@ body:has(.lp-manage) {
   border: none;
   font: inherit;
   font-weight: 500;
-  color: #6f6860;
+  color: #6e6e73;
   text-decoration: none;
   cursor: pointer;
   border-radius: 10px;
@@ -1030,7 +1030,7 @@ body:has(.lp-manage) {
   margin-right: 4px;
 }
 .mg-appbar-add:hover {
-  background: #fcfaf6 !important;
+  background: #fafafc !important;
 }
 .mg-foot--page {
   max-width: 520px;
@@ -1289,7 +1289,7 @@ body:has(.lp-manage) {
   box-shadow: inset 0 0 0 1px #e3dace;
 }
 .mg-pill--white:hover {
-  background: #fcfaf6;
+  background: #fafafc;
   text-decoration: none;
 }
 
@@ -1644,7 +1644,7 @@ body:has(.lp-manage) {
   transition: background 0.12s ease;
 }
 .mg-verify:hover {
-  background: #fcfaf6;
+  background: #fafafc;
   text-decoration: none;
 }
 /* Verified → a quiet "Proof ↗" text link (the seal shows next to the label). */
