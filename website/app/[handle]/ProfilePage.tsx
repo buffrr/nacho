@@ -9,8 +9,8 @@ import { Logo } from "../Logo";
 import { initials, hueFor, type Data } from "../profileData";
 import { KeyVacuumLoader } from "./KeyVacuumLoader";
 
-// The resolved profile (and its whole subtree — ThemedProfile, PaySheet, record
-// icons, payment/prove helpers) is code-split out of the initial chunk, so the
+// The resolved profile (and its whole subtree — PaySheet, record icons,
+// payment/prove helpers) is code-split out of the initial chunk, so the
 // loader paints from a tiny bundle instead of waiting behind it. It's only
 // needed after a resolve anyway; we warm its chunk during the resolve (below).
 const ProfileView = dynamic(
@@ -221,23 +221,6 @@ export function ProfilePage({
   );
 }
 
-// The SVG displacement filters the wobble animation references (once per page).
-function WobbleDefs() {
-  const seeds = [3, 10, 17, 24];
-  return (
-    <svg aria-hidden="true" width="0" height="0" style={{ position: "absolute" }}>
-      <defs>
-        {seeds.map((seed, i) => (
-          <filter key={i} id={`nacho-wq${i}`} x="-10%" y="-30%" width="120%" height="160%">
-            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves={2} seed={seed} result="n" />
-            <feDisplacementMap in="SourceGraphic" in2="n" scale={5} />
-          </filter>
-        ))}
-      </defs>
-    </svg>
-  );
-}
-
 // The full-viewport loading interstitial: a dark screen where the keyname mark
 // draws itself by eating a public key. It stays dark throughout; the reveal is a
 // "lights on" brighten of the profile beneath (see ProfilePage), so the loader
@@ -261,8 +244,9 @@ function Interstitial({
         position: "fixed",
         inset: 0,
         zIndex: 60,
-        // Light palette — the website is always light, so the loader is too.
-        background: "#f6f2ec",
+        // Light palette — the website is always light, so the loader is too
+        // (neutral #F5F5F7, matching the untinted profile it reveals).
+        background: "#F5F5F7",
         display: "flex",
         flexDirection: "column",
         // The whole loader fades away to reveal the profile beneath.
@@ -275,7 +259,7 @@ function Interstitial({
       }}
     >
       <div style={{ flex: 1, minHeight: 0, width: "100%", maxWidth: 500, margin: "0 auto", position: "relative" }}>
-        <KeyVacuumLoader done={done} onFinished={onFinished} ink="#1c1917" bg="#f6f2ec" />
+        <KeyVacuumLoader done={done} onFinished={onFinished} ink="#1C1917" bg="#F5F5F7" />
       </div>
       <div
         style={{
@@ -285,7 +269,7 @@ function Interstitial({
           fontSize: 15,
           fontWeight: 600,
           letterSpacing: "-0.01em",
-          color: "#6b635a",
+          color: "#6E6E73",
         }}
       >
         {handle}

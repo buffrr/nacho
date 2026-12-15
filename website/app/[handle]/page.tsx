@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { normalizeHandle } from "@/lib/peek";
 import { ProfilePage } from "./ProfilePage";
 import "../profile.css";
-import "@/lib/theme/theme.css";
 
 type Params = { handle: string };
 
