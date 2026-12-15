@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
-import { SiteNav } from "../SiteNav";
+import { Logo } from "../Logo";
 
 export const metadata: Metadata = {
   title: "Pricing · nacho",
@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 
 const CONTENT: CSSProperties = { width: "100%", maxWidth: 1088, margin: "0 auto", boxSizing: "border-box" };
 const INK = "#1C1917";
-const BODY = "#3D3833";
-const MUTED = "#6F6860";
+const BODY = "#3A3A3C";
+const MUTED = "#6E6E73";
 
 // 8-point verified badge (two rounded squares, one rotated 45°, white check).
 function Seal({ size = 18, fill = "#E66C1A" }: { size?: number; fill?: string }) {
@@ -26,7 +26,7 @@ function Seal({ size = 18, fill = "#E66C1A" }: { size?: number; fill?: string })
 
 function QualRow({ badge, name, req }: { badge: React.ReactNode; name: string; req: string }) {
   return (
-    <li style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 60, padding: "0 14px", borderRadius: 16, background: "#FBF6EF", listStyle: "none" }}>
+    <li style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 60, padding: "0 14px", borderRadius: 20, background: "#F5F5F7", listStyle: "none" }}>
       {badge}
       <span style={{ display: "flex", flexDirection: "column", gap: 1 }}>
         <span style={{ fontSize: 16, fontWeight: 600 }}>{name}</span>
@@ -44,10 +44,11 @@ function QualBadge({ bg, color = "#FFFFFF", children }: { bg: string; color?: st
   );
 }
 
+// Checklist tick on the (black) paid card: white dot, black check.
 function PayCheck({ children }: { children: React.ReactNode }) {
   return (
     <li style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 16, fontWeight: 500, listStyle: "none" }}>
-      <span aria-hidden="true" style={{ flex: "0 0 22px", width: 22, height: 22, borderRadius: "50%", background: "#111111", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <span aria-hidden="true" style={{ flex: "0 0 22px", width: 22, height: 22, borderRadius: "50%", background: "#FFFFFF", color: "#000000", display: "flex", alignItems: "center", justifyContent: "center" }}>
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
       </span>
       {children}
@@ -55,35 +56,39 @@ function PayCheck({ children }: { children: React.ReactNode }) {
   );
 }
 
-const chip: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, height: 32, padding: "0 12px", borderRadius: 999, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", background: "#FFFFFF", color: "#111111", border: "2px solid #111111" };
+const payChip: CSSProperties = { display: "inline-flex", alignItems: "center", gap: 6, height: 32, padding: "0 12px", borderRadius: 999, fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", background: "#000000", color: "#FFFFFF", border: "1px solid rgba(255, 255, 255, 0.4)" };
 
-function IncTile({ tile, bodyColor, title, body, seal }: { tile: CSSProperties; bodyColor: string; title: string; body: string; seal?: boolean }) {
+function IncTile({ title, body, seal }: { title: string; body: string; seal?: boolean }) {
   return (
-    <li className="inct" style={{ boxSizing: "border-box", borderRadius: 24, padding: 22, display: "flex", flexDirection: "column", gap: 8, ...tile }}>
+    <li className="inct" style={{ boxSizing: "border-box", borderRadius: 20, padding: 22, display: "flex", flexDirection: "column", gap: 8, background: "#FFFFFF", color: INK }}>
       <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 18, fontWeight: 700, letterSpacing: "-0.015em" }}>{title}{seal && <Seal size={18} />}</span>
-      <span style={{ fontSize: 15, lineHeight: 1.45, color: bodyColor }}>{body}</span>
+      <span style={{ fontSize: 15, lineHeight: 1.45, color: MUTED }}>{body}</span>
     </li>
   );
 }
 
 function Faq({ q, a, last }: { q: string; a: string; last?: boolean }) {
   return (
-    <div style={{ padding: "20px 0", borderTop: "1px solid #E6DDD2", borderBottom: last ? "1px solid #E6DDD2" : undefined, display: "flex", flexDirection: "column", gap: 6 }}>
+    <div style={{ padding: "20px 0", borderTop: "1px solid #D1D1D6", borderBottom: last ? "1px solid #D1D1D6" : undefined, display: "flex", flexDirection: "column", gap: 6 }}>
       <h3 style={{ margin: 0, fontSize: 18, fontWeight: 600, letterSpacing: "-0.01em" }}>{q}</h3>
       <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: BODY }}>{a}</p>
     </div>
   );
 }
 
+const navLink: CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px", textDecoration: "none", color: "#3A3A3C" };
+
 export default function Pricing() {
   return (
     <div
       style={{
         minHeight: "100dvh",
-        background: "linear-gradient(180deg, #FDF0E1 0px, #F6F2EC 560px)",
+        background: "#F5F5F7",
         fontFamily: "var(--font-inter), Inter, -apple-system, system-ui, sans-serif",
         WebkitFontSmoothing: "antialiased",
         color: INK,
+        display: "flex",
+        flexDirection: "column",
       }}
     >
       <style>{`
@@ -92,21 +97,22 @@ export default function Pricing() {
         .prc2 { transform: rotate(1.5deg); }
         .prc:hover { transform: rotate(0deg) translateY(-6px); }
         .inc { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; }
-        .inct { transition: transform .45s cubic-bezier(.3,1.5,.5,1); }
+        .inct { transition: transform .45s cubic-bezier(.3,1.5,.5,1); box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 10px 28px rgba(0,0,0,.06); }
         .inct:hover { transform: translateY(-5px) rotate(-1deg); }
         @media (max-width: 860px) { .inc { grid-template-columns: repeat(2, minmax(0,1fr)); } .prc1, .prc2 { transform: none; } }
         @media (max-width: 540px) { .inc { grid-template-columns: minmax(0,1fr); } }
         @media (prefers-reduced-motion: reduce) { .prc, .inct { transition: none !important; } }
       `}</style>
 
-      <SiteNav
-        links={[
-          { label: "Home", href: "/" },
-          { label: "Pricing", href: "/pricing" },
-          { label: "Sign in", href: "/app" },
-        ]}
-        cta={{ label: "Sign up", href: "/app?add=shop" }}
-      />
+      <header style={{ ...CONTENT, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 24px", padding: "16px 24px" }}>
+        <a href="/" aria-label="nacho" style={{ display: "flex", alignItems: "center", minHeight: 44, color: INK, textDecoration: "none" }}><Logo height={36} /></a>
+        <nav style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 6px", fontSize: 15, fontWeight: 500 }}>
+          <a href="/" style={navLink}>Home</a>
+          <a href="/pricing" style={navLink}>Pricing</a>
+          <a href="/app" style={navLink}>Sign in</a>
+          <a href="/app?add=shop" style={{ display: "inline-flex", alignItems: "center", height: 44, marginLeft: 6, padding: "0 20px", borderRadius: 999, background: INK, color: "#FFFFFF", fontWeight: 600, textDecoration: "none" }}>Sign up</a>
+        </nav>
+      </header>
 
       <main style={{ ...CONTENT, padding: "48px 24px 96px", display: "flex", flexDirection: "column", gap: 80 }}>
         {/* Hero + plans */}
@@ -118,7 +124,7 @@ export default function Pricing() {
 
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "stretch", gap: "36px 40px", padding: "4px 8px 12px" }}>
             {/* Free */}
-            <div className="prc prc1" style={{ flex: "1 1 340px", maxWidth: 480, minWidth: 0, boxSizing: "border-box", borderRadius: 32, background: "#FFFFFF", boxShadow: "0 0 0 1px rgba(70, 45, 20, 0.06), 0 24px 54px rgba(70, 45, 20, 0.14)", padding: "32px 28px 28px", display: "flex", flexDirection: "column", gap: 22 }}>
+            <div className="prc prc1" style={{ flex: "1 1 340px", maxWidth: 480, minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#FFFFFF", boxShadow: "0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.06)", padding: "32px 28px 28px", display: "flex", flexDirection: "column", gap: 22 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                 <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 6, height: 30, padding: "0 12px", borderRadius: 999, background: "#E3F3E8", color: "#197A43", fontSize: 13, fontWeight: 600 }}><Seal size={15} fill="#23995A" />Early access</span>
                 <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: "-0.025em" }}>Free with a verified account</h2>
@@ -127,11 +133,11 @@ export default function Pricing() {
                   <span style={{ fontSize: 16, color: MUTED }}>if you qualify</span>
                 </div>
               </div>
-              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: BODY }}>Prove you own one of these accounts.</p>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: BODY }}>Prove you own one of these accounts by posting a single line from it.</p>
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
                 <QualRow badge={<QualBadge bg="#111111"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 4l14 16M19 4L5 20" /></svg></QualBadge>} name="X" req="1,000+ followers, account at least a year old" />
-                <QualRow badge={<QualBadge bg="#F0ECE6" color="#1C1917">HN</QualBadge>} name="Hacker News" req="250+ karma" />
-                <QualRow badge={<QualBadge bg="#F6D24A" color="#1C1917">SN</QualBadge>} name="Stacker News" req="100,000+ sats stacked" />
+                <QualRow badge={<QualBadge bg="#EDEDF0" color="#1C1917">HN</QualBadge>} name="Hacker News" req="250+ karma" />
+                <QualRow badge={<QualBadge bg="#EDEDF0" color="#1C1917">SN</QualBadge>} name="Stacker News" req="100,000+ sats stacked" />
               </ul>
               <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
                 <a href="/app?claim=free" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#FFFFFF", color: INK, boxShadow: "inset 0 0 0 2px #1C1917", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname free</a>
@@ -139,28 +145,29 @@ export default function Pricing() {
               </div>
             </div>
 
-            {/* Paid — pop */}
-            <div className="prc prc2" style={{ flex: "1 1 340px", maxWidth: 480, minWidth: 0, boxSizing: "border-box", borderRadius: 32, background: "#FFD25A", color: "#111111", fontFamily: "'Lexend', Inter, sans-serif", border: "3px solid #111111", boxShadow: "0 8px 0 #111111", padding: "32px 28px 28px", display: "flex", flexDirection: "column", gap: 22 }}>
+            {/* Paid — the clean black card */}
+            <div className="prc prc2" style={{ flex: "1 1 340px", maxWidth: 480, minWidth: 0, boxSizing: "border-box", borderRadius: 28, background: "#000000", color: "#FFFFFF", padding: "32px 28px 28px", display: "flex", flexDirection: "column", gap: 22 }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", height: 30, padding: "0 12px", borderRadius: 999, background: "#111111", color: "#FFFFFF", fontSize: 13, fontWeight: 600 }}>For everyone</span>
-                <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>One-time payment</h2>
+                <span style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", height: 30, padding: "0 12px", borderRadius: 999, background: "#FFFFFF", color: "#000000", fontSize: 13, fontWeight: 600 }}>For everyone</span>
+                <h2 style={{ margin: 0, fontSize: 22, fontWeight: 700, letterSpacing: "-0.02em" }}>One payment</h2>
                 <div style={{ display: "flex", alignItems: "baseline", gap: 10 }}>
                   <span style={{ fontSize: 72, lineHeight: 0.95, fontWeight: 700, letterSpacing: "-0.04em" }}>$25</span>
                   <span style={{ fontSize: 16 }}>once</span>
                 </div>
               </div>
+              <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>Pick a name. Pay once.</p>
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 14 }}>
-                <PayCheck>Own a keyname for life.</PayCheck>
-                <PayCheck>Any available keyname, including short ones</PayCheck>
+                <PayCheck>No renewal and no expiry</PayCheck>
+                <PayCheck>Any available name, including short ones</PayCheck>
                 <PayCheck>Verify your accounts whenever you like</PayCheck>
-                <PayCheck>Yours to transfer or sell</PayCheck>
+                <PayCheck>No Bitcoin or wallet needed to buy</PayCheck>
               </ul>
               <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
-                <a href="/app?add=shop" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#111111", color: "#FFFFFF", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname</a>
+                <a href="/app?add=shop" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#FFFFFF", color: "#000000", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname</a>
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 6 }}>
-                  <span style={chip}><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18" /></svg>Card, via Stripe</span>
-                  <span style={chip}><span aria-hidden="true" style={{ fontWeight: 700 }}>₿</span>Bitcoin</span>
-                  <span style={chip}><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 10h-6z" /></svg>Lightning</span>
+                  <span style={payChip}><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5" /><path d="M3 10h18" /></svg>Card, via Stripe</span>
+                  <span style={payChip}><span aria-hidden="true" style={{ fontWeight: 700 }}>₿</span>Bitcoin</span>
+                  <span style={payChip}><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 10h-6z" /></svg>Lightning</span>
                 </div>
                 <p style={{ margin: 0, textAlign: "center", fontSize: 14 }}>On the web or in the nacho app</p>
               </div>
@@ -172,12 +179,12 @@ export default function Pricing() {
         <section style={{ display: "flex", flexDirection: "column", gap: 28 }}>
           <h2 style={{ margin: 0, fontSize: "clamp(28px, 4vw, 38px)", lineHeight: 1.1, fontWeight: 700, letterSpacing: "-0.035em" }}>Every keyname includes</h2>
           <ul className="inc">
-            <IncTile tile={{ background: "#050805", color: "#39FF14", fontFamily: "'IBM Plex Mono', ui-monospace, monospace" }} bodyColor="#B9FFB3" title="A name that's yours forever" body="Once it's issued, nobody can take it back. Not even us." />
-            <IncTile tile={{ background: "#FFFFFF", color: INK, boxShadow: "0 0 0 1px rgba(70, 45, 20, 0.06), 0 12px 30px rgba(70, 45, 20, 0.08)" }} bodyColor={BODY} title="One page for everything" body="Your accounts, your site and how to pay you, at one link." />
-            <IncTile tile={{ background: "#FFFFFF", color: INK, boxShadow: "0 0 0 1px rgba(70, 45, 20, 0.06), 0 12px 30px rgba(70, 45, 20, 0.08)" }} bodyColor={BODY} title="Verified accounts" seal body="Each account you prove shows as verified. Anyone can check." />
-            <IncTile tile={{ background: "#FFD25A", color: "#111111", fontFamily: "'Lexend', Inter, sans-serif", border: "2.5px solid #111111", boxShadow: "0 5px 0 #111111" }} bodyColor="#3A2F12" title="A Pay button" body="People pay you by name, straight to your own wallet." />
-            <IncTile tile={{ background: "linear-gradient(160deg, #2A2C5A 0%, #5B2E7A 100%)", color: "#FFFFFF", fontFamily: "'Lexend', Inter, sans-serif" }} bodyColor="rgba(255,255,255,0.82)" title="Themes" body="Pick a look for your page, or build your own." />
-            <IncTile tile={{ background: "radial-gradient(120% 120% at 30% 20%, #2A1806 0%, #130A03 70%)", color: "#F2A93B", fontFamily: "'IBM Plex Mono', ui-monospace, monospace", boxShadow: "inset 0 0 0 1px #F2A93B" }} bodyColor="#FFC65C" title="Keys and extras" body="Publish public keys, a note, or anything else you want found." />
+            <IncTile title="A name that's yours forever" body="Once it's issued, nobody can take it back. Not even us." />
+            <IncTile title="One page for everything" body="Your accounts, your site and how to pay you, at one link." />
+            <IncTile title="Verified accounts" seal body="Each account you prove shows as verified. Anyone can check." />
+            <IncTile title="A Pay button" body="People pay you by name, straight to your own wallet." />
+            <IncTile title="Themes" body="Pick a look for your page, or build your own." />
+            <IncTile title="Keys and extras" body="Publish public keys, a note, or anything else you want found." />
           </ul>
         </section>
 
@@ -195,14 +202,8 @@ export default function Pricing() {
         </section>
       </main>
 
-      {/* Footer */}
-      <footer style={{ ...CONTENT, padding: "20px 24px 40px", display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 12, borderTop: "1px solid #EAE2D6" }}>
+      <footer style={{ marginTop: "auto", padding: "0 24px 40px", textAlign: "center" }}>
         <p style={{ margin: 0, fontSize: 13, color: MUTED }}>© 2026 Impervious Inc · nacho.io</p>
-        <nav style={{ display: "flex", flexWrap: "wrap", gap: "0 4px", fontSize: 14, fontWeight: 500 }}>
-          {[["/", "Home"], ["/registry", "Registry"], ["/privacy", "Privacy"], ["/terms", "Terms"]].map(([href, label]) => (
-            <a key={label} href={href} style={{ display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 10px", textDecoration: "none", color: BODY }}>{label}</a>
-          ))}
-        </nav>
       </footer>
     </div>
   );
