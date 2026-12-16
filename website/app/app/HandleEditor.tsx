@@ -14,6 +14,7 @@ import ProveSheet from "./ProveSheet";
 import CertificateView from "./CertificateView";
 import { pendingRecordsFor, clearPendingRecords } from "./pendingRecords";
 import Appearance from "./Appearance";
+import { KeynameAvatar } from "../KeynameAvatar";
 import LivePreview from "./LivePreview";
 import { parseThemeValue, serializeTint, tintDefault, type TintRecord } from "@/lib/theme/tint";
 import type { WebSession, HandleEntry, PreviewRec } from "./types";
@@ -586,17 +587,19 @@ export default function HandleEditor({
   return (
     <div className="mg-ws">
       <header className="mg-ws-head">
+        {hasList && (
+          <button className="mg-burger" onClick={onBack} aria-label="Your keynames" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          </button>
+        )}
+        <span className="mg-ws-av" aria-hidden="true"><KeynameAvatar name={handle} size={48} /></span>
         <div className="mg-ws-head-main">
-          {hasList && (
-            <button className="mg-burger" onClick={onBack} aria-label="Your keynames" type="button">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-            </button>
-          )}
           <h1 className="mg-page-title mg-ws-name">{handle}</h1>
           {canEdit ? (
-            <span className={`mg-status ${dirty ? "mg-status--dirty" : "mg-status--live"}`} role="status">
+            <p className={`mg-ws-status${dirty ? " is-dirty" : ""}`} role="status">
+              <span className="mg-ws-dot" aria-hidden="true" />
               {dirty ? "Unpublished changes" : "Live"}
-            </span>
+            </p>
           ) : null}
         </div>
         <div className="mg-ws-head-actions">
