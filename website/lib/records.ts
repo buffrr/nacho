@@ -128,13 +128,13 @@ export function recordDesc(key: string): string | null {
 
 // CSS background for a record squircle — the registry gradient, or a subtle
 // derived one from the solid colour so every glyph reads as a filled tile.
-export function glyphBackground(m: RecordMeta): string {
-  if (m.gradient && m.gradient.length >= 2) {
-    return m.gradient.length === 2
-      ? `linear-gradient(135deg, ${m.gradient[0]}, ${m.gradient[1]})`
-      : `linear-gradient(135deg, ${m.gradient.join(", ")})`;
-  }
-  return `linear-gradient(135deg, ${shade(m.color, -0.1)}, ${shade(m.color, 0.16)})`;
+// The record icon chip is flat ink in the redesign — a monochrome black square
+// with a white glyph, consistent across the whole app (a profile tint can
+// override it to the hue chip; that path doesn't call this). The per-record
+// brand colour/gradient in the meta is kept for any non-chip use but no longer
+// paints the chip. `_m` is unused now but kept so call sites stay unchanged.
+export function glyphBackground(_m: RecordMeta): string {
+  return "#1C1917";
 }
 
 // Lighten (+) / darken (−) a #rrggbb hex by a fraction.

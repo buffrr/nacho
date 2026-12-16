@@ -1315,7 +1315,7 @@ body:has(.lp-manage) {
 }
 .mg-glyph {
   flex: 0 0 auto;
-  border-radius: 11px;
+  border-radius: 8px;
   display: grid;
   place-items: center;
   color: #fff;
