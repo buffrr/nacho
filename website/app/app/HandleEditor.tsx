@@ -641,17 +641,22 @@ export default function HandleEditor({
         </div>
       </header>
 
-      <nav className="mg-tabs" role="tablist" aria-label="Edit keyname">
-        <button type="button" role="tab" aria-selected={tab === "records"} className={`mg-tab${tab === "records" ? " on" : ""}`} onClick={() => setTab("records")}>
-          <Icon name="rows" size={16} />Records
+      <div className="mg-tabrow">
+        <nav className="mg-tabs" role="tablist" aria-label="Edit keyname">
+          <button type="button" role="tab" aria-selected={tab === "records"} className={`mg-tab${tab === "records" ? " on" : ""}`} onClick={() => setTab("records")}>
+            Records
+          </button>
+          <button type="button" role="tab" aria-selected={tab === "appearance"} className={`mg-tab${tab === "appearance" ? " on" : ""}`} onClick={() => setTab("appearance")}>
+            Appearance
+          </button>
+        </nav>
+        {/* Certificate is a rare, advanced action — kept reachable but off the
+            two primary tabs, per the new design. */}
+        <button type="button" role="tab" aria-selected={tab === "certificate"} className={`mg-cert-link${tab === "certificate" ? " on" : ""}`} onClick={() => setTab("certificate")}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z" /><path d="M9.5 12l1.8 1.8 3.2-3.6" /></svg>
+          Certificate
         </button>
-        <button type="button" role="tab" aria-selected={tab === "appearance"} className={`mg-tab${tab === "appearance" ? " on" : ""}`} onClick={() => setTab("appearance")}>
-          <Icon name="sparkles" size={16} />Appearance
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "certificate"} className={`mg-tab${tab === "certificate" ? " on" : ""}`} onClick={() => setTab("certificate")}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z" /><path d="M9.5 12l1.8 1.8 3.2-3.6" /></svg>Certificate
-        </button>
-      </nav>
+      </div>
       <div className="mg-ws-rule" aria-hidden />
 
       {tab === "certificate" ? (
@@ -690,8 +695,9 @@ export default function HandleEditor({
               ) : (
                 <div className="mg-ws-editor-head">
                   <h2 className="mg-ws-editor-title">Records</h2>
-                  <button className="mg-add-round" type="button" onClick={openAdd} aria-label="Add a record" title="Add a record">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                  <button className="mg-add-record" type="button" onClick={openAdd} aria-label="Add a record">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                    Add record
                   </button>
                 </div>
               )}

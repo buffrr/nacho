@@ -74,7 +74,7 @@ export default function Sidebar({
     return (
       <span className="mg-side-item-sub">
         {c > 0 ? <Seal /> : null}
-        {c > 0 ? `${c} verified` : "No verified accounts"}
+        {c > 0 ? `${c} verified` : "Nothing verified yet"}
       </span>
     );
   };
@@ -82,8 +82,10 @@ export default function Sidebar({
   return (
     <>
       <div className="mg-side-head">
-        <span className="mg-side-title">Your keynames</span>
-        <span className="mg-side-count">{handles.length}</span>
+        <span className="mg-side-title">Keynames <span className="mg-side-count">{handles.length}</span></span>
+        <button type="button" className="mg-side-add-btn" onClick={onAdd} aria-label="Add a keyname" title="Add a keyname">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        </button>
       </div>
 
       {handles.length > 4 && (
@@ -121,14 +123,6 @@ export default function Sidebar({
           {filtered.length === 0 && <p className="mg-side-empty">No match.</p>}
         </div>
       )}
-
-      <button type="button" className="mg-side-add" onClick={onAdd}>
-        <span className="mg-side-add-plus" aria-hidden="true">+</span>
-        <span className="mg-side-add-main">
-          <span className="mg-side-add-title">Add a keyname</span>
-          <span className="mg-side-add-sub">Get one free or buy one</span>
-        </span>
-      </button>
     </>
   );
 }

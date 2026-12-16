@@ -129,15 +129,48 @@
   gap: 8px;
   flex: 0 0 auto;
 }
+.mg-tabrow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 18px 0 0;
+}
 .mg-tabs {
   display: inline-flex;
   gap: 4px;
   align-self: flex-start;
   padding: 4px;
-  margin: 18px 0 0;
   background: #e8e8ec;
   border-radius: 999px;
 }
+/* Certificate: a quiet link beside the two primary tabs, not a pill. */
+.mg-cert-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+.mg-cert-link svg { opacity: 0.7; }
+.mg-cert-link:hover {
+  color: var(--ink);
+}
+.mg-cert-link.on {
+  color: var(--ink);
+  background: #ececef;
+}
+.mg-cert-link.on svg { opacity: 1; }
 .mg-tab {
   display: inline-flex;
   align-items: center;
@@ -214,6 +247,27 @@
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+/* "Add record" — a soft grey text pill (new design), not a black circle. */
+.mg-add-record {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #ececef;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease;
+}
+.mg-add-record:hover {
+  background: #e3e3e9;
+}
 .mg-add-round {
   flex: 0 0 44px;
   width: 44px;
@@ -285,10 +339,10 @@
 /* Sidebar internals */
 .mg-side-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 0 6px;
+  padding: 0 4px 0 6px;
   margin-bottom: 10px;
 }
 .mg-side-title {
@@ -297,8 +351,28 @@
   color: var(--muted);
 }
 .mg-side-count {
-  font-size: 13px;
+  margin-left: 4px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--faint);
+}
+/* Circular "add a keyname" button in the sidebar header. */
+.mg-side-add-btn {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: #ececef;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.mg-side-add-btn:hover {
+  background: #e3e3e9;
 }
 .mg-side-search {
   display: flex;
@@ -349,8 +423,8 @@
   background: var(--bg);
 }
 .mg-side-item.on {
-  background: var(--card);
-  box-shadow: var(--shadow-sm);
+  background: #ececef;
+  box-shadow: none;
 }
 .mg-side-av {
   flex: 0 0 36px;
