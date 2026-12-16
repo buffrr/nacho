@@ -17,7 +17,7 @@ function Glyph({ type, recKey, size = 30, ink }: { type: string; recKey: string;
   }
   if (meta.icon === "hackernews") {
     return (
-      <span className="mg-glyph" style={{ width: size, height: size, background: "#1C1917", color: "#fff", fontSize: Math.round(size * 0.35), fontWeight: 700 }} aria-hidden="true">HN</span>
+      <span className="mg-glyph" style={{ width: size, height: size, background: "#e8e8ec", color: "#1c1917", fontSize: Math.round(size * 0.35), fontWeight: 700 }} aria-hidden="true">HN</span>
     );
   }
   return (
