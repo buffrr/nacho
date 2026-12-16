@@ -660,7 +660,6 @@ export default function HandleEditor({
           Certificate
         </button>
       </div>
-      <div className="mg-ws-rule" aria-hidden />
 
       {tab === "certificate" ? (
         <div className="mg-view" key="certificate">

@@ -166,7 +166,7 @@
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  margin: 18px 0 0;
+  margin: 18px 0 24px;
 }
 .mg-tabs {
   display: inline-flex;
@@ -1559,33 +1559,35 @@ body:has(.lp-manage) {
   justify-content: space-between;
   gap: 8px;
 }
-.mg-rec-act {
+/* Quiet text actions, in the app's own muted / danger colours. Scoped under
+   .lp-manage so the View-proof <a> isn't painted with the accent link colour. */
+.lp-manage .mg-rec-act {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 14px;
+  gap: 5px;
+  min-height: 36px;
+  padding: 0 2px;
   border: 0;
-  border-radius: 999px;
   background: transparent;
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--ink);
+  color: var(--muted);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.12s ease;
+  transition: color 0.12s ease;
 }
-.mg-rec-act:hover {
-  background: #f2f2f4;
+.lp-manage .mg-rec-act:hover {
+  color: var(--ink);
+  text-decoration: none;
 }
-.mg-rec-act--del {
-  color: #c0392b;
-  box-shadow: inset 0 0 0 1px #f1cfc9;
+.lp-manage .mg-rec-act--del {
+  color: var(--danger);
 }
-.mg-rec-act--del:hover {
-  background: #fdecea;
+.lp-manage .mg-rec-act--del:hover {
+  color: var(--danger);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .mg-rec-chev {
   flex: none;
