@@ -1880,6 +1880,47 @@ body:has(.lp-manage) {
 .mg-steps li {
   margin-bottom: 4px;
 }
+/* Verify board: numbered-circle steps in a flat 16px card. */
+.mg-steps-card {
+  background: var(--card);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.mg-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+}
+.mg-step:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 52px;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+}
+.mg-step-num {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #efeff2;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mg-step-text {
+  font-size: 15px;
+  line-height: 22px;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
 .mg-copy {
   display: flex;
   align-items: center;

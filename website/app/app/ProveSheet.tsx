@@ -223,31 +223,31 @@ export default function ProveSheet({
         </div>
       )}
 
-      {/* Steps */}
-      <div className="mg-card">
-        <ol className="mg-steps">
-          {method.steps(ctx).map((s, i) => (
-            <li key={i}>{s}</li>
-          ))}
-        </ol>
-        {method.copyText && (
-          <button className="mg-copy" onClick={copy} type="button">
-            <code>{method.copyText(ctx)}</code>
-            <span className="mg-copy-label">{copied ? "Copied" : method.copyLabel ?? "Copy"}</span>
-          </button>
-        )}
-        {method.openUrl && (
-          <a
-            className="mg-btn mg-btn--ghost"
-            style={{ marginTop: 10 }}
-            href={method.openUrl({ handle, account: account.trim() })}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            {method.openLabel ?? "Open"} ↗
-          </a>
-        )}
+      {/* Steps — numbered circles in a flat card (per the Verify board) */}
+      <div className="mg-steps-card">
+        {method.steps(ctx).map((s, i) => (
+          <div key={i} className="mg-step">
+            <span className="mg-step-num">{i + 1}</span>
+            <span className="mg-step-text">{s}</span>
+          </div>
+        ))}
       </div>
+      {method.copyText && (
+        <button className="mg-copy" onClick={copy} type="button">
+          <code>{method.copyText(ctx)}</code>
+          <span className="mg-copy-label">{copied ? "Copied" : method.copyLabel ?? "Copy"}</span>
+        </button>
+      )}
+      {method.openUrl && (
+        <a
+          className="mg-btn mg-btn--ghost"
+          href={method.openUrl({ handle, account: account.trim() })}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {method.openLabel ?? "Open"} ↗
+        </a>
+      )}
 
       {/* Tweet link (X) */}
       {needsTweet && (
@@ -295,7 +295,7 @@ export default function ProveSheet({
               {checking ? "Checking…" : "Check"}
             </button>
           )}
-          <button className="mg-btn mg-btn--ghost" style={{ marginTop: 10 }} onClick={saveUnverified} disabled={checking}>
+          <button type="button" className="mg-link-btn" style={{ display: "block", margin: "14px auto 0", color: "var(--muted)", fontWeight: 500 }} onClick={saveUnverified} disabled={checking}>
             Save without verifying
           </button>
         </>
