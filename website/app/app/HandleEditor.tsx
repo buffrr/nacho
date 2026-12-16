@@ -462,7 +462,7 @@ export default function HandleEditor({
     const groupOf = (r: Row) => recordGroup(r.key, recordMeta(r.type, r.key));
     const links = rows.filter((r) => groupOf(r) === "link");
     const defs: RecGroup[] = [
-      { id: "verified", title: "Verified accounts", seal: true, hint: `nacho checked that ${handle} controls each of these. Visitors see they're verified and can open the proof.`, rows: links.filter((r) => r.verified) },
+      { id: "verified", title: "Verified accounts", seal: true, hint: `nacho checked that ${handle} controls each of these. Visitors see the seal and can open the proof.`, rows: links.filter((r) => r.verified) },
       { id: "other", title: "Other links", hint: "Not verified yet. Verify the ones you can and they move up.", rows: links.filter((r) => !r.verified) },
       { id: "pay", title: "Payments", rows: rows.filter((r) => groupOf(r) === "pay") },
       { id: "key", title: "Keys", rows: rows.filter((r) => groupOf(r) === "key") },
@@ -521,68 +521,44 @@ export default function HandleEditor({
     }
     const meta = recordMeta(row.type, row.key);
     const provable = isProvableKey(row.key);
+    const hasVal = row.value.trim().length > 0;
     return (
       <div key={row.id} className="mg-rec">
         <Glyph type={row.type} recKey={row.key} />
-        <div className="mg-rec-body">
-          <div className="mg-rec-label">
-            {meta.label}
-            {row.verified ? (
-              <svg className="mg-seal" width="14" height="14" viewBox="0 0 24 24" aria-label="Verified back-link">
-                <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" />
-                <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" transform="rotate(45 12 12)" />
-                <path d="M8.4 12.3l2.5 2.5 4.7-5.1" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            ) : null}
-          </div>
-          <input
-            className="mg-rec-value"
-            value={displayValue(row.key, row.value)}
-            onChange={(e) => patch(row.id, { value: e.target.value, verified: false, proof: undefined })}
-            placeholder={row.key === "note" ? "Write a short note…" : "value"}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            readOnly={!canEdit}
-            disabled={publishing}
-          />
-        </div>
-        {provable && row.value.trim() ? (
-          row.verified ? (
-            <a
-              className="mg-verify on"
-              href={proofUrl(row.key, row.value, row.proof) ?? "#"}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="View the proof"
-            >
-              View proof
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M7 17 17 7M9 7h8v8" />
-              </svg>
-            </a>
-          ) : canEdit ? (
-            <button
-              className="mg-verify"
-              onClick={() => setProving({ rowId: row.id, key: row.key, account: row.value })}
-              disabled={publishing}
-              type="button"
-            >
-              Verify
-            </button>
-          ) : null
-        ) : null}
-        {canEdit ? (
-          <button
-            className="mg-edit-del"
-            onClick={() => remove(row.id)}
-            disabled={publishing}
-            aria-label="Remove record"
-            type="button"
-          >
-            ✕
+        <span className="mg-rec-name">{meta.label}</span>
+        <input
+          className="mg-rec-value"
+          value={displayValue(row.key, row.value)}
+          onChange={(e) => patch(row.id, { value: e.target.value, verified: false, proof: undefined })}
+          placeholder={row.key === "note" ? "Write a short note…" : "value"}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          readOnly={!canEdit}
+          disabled={publishing}
+        />
+        {provable && hasVal && row.verified ? (
+          <a className="mg-rec-seal" href={proofUrl(row.key, row.value, row.proof) ?? "#"} target="_blank" rel="noopener noreferrer" title="View the proof" aria-label="Verified — view the proof">
+            <svg width="18" height="18" viewBox="3 3 18 18" aria-hidden="true">
+              <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" />
+              <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" transform="rotate(45 12 12)" />
+              <path d="M8.4 12.3l2.5 2.5 4.7-5.1" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </a>
+        ) : provable && hasVal && canEdit ? (
+          <button className="mg-verify-pill" type="button" onClick={() => setProving({ rowId: row.id, key: row.key, account: row.value })} disabled={publishing}>
+            Verify
           </button>
         ) : null}
+        {canEdit ? (
+          <button className="mg-rec-del" type="button" onClick={() => remove(row.id)} disabled={publishing} aria-label="Remove record">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </button>
+        ) : (
+          <span className="mg-rec-chev" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+          </span>
+        )}
       </div>
     );
   };
@@ -711,9 +687,9 @@ export default function HandleEditor({
                   <section key={g.id} className="mg-rec-sec">
                     <div className="mg-rec-head">
                       <h3 className="mg-rec-h">{g.title}</h3>
-                      {g.hint ? <p className="mg-rec-hint">{g.hint}</p> : null}
                     </div>
                     <div className="mg-rec-group">{g.rows.map(renderRow)}</div>
+                    {g.hint ? <p className="mg-rec-cap">{g.hint}</p> : null}
                   </section>
                 ))
               )}

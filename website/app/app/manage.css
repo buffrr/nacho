@@ -141,9 +141,9 @@
   display: inline-flex;
   gap: 4px;
   align-self: flex-start;
-  padding: 4px;
-  background: #e8e8ec;
-  border-radius: 999px;
+  padding: 3px;
+  background: #e4e4e8;
+  border-radius: 12px;
 }
 /* Certificate: a quiet link beside the two primary tabs, not a pill. */
 .mg-cert-link {
@@ -177,23 +177,22 @@
   gap: 7px;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink);
   font: inherit;
   font-size: 15px;
-  font-weight: 600;
-  min-height: 36px;
-  padding: 0 16px;
-  border-radius: 999px;
+  font-weight: 500;
+  height: 38px;
+  padding: 0 18px;
+  border-radius: 9px;
   cursor: pointer;
+  white-space: nowrap;
   transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
 }
-/* The tab icon is quiet until the tab is active, so the pair doesn't shout. */
-.mg-tab svg { opacity: 0.6; transition: opacity 0.16s ease; }
-.mg-tab.on svg { opacity: 1; }
 .mg-tab.on {
   background: #fff;
   color: var(--ink);
-  box-shadow: var(--shadow-sm);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
 }
 .mg-ws-rule {
   height: 1px;
@@ -243,7 +242,8 @@
 }
 .mg-ws-editor-title {
   margin: 0;
-  font-size: 17px;
+  font-size: 22px;
+  line-height: 28px;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -251,12 +251,12 @@
 .mg-add-record {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   height: 44px;
-  padding: 0 20px 0 16px;
+  padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  background: #ececef;
+  background: #e4e4e8;
   color: var(--ink);
   font: inherit;
   font-size: 15px;
@@ -288,25 +288,26 @@
 /* Group heading (seal + title) and its explainer line */
 .mg-rec-head {
   display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-bottom: 10px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+  padding: 0 4px;
 }
 .mg-rec-h {
-  display: flex;
-  align-items: center;
-  gap: 7px;
   margin: 0;
-  padding: 0 4px;
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
 }
-.mg-rec-hint {
+/* Small caption under a records card (e.g. "nacho checked that …"). */
+.mg-rec-cap {
   margin: 0;
   padding: 0 4px;
   font-size: 13px;
-  line-height: 1.45;
+  line-height: 18px;
   color: var(--muted);
 }
 /* Preview column header */
@@ -1386,23 +1387,33 @@ body:has(.lp-manage) {
 
 /* ── Rich record editor ───────────────────────────────────────────────── */
 .mg-rec-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 24px;
 }
 .mg-rec-group {
   background: var(--card);
   border-radius: 16px;
-  box-shadow: var(--shadow);
   overflow: hidden;
 }
 .mg-rec {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 68px;
-  padding: 0 8px 0 20px;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 16px;
 }
-.mg-rec + .mg-rec {
-  box-shadow: inset 0 1px 0 var(--line);
+/* Inset hairline between rows (starts past the 32px chip + gap). */
+.mg-rec:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 60px;
+  right: 0;
+  height: 1px;
+  background: var(--line);
 }
 .mg-glyph {
   flex: 0 0 auto;
@@ -1411,37 +1422,96 @@ body:has(.lp-manage) {
   place-items: center;
   color: #fff;
 }
-.mg-rec-body {
-  flex: 1 1 auto;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.mg-rec-label {
-  display: flex;
-  align-items: center;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+.mg-rec-name {
+  flex: none;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
   color: var(--ink);
 }
-.mg-rec-desc {
-  font-weight: 400;
-  color: var(--faint);
-}
 .mg-rec-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-left: auto;
   font: inherit;
   font-size: 15px;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+  text-align: right;
   color: var(--muted);
   background: transparent;
   border: none;
   padding: 0;
-  width: 100%;
-  min-width: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* Verified seal — links to the proof. */
+.mg-rec-seal {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.mg-rec-seal:hover {
+  text-decoration: none;
+}
+/* "Verify" action pill on an unverified provable row. */
+.mg-verify-pill {
+  flex: none;
+  height: 34px;
+  min-width: 64px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: #efeff2;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.mg-verify-pill:hover {
+  background: #e6e6ec;
+}
+/* Row delete (editable) and the view-only chevron. */
+.mg-rec-del {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8e8e93;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.mg-rec-del:hover {
+  background: #ececef;
+  color: var(--ink);
+}
+/* Keep rows as clean as the board: the delete only appears on hover/focus
+   (pointer devices); touch devices always show it. */
+@media (hover: hover) and (pointer: fine) {
+  .mg-rec-del {
+    opacity: 0;
+  }
+  .mg-rec:hover .mg-rec-del,
+  .mg-rec:focus-within .mg-rec-del,
+  .mg-rec-del:focus-visible {
+    opacity: 1;
+  }
+}
+.mg-rec-chev {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  color: #8e8e93;
 }
 .mg-rec-value:focus {
   outline: none;
@@ -1460,11 +1530,26 @@ body:has(.lp-manage) {
 /* Custom-record inline fields: same cream/borderless language as the form
    pills, just compact (they sit in a row, not full-width). */
 .mg-rec--custom .mg-rec-value {
+  margin-left: 0;
+  text-align: left;
   background: var(--bg);
   border: 0;
   border-radius: 999px;
   height: 48px;
   padding: 0 16px;
+}
+/* Still used by ProveSheet's record preview (label + sub-line). */
+.mg-rec-label {
+  display: flex;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+.mg-rec-desc {
+  font-weight: 400;
+  color: var(--faint);
 }
 .mg-rec--custom .mg-rec-value:focus {
   box-shadow: inset 0 0 0 1.5px var(--accent);
