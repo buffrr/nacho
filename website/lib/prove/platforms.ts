@@ -25,18 +25,28 @@ export type ProveArtifact = "none" | "tweetUrl" | "telegramNotary";
 
 export type ProveCtx = { handle: string; account: string };
 
+// One guided step, drawn as a numbered row. `action` draws the method's Copy or
+// Open control on that row (using copyText / openUrl below).
+export type ProveStep = {
+  text: string;
+  sub?: string;
+  action?: "copy" | "open";
+};
+
 export type ProveMethod = {
   id: "bio" | "displayName" | "post" | "wellKnown" | "notary";
   title: string;
-  // Short instruction lines shown in the sheet, in order.
-  steps: (ctx: ProveCtx) => string[];
+  // Guided steps shown as numbered rows, in order.
+  steps: (ctx: ProveCtx) => ProveStep[];
   // The exact text to copy (back-link, tweet body, or file content); null if
-  // the method has nothing to copy.
+  // the method has nothing to copy. Drawn on the step whose action is "copy".
   copyText: ((ctx: ProveCtx) => string) | null;
   copyLabel?: string;
-  // Deep link / settings URL to open; null if none.
+  // Deep link / settings URL to open; null if none. Drawn on the "open" step.
   openUrl: ((ctx: ProveCtx) => string) | null;
   openLabel?: string;
+  // A short caption shown under the steps card.
+  hint?: string;
   artifact: ProveArtifact;
 };
 
@@ -98,10 +108,11 @@ const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
         id: "bio",
         title: "Link it from your profile",
         steps: ({ handle }) => [
-          `Open your GitHub profile settings.`,
-          `Put ${suggestedLink(handle)} in your Website field (or your bio or name).`,
-          `Save, then tap Check.`,
+          { text: "Copy your profile link", sub: suggestedLink(handle), action: "copy" },
+          { text: "Add it to your GitHub Website field, bio or name", sub: "Then save.", action: "open" },
+          { text: "Come back here and tap Check" },
         ],
+        hint: "A link anywhere on your public profile works.",
         copyText: ({ handle }) => suggestedLink(handle),
         copyLabel: "Copy link",
         openUrl: () => `https://github.com/settings/profile`,
@@ -123,32 +134,36 @@ const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
     methods: [
       {
         id: "displayName",
-        title: "Add it to your display name (easiest)",
+        title: "Display name",
         steps: ({ handle }) => [
-          `Add ${handle} anywhere in your X display name.`,
-          `Save, then paste a link to any of your tweets.`,
+          { text: "Copy your keyname", sub: handle, action: "copy" },
+          { text: "Add it anywhere in your X display name", sub: "Then save your profile.", action: "open" },
+          { text: "Paste a link to any of your posts below" },
         ],
+        hint: "The easiest way: nothing to post.",
         copyText: ({ handle }) => handle,
-        copyLabel: "Copy handle",
+        copyLabel: "Copy keyname",
         openUrl: () => `https://x.com/settings/profile`,
-        openLabel: "Open X settings",
+        openLabel: "Open X",
         artifact: "tweetUrl",
       },
       {
         id: "post",
-        title: "Or post a verification tweet",
+        title: "Verification post",
         steps: ({ handle }) => [
-          `Post the pre-filled tweet (it must include "${claimPostText(handle)}").`,
-          `Then paste the link to that tweet.`,
+          { text: "Copy this post", sub: `${claimPostText(handle)} https://${suggestedLink(handle)}`, action: "copy" },
+          { text: "Post it from your account", action: "open" },
+          { text: "Paste the link to that post below" },
         ],
+        hint: "You can delete the post once you're verified.",
         copyText: ({ handle }) =>
           `${claimPostText(handle)} https://${suggestedLink(handle)}`,
-        copyLabel: "Copy tweet",
+        copyLabel: "Copy post",
         openUrl: ({ handle }) =>
           `https://x.com/intent/post?text=${encodeURIComponent(
             `${claimPostText(handle)} https://${suggestedLink(handle)}`,
           )}`,
-        openLabel: "Open X composer",
+        openLabel: "Open X",
         artifact: "tweetUrl",
       },
     ],
@@ -168,14 +183,14 @@ const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
         id: "bio",
         title: "Add it to your bio",
         steps: ({ handle }) => [
-          `Edit your Bluesky profile.`,
-          `Put ${handle} in your bio or display name.`,
-          `Save, then tap Check.`,
+          { text: "Copy your keyname", sub: handle, action: "copy" },
+          { text: "Add it to your Bluesky bio or display name", sub: "Then save.", action: "open" },
+          { text: "Come back here and tap Check" },
         ],
         copyText: ({ handle }) => handle,
-        copyLabel: "Copy handle",
+        copyLabel: "Copy keyname",
         openUrl: (c) => `https://bsky.app/profile/${c.account}`,
-        openLabel: "Open Bluesky profile",
+        openLabel: "Open Bluesky",
         artifact: "none",
       },
     ],
@@ -204,9 +219,9 @@ const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
         id: "bio",
         title: "Add it to your bio or a profile field",
         steps: ({ handle }) => [
-          `Edit your Mastodon profile.`,
-          `Put ${suggestedLink(handle)} in your bio or a profile metadata field.`,
-          `Save, then tap Check.`,
+          { text: "Copy your profile link", sub: suggestedLink(handle), action: "copy" },
+          { text: "Add it to your bio or a profile metadata field", sub: "Then save.", action: "open" },
+          { text: "Come back here and tap Check" },
         ],
         copyText: ({ handle }) => suggestedLink(handle),
         copyLabel: "Copy link",
@@ -235,14 +250,14 @@ const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
         id: "bio",
         title: "Add it to your about",
         steps: ({ handle }) => [
-          `Open your Hacker News profile.`,
-          `Put ${handle} in your "about" field.`,
-          `Update, then tap Check.`,
+          { text: "Copy your keyname", sub: handle, action: "copy" },
+          { text: "Add it to your HN “about” field", sub: "Then update your profile.", action: "open" },
+          { text: "Come back here and tap Check" },
         ],
         copyText: ({ handle }) => handle,
-        copyLabel: "Copy handle",
+        copyLabel: "Copy keyname",
         openUrl: (c) => `https://news.ycombinator.com/user?id=${c.account}`,
-        openLabel: "Open HN profile",
+        openLabel: "Open HN",
         artifact: "none",
       },
     ],
@@ -265,9 +280,9 @@ const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
         id: "wellKnown",
         title: "Host a file on your site",
         steps: ({ handle }) => [
-          `Create a file at /.well-known/spaces.txt`,
-          `Its contents: ${handle}`,
-          `Publish it over HTTPS, then tap Check.`,
+          { text: "Copy your keyname", sub: handle, action: "copy" },
+          { text: "Save it as /.well-known/spaces.txt", sub: "Serve it over HTTPS." },
+          { text: "Come back here and tap Check" },
         ],
         copyText: ({ handle }) => handle,
         copyLabel: "Copy file contents",
@@ -291,9 +306,9 @@ const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
         id: "notary",
         title: "Verify with the Nacho bot",
         steps: () => [
-          `Open the Nacho verification bot in Telegram.`,
-          `Press Start — it confirms your account and signs a proof.`,
-          `You'll be returned to nacho automatically.`,
+          { text: "Open the nacho bot in Telegram" },
+          { text: "Press Start — it confirms your account and signs a proof" },
+          { text: "Come back here — this page checks by itself" },
         ],
         copyText: null,
         // The challenge flow opens t.me/<bot>?start=<token> itself (see

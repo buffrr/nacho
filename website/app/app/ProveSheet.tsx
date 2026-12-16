@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { recordMeta, glyphBackground } from "@/lib/records";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { recordMeta } from "@/lib/records";
 import { Icon } from "@/lib/icons";
-import { provePlatform } from "@/lib/prove/platforms";
+import { provePlatform, type ProveStep } from "@/lib/prove/platforms";
 import { proveCheck } from "@/lib/prove/check";
 import { createTelegramChallenge, pollTelegramChallenge } from "@/lib/prove/telegram";
 import type { ProofResult } from "@/lib/prove/types";
 
-// Guided "prove you own this account" sheet (web port of the app's ProveRecord).
-// Enter the account, do the platform's back-link step, tap Check — which runs
-// libveritas' account→handle verification on the server (/api/prove-check). On
-// success we return the proof-augmented SIP-7 values so the record publishes
-// already provable.
+// Guided "prove you own this account" page (web port of the app's ProveRecord),
+// built to the Verify board: one consistent layout per platform — chip + title,
+// the account input, a numbered steps card (with inline Copy / Open controls),
+// then Check. "Check" runs libveritas' account→handle verification on the server
+// (/api/prove-check); on success we return the proof-augmented SIP-7 values so
+// the record publishes already provable.
 export default function ProveSheet({
   handle,
   platformId,
@@ -42,13 +43,9 @@ export default function ProveSheet({
 
   if (!platform) {
     return (
-      <div className="mg-card">
-        <p className="mg-sub" style={{ margin: 0 }}>
-          This platform can&apos;t be verified yet.
-        </p>
-        <button className="mg-btn mg-btn--ghost" style={{ marginTop: 14 }} onClick={onCancel}>
-          Back
-        </button>
+      <div style={{ width: "100%", maxWidth: 560, margin: "0 auto" }}>
+        <p style={{ color: "#6E6E73" }}>This platform can&apos;t be verified yet.</p>
+        <button type="button" onClick={onCancel} style={backLinkStyle}>‹ Back</button>
       </div>
     );
   }
@@ -139,17 +136,14 @@ export default function ProveSheet({
     onDone([a], false);
   };
 
-  const resultLine = () => {
+  const resultLine = (): { ok: boolean; text: string } | null => {
     if (!result) return null;
     if (result.status === "verified") {
       const where = result.source.replace(/_/g, " ");
-      return {
-        cls: "mg-ok-note",
-        text: result.via === "notary" ? "Verified by the Nacho notary." : `Linked — found in your ${where}.`,
-      };
+      return { ok: true, text: result.via === "notary" ? "Verified by the Nacho notary." : `Linked — found in your ${where}.` };
     }
     if (result.status === "unavailable") {
-      return { cls: "mg-err", text: `Couldn't check right now. ${result.message}` };
+      return { ok: false, text: `Couldn't check right now. ${result.message}` };
     }
     const msg =
       result.reason === "keyname_not_found"
@@ -159,147 +153,226 @@ export default function ProveSheet({
           : result.reason === "not_found"
             ? "That account, post or file couldn't be found."
             : result.message;
-    return { cls: "mg-err", text: msg };
+    return { ok: false, text: msg };
   };
   const line = resultLine();
 
-  return (
-    <>
-      <header className="mg-head">
-        <button className="mg-link-btn" onClick={onCancel}>
-          ‹ Back
-        </button>
-        <div className="mg-row-handle" style={{ fontSize: 16 }}>
-          Verify {platform.label}
-        </div>
-      </header>
+  const openPill = (
+    <a href={method.openUrl ? method.openUrl({ handle, account: account.trim() }) : "#"} target="_blank" rel="noopener noreferrer" style={{ ...pillStyle, textDecoration: "none" }}>
+      Open {platform.label}
+      <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ marginLeft: 4, flex: "none" }}><path d="M7 17L17 7M9 7h8v8" /></svg>
+    </a>
+  );
+  const copyPill = (
+    <button type="button" onClick={copy} style={pillStyle}>{copied ? "Copied" : "Copy"}</button>
+  );
 
-      <div className="mg-prove-hero">
-        <span className="mg-glyph" style={{ width: 40, height: 40, background: glyphBackground(meta) }} aria-hidden="true">
-          <Icon name={meta.icon} size={21} />
-        </span>
-        <div>
-          <div className="mg-rec-label" style={{ fontSize: 15 }}>
-            Prove you own this {platform.label} account
-          </div>
-          <div className="mg-rec-desc">Others will see this account verified on {handle}.</div>
+  const steps = method.steps(ctx);
+
+  return (
+    <div style={{ width: "100%", maxWidth: 560, margin: "0 auto", display: "flex", flexDirection: "column", gap: 24 }}>
+      {/* Header */}
+      <div>
+        <button type="button" onClick={onCancel} style={backLinkStyle}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+          {handle}
+        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 4 }}>
+          <span aria-hidden="true" style={{ flex: "none", width: 44, height: 44, borderRadius: 11, background: "#1C1917", color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Icon name={meta.icon} size={24} />
+          </span>
+          <h1 style={{ margin: 0, fontSize: 28, lineHeight: "34px", fontWeight: 700, letterSpacing: "-0.025em", color: "#1C1917" }}>Verify {platform.label}</h1>
         </div>
+        <p style={{ margin: "10px 0 0", fontSize: 17, lineHeight: "24px", letterSpacing: "-0.01em", color: "#6E6E73" }}>
+          Prove this account is yours and it shows as verified on {handle}.
+        </p>
       </div>
 
       {/* Account */}
-      <label className="mg-field">
-        <span className="mg-field-label">{platform.accountLabel}</span>
+      <Field label={`${platform.label} ${platform.accountLabel.toLowerCase()}`}>
         <input
-          className="mg-input"
+          style={inputStyle}
           value={account}
-          onChange={(e) => {
-            setAccount(e.target.value);
-            setResult(null);
-          }}
+          onChange={(e) => { setAccount(e.target.value); setResult(null); }}
           placeholder={platform.accountPlaceholder}
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
           disabled={checking || verified}
         />
-      </label>
+      </Field>
 
-      {/* Method picker */}
-      {platform.methods.length > 1 && (
-        <div className="mg-method-tabs">
-          {platform.methods.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              className={`mg-method-tab${m.id === methodId ? " on" : ""}`}
-              onClick={() => {
-                setMethodId(m.id);
-                setResult(null);
-              }}
-            >
-              {m.title}
-            </button>
+      {/* Method + steps group */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {platform.methods.length > 1 && (
+          <div role="group" aria-label="How to prove it" style={{ display: "flex", width: "100%", boxSizing: "border-box", padding: 3, borderRadius: 12, background: "#E4E4E8" }}>
+            {platform.methods.map((m) => {
+              const on = m.id === methodId;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => { setMethodId(m.id); setResult(null); }}
+                  style={{ flex: "1 1 0", height: 38, padding: "0 18px", border: 0, borderRadius: 9, background: on ? "#FFFFFF" : "transparent", boxShadow: on ? "0 1px 2px rgba(0,0,0,0.1)" : "none", color: "#1C1917", font: "inherit", fontSize: 15, fontWeight: on ? 600 : 500, cursor: "pointer", whiteSpace: "nowrap" }}
+                >
+                  {m.title}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <div style={{ background: "#FFFFFF", borderRadius: 16, overflow: "hidden" }}>
+          {steps.map((s: ProveStep, i: number) => (
+            <div key={i}>
+              {i > 0 && <div aria-hidden="true" style={{ height: 1, marginLeft: 52, background: "#E5E5EA" }} />}
+              <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: s.action ? 60 : 52, boxSizing: "border-box", padding: "10px 12px 10px 16px" }}>
+                <span aria-hidden="true" style={{ flex: "none", width: 24, height: 24, borderRadius: "50%", background: "#EFEFF2", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 600, color: "#1C1917" }}>{i + 1}</span>
+                <span style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 1 }}>
+                  <span style={{ fontSize: 15, lineHeight: "22px", letterSpacing: "-0.005em", color: "#1C1917" }}>{s.text}</span>
+                  {s.sub && <span style={{ fontSize: 13, lineHeight: "18px", color: "#6E6E73", wordBreak: "break-word" }}>{s.sub}</span>}
+                </span>
+                {s.action === "copy" && method.copyText && <span style={{ marginLeft: "auto", flex: "none" }}>{copyPill}</span>}
+                {s.action === "open" && method.openUrl && <span style={{ marginLeft: "auto", flex: "none" }}>{openPill}</span>}
+              </div>
+            </div>
           ))}
         </div>
-      )}
 
-      {/* Steps — numbered circles in a flat card (per the Verify board) */}
-      <div className="mg-steps-card">
-        {method.steps(ctx).map((s, i) => (
-          <div key={i} className="mg-step">
-            <span className="mg-step-num">{i + 1}</span>
-            <span className="mg-step-text">{s}</span>
-          </div>
-        ))}
+        {method.hint && <p style={{ margin: 0, padding: "0 4px", fontSize: 13, lineHeight: "18px", color: "#6E6E73" }}>{method.hint}</p>}
       </div>
-      {method.copyText && (
-        <button className="mg-copy" onClick={copy} type="button">
-          <code>{method.copyText(ctx)}</code>
-          <span className="mg-copy-label">{copied ? "Copied" : method.copyLabel ?? "Copy"}</span>
-        </button>
-      )}
-      {method.openUrl && (
-        <a
-          className="mg-btn mg-btn--ghost"
-          href={method.openUrl({ handle, account: account.trim() })}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {method.openLabel ?? "Open"} ↗
-        </a>
-      )}
 
-      {/* Tweet link (X) */}
+      {/* Post / tweet link (X) */}
       {needsTweet && (
-        <label className="mg-field">
-          <span className="mg-field-label">Tweet link</span>
+        <Field label="Post link">
           <input
-            className="mg-input"
+            style={inputStyle}
             value={tweetUrl}
-            onChange={(e) => {
-              setTweetUrl(e.target.value);
-              setResult(null);
-            }}
+            onChange={(e) => { setTweetUrl(e.target.value); setResult(null); }}
             placeholder="https://x.com/you/status/…"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
             disabled={checking || verified}
           />
-        </label>
+        </Field>
       )}
 
-      {line && <p className={line.cls}>{line.text}</p>}
-      {tgWaiting && !line && (
-        <p className="mg-sub" style={{ margin: "4px 0 0" }}>
-          Confirm in the Nacho bot, then come back — we&apos;ll detect it automatically.
-        </p>
-      )}
+      {/* Action */}
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        {verified ? (
+          <button type="button" onClick={() => onDone(values, true)} style={primaryStyle}>Done — attach proof</button>
+        ) : isTelegram ? (
+          <button type="button" onClick={verifyTelegram} disabled={checking} style={{ ...primaryStyle, opacity: checking ? 0.7 : 1 }}>
+            {tgWaiting ? "Waiting for Telegram…" : "Open the nacho bot"}
+            {!tgWaiting && <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flex: "none" }}><path d="M7 17L17 7M9 7h8v8" /></svg>}
+          </button>
+        ) : (
+          <button type="button" onClick={check} disabled={checking} style={{ ...primaryStyle, opacity: checking ? 0.7 : 1 }}>
+            {checking ? "Checking…" : "Check"}
+          </button>
+        )}
 
-      <div style={{ height: 12 }} />
+        {line ? (
+          <p role="status" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 13, lineHeight: "18px", fontWeight: 500, color: line.ok ? "#197A43" : "#B4540F" }}>
+            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", flex: "none", background: line.ok ? "#1FA85A" : "#D9542B" }} />
+            {line.text}
+          </p>
+        ) : tgWaiting ? (
+          <p role="status" style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, fontSize: 13, lineHeight: "18px", fontWeight: 500, color: "#6E6E73" }}>
+            <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "50%", flex: "none", background: "#E66C1A" }} />
+            Waiting for you to press Start
+          </p>
+        ) : null}
 
-      {verified ? (
-        <button className="mg-btn mg-btn--primary" onClick={() => onDone(values, true)}>
-          Done — attach proof
-        </button>
-      ) : (
-        <>
-          {isTelegram ? (
-            <button className="mg-btn mg-btn--primary" onClick={verifyTelegram} disabled={checking}>
-              {tgWaiting ? <span className="mg-spin" /> : null}
-              {tgWaiting ? "Waiting for Telegram…" : "Open Nacho bot & verify"}
-            </button>
-          ) : (
-            <button className="mg-btn mg-btn--primary" onClick={check} disabled={checking}>
-              {checking ? <span className="mg-spin" /> : null}
-              {checking ? "Checking…" : "Check"}
-            </button>
-          )}
-          <button type="button" className="mg-link-btn" style={{ display: "block", margin: "14px auto 0", color: "var(--muted)", fontWeight: 500 }} onClick={saveUnverified} disabled={checking}>
+        {!verified && (
+          <button type="button" onClick={saveUnverified} disabled={checking} style={backLinkStyle}>
             Save without verifying
           </button>
-        </>
-      )}
-    </>
+        )}
+      </div>
+    </div>
   );
 }
+
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+      <span style={{ padding: "0 4px", fontSize: 13, lineHeight: "18px", fontWeight: 600, color: "#6E6E73" }}>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+const inputStyle: CSSProperties = {
+  boxSizing: "border-box",
+  width: "100%",
+  height: 52,
+  padding: "0 16px",
+  border: 0,
+  outline: 0,
+  borderRadius: 12,
+  background: "#FFFFFF",
+  boxShadow: "inset 0 0 0 1px #D9D9DE",
+  font: "inherit",
+  fontSize: 17,
+  fontWeight: 500,
+  color: "#1C1917",
+};
+
+const pillStyle: CSSProperties = {
+  height: 34,
+  minWidth: 64,
+  boxSizing: "border-box",
+  padding: "0 16px",
+  border: 0,
+  borderRadius: 999,
+  background: "#EFEFF2",
+  color: "#1C1917",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  font: "inherit",
+  fontSize: 15,
+  fontWeight: 600,
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
+
+const primaryStyle: CSSProperties = {
+  width: "100%",
+  boxSizing: "border-box",
+  height: 50,
+  padding: "0 26px",
+  border: 0,
+  borderRadius: 999,
+  background: "#1C1917",
+  color: "#FFFFFF",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  gap: 8,
+  font: "inherit",
+  fontSize: 17,
+  fontWeight: 600,
+  letterSpacing: "-0.01em",
+  cursor: "pointer",
+  whiteSpace: "nowrap",
+};
+
+const backLinkStyle: CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 4,
+  minHeight: 44,
+  marginLeft: -2,
+  padding: 0,
+  border: 0,
+  background: "transparent",
+  font: "inherit",
+  fontSize: 15,
+  fontWeight: 500,
+  color: "#6E6E73",
+  cursor: "pointer",
+};
