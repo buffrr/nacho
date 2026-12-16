@@ -1,13 +1,13 @@
 // Server-only verification for the FREE-handle claim flow. Unlike the published-
 // handle cross-verify (lib/prove + libveritas), this runs BEFORE a handle exists:
 // it proves, for a handle a user wants to claim, that they (a) control a social
-// account — by posting a deliberate "Verifying myself: I am <handle>" line — and
+// account — by posting a deliberate "<handle> is my keyname" line — and
 // (b) that the account clears the free-tier threshold. nacho owns this gate; the
 // atbitcoin partner key is only reached once this passes (see app/api/claim).
 //
 // Never import this into client code — it reads provider credentials from env.
 
-import { POST_PREFIX, textMentions, postClaims } from "@/lib/prove/match";
+import { textMentions, postClaims } from "@/lib/prove/match";
 import { parseTweetUrl } from "@/lib/prove/capture";
 
 export type ClaimPlatform = "x" | "hackernews" | "stackernews";
@@ -34,14 +34,12 @@ export type VerifyResult =
   // e.g. the X API key hasn't been plugged in yet)
   | { ok: false; reason: "unavailable"; detail?: string };
 
-// A deliberate claim: the text contains "Verifying myself: I am <handle>" (intent
-// phrase) AND the exact handle at a word boundary (reusing the tested matcher).
-// Position-independent, so it works mid-bio, not only at the start of a field.
+// A deliberate claim: the text contains "<handle> is my keyname" at a word
+// boundary (reusing the tested matcher). Position-independent, so it works
+// mid-bio, not only at the start of a field.
 function hasClaimLine(text: string, handle: string): boolean {
   if (!text) return false;
-  const low = text.toLowerCase();
-  const intent = POST_PREFIX.trim().toLowerCase(); // "verifying myself: i am"
-  return low.includes(intent) && textMentions(text, handle);
+  return postClaims(text, handle);
 }
 
 export async function verifyClaim(
