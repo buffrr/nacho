@@ -40,7 +40,10 @@ function PlatChip({ id, size = 32 }: { id: ClaimPlatform; size?: number }) {
   );
 }
 
-const proofText = (handle: string) => `${claimPostText(handle)} nacho.io/${handle}`;
+// The posted line: the claim phrase + an https link (https so X expands it into
+// a preview card — a bare "nacho.io/x@y" can confuse the @ parser). No trailing
+// period — the matcher scans for the phrase, so it verifies without one.
+const proofText = (handle: string) => `${claimPostText(handle)} https://nacho.io/${handle}`;
 
 function buildPendingRecord(handle: string, platform: ClaimPlatform, account: string, tweetUrl: string): PendingRecord | null {
   const acct = account.replace(/^@/, "").trim();
@@ -275,7 +278,7 @@ export default function ClaimFreeView({
                 <span style={{ fontSize: 13, lineHeight: "18px", fontWeight: 600, color: "#6E6E73" }}>{plat.id === "x" ? "Post this from your account" : plat.how}</span>
                 <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "8px 12px", padding: "12px 12px 12px 14px", borderRadius: 12, background: "#F5F5F7" }}>
                   <p style={{ margin: 0, flex: "1 1 160px", minWidth: 0, fontSize: 15, lineHeight: "22px", color: "#1C1917", overflowWrap: "anywhere" }}>
-                    {claimPostText(handle)} <span style={{ color: "#6E6E73" }}>nacho.io/{handle}</span>
+                    {claimPostText(handle)} <span style={{ color: "#6E6E73" }}>https://nacho.io/{handle}</span>
                   </p>
                   <button type="button" onClick={copyProof} style={{ flex: "none", display: "inline-flex", alignItems: "center", gap: 6, height: 36, padding: "0 14px", border: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #D9D9DE", color: "#1C1917", font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer" }}>
                     {copied ? "Copied" : "Copy"}
