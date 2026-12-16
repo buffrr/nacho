@@ -44,8 +44,8 @@
 /* ── Signed-in workspace: handles sidebar + editor (desktop), 1-col + drawer
    on narrow screens. ─────────────────────────────────────────────────────── */
 .lp-manage--app {
-  max-width: 1240px;
-  padding: 10px 24px 40px;
+  max-width: 1280px;
+  padding: 10px 32px 40px;
 }
 /* Two regions: handle list + one workspace. The workspace owns its own header
    (name, status, Share, tabs) and an inner editor|preview split. */
@@ -395,14 +395,14 @@
   margin-bottom: 10px;
 }
 .mg-side-title {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
 }
 .mg-side-count {
   margin-left: 4px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--faint);
 }
 /* Circular "add a keyname" button in the sidebar header. */
@@ -456,12 +456,12 @@
 .mg-side-item {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  min-height: 60px;
-  padding: 0 12px;
+  min-height: 52px;
+  padding: 6px 10px;
   border: 0;
-  border-radius: 16px;
+  border-radius: 12px;
   background: transparent;
   cursor: pointer;
   text-align: left;
@@ -472,13 +472,13 @@
   background: var(--bg);
 }
 .mg-side-item.on {
-  background: #ececef;
+  background: #e4e4e8;
   box-shadow: none;
 }
 .mg-side-av {
-  flex: 0 0 36px;
-  width: 36px;
-  height: 36px;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -1428,16 +1428,12 @@ body:has(.lp-manage) {
   border-radius: 16px;
   overflow: hidden;
 }
-.mg-rec {
+/* A record = a clickable row that expands to an inline edit panel. */
+.mg-rec-wrap {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 8px 16px;
 }
 /* Inset hairline between rows (starts past the 32px chip + gap). */
-.mg-rec:not(:first-child)::before {
+.mg-rec-wrap:not(:first-child)::before {
   content: "";
   position: absolute;
   top: 0;
@@ -1445,6 +1441,26 @@ body:has(.lp-manage) {
   right: 0;
   height: 1px;
   background: var(--line);
+}
+.mg-rec {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 16px;
+  box-sizing: border-box;
+}
+.mg-rec--row {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
+}
+.mg-rec--row:hover {
+  background: rgba(0, 0, 0, 0.018);
 }
 .mg-glyph {
   flex: 0 0 auto;
@@ -1465,32 +1481,30 @@ body:has(.lp-manage) {
   flex: 1 1 auto;
   min-width: 0;
   margin-left: auto;
-  font: inherit;
   font-size: 15px;
   font-weight: 400;
   letter-spacing: -0.005em;
   text-align: right;
   color: var(--muted);
-  background: transparent;
-  border: none;
-  padding: 0;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Verified seal — links to the proof. */
+.mg-rec-unset {
+  color: #9a9aa4;
+}
+/* Verified seal badge on the collapsed row. */
 .mg-rec-seal {
   flex: none;
   display: inline-flex;
   align-items: center;
-  text-decoration: none;
 }
-.mg-rec-seal:hover {
-  text-decoration: none;
-}
-/* "Verify" action pill on an unverified provable row. */
+/* "Verify" action pill on an unverified provable row (stops the row toggle). */
 .mg-verify-pill {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 34px;
   min-width: 64px;
   padding: 0 16px;
@@ -1502,47 +1516,90 @@ body:has(.lp-manage) {
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
+  user-select: none;
   transition: background 0.12s ease;
 }
 .mg-verify-pill:hover {
   background: #e6e6ec;
 }
-/* Row delete (editable) and the view-only chevron. */
-.mg-rec-del {
-  flex: none;
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: #8e8e93;
-  cursor: pointer;
-  transition: background 0.12s ease, color 0.12s ease;
+/* The expand panel: editable value + actions, below the row. */
+.mg-rec-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 2px 16px 14px 60px;
+  animation: nachoRise 0.18s both;
 }
-.mg-rec-del:hover {
-  background: #ececef;
+@media (max-width: 520px) {
+  .mg-rec-panel {
+    padding-left: 16px;
+  }
+}
+.mg-rec-panel-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  outline: 0;
+  border-radius: 10px;
+  background: #fafafc;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font: inherit;
+  font-size: 15px;
   color: var(--ink);
 }
-/* Keep rows as clean as the board: the delete only appears on hover/focus
-   (pointer devices); touch devices always show it. */
-@media (hover: hover) and (pointer: fine) {
-  .mg-rec-del {
-    opacity: 0;
-  }
-  .mg-rec:hover .mg-rec-del,
-  .mg-rec:focus-within .mg-rec-del,
-  .mg-rec-del:focus-visible {
-    opacity: 1;
-  }
+.mg-rec-panel-input:focus {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px #1c1917;
+}
+.mg-rec-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mg-rec-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+.mg-rec-act:hover {
+  background: #f2f2f4;
+}
+.mg-rec-act--del {
+  color: #c0392b;
+  box-shadow: inset 0 0 0 1px #f1cfc9;
+}
+.mg-rec-act--del:hover {
+  background: #fdecea;
 }
 .mg-rec-chev {
   flex: none;
   display: inline-flex;
   align-items: center;
   color: #8e8e93;
+  transition: transform 0.18s ease;
+}
+.mg-rec-wrap.is-open .mg-rec-chev {
+  transform: rotate(90deg);
+}
+@keyframes nachoRise {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
 }
 .mg-rec-value:focus {
   outline: none;

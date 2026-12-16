@@ -94,7 +94,7 @@ export default function Sidebar({
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search keynames"
+            placeholder="Search"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -113,7 +113,7 @@ export default function Sidebar({
               className={`mg-side-item${selected === handle ? " on" : ""}`}
               onClick={() => onSelect(handle)}
             >
-              <span className="mg-side-av"><KeynameAvatar name={handle} size={36} /></span>
+              <span className="mg-side-av"><KeynameAvatar name={handle} size={34} /></span>
               <span className="mg-side-item-main">
                 <span className="mg-side-item-name">{handle}</span>
                 {sub(handle)}

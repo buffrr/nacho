@@ -212,6 +212,9 @@ export default function HandleEditor({
   const [dirty, setDirty] = useState(false);
   const dirtyRef = useRef(false); // read inside async revalidation without stale closure
   const [tab, setTab] = useState<"records" | "appearance" | "certificate">("records");
+  // Which record row is expanded (tap-to-edit): its value field + actions show
+  // inline, so the collapsed rows stay clean and compact.
+  const [openRec, setOpenRec] = useState<number | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false); // mobile: preview in a sheet
   const [theme, setTheme] = useState<TintRecord | null>(null);
   const loadedThemeRef = useRef<TintRecord | null>(null); // for Reset + dirty check
@@ -523,42 +526,63 @@ export default function HandleEditor({
     const meta = recordMeta(row.type, row.key);
     const provable = isProvableKey(row.key);
     const hasVal = row.value.trim().length > 0;
+    const open = openRec === row.id;
+    const seal = provable && hasVal && row.verified;
     return (
-      <div key={row.id} className="mg-rec">
-        <Glyph type={row.type} recKey={row.key} />
-        <span className="mg-rec-name">{meta.label}</span>
-        <input
-          className="mg-rec-value"
-          value={displayValue(row.key, row.value)}
-          onChange={(e) => patch(row.id, { value: e.target.value, verified: false, proof: undefined })}
-          placeholder={row.key === "note" ? "Write a short note…" : "value"}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          readOnly={!canEdit}
-          disabled={publishing}
-        />
-        {provable && hasVal && row.verified ? (
-          <a className="mg-rec-seal" href={proofUrl(row.key, row.value, row.proof) ?? "#"} target="_blank" rel="noopener noreferrer" title="View the proof" aria-label="Verified — view the proof">
-            <svg width="18" height="18" viewBox="3 3 18 18" aria-hidden="true">
-              <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" />
-              <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" transform="rotate(45 12 12)" />
-              <path d="M8.4 12.3l2.5 2.5 4.7-5.1" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </a>
-        ) : provable && hasVal && canEdit ? (
-          <button className="mg-verify-pill" type="button" onClick={() => setProving({ rowId: row.id, key: row.key, account: row.value })} disabled={publishing}>
-            Verify
-          </button>
-        ) : null}
-        {canEdit ? (
-          <button className="mg-rec-del" type="button" onClick={() => remove(row.id)} disabled={publishing} aria-label="Remove record">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
-        ) : (
+      <div key={row.id} className={`mg-rec-wrap${open ? " is-open" : ""}`}>
+        {/* The whole row toggles open; the Verify pill stops it (its own action). */}
+        <button type="button" className="mg-rec mg-rec--row" aria-expanded={open} onClick={() => setOpenRec(open ? null : row.id)}>
+          <Glyph type={row.type} recKey={row.key} />
+          <span className="mg-rec-name">{meta.label}</span>
+          <span className="mg-rec-value">{displayValue(row.key, row.value) || <span className="mg-rec-unset">Not set</span>}</span>
+          {seal ? (
+            <span className="mg-rec-seal" aria-label="Verified">
+              <svg width="18" height="18" viewBox="3 3 18 18" aria-hidden="true">
+                <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" />
+                <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" transform="rotate(45 12 12)" />
+                <path d="M8.4 12.3l2.5 2.5 4.7-5.1" fill="none" stroke="#FFFFFF" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+          ) : provable && hasVal && canEdit ? (
+            <span className="mg-verify-pill" role="button" tabIndex={0} onClick={(e) => { e.stopPropagation(); setProving({ rowId: row.id, key: row.key, account: row.value }); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setProving({ rowId: row.id, key: row.key, account: row.value }); } }}>
+              Verify
+            </span>
+          ) : null}
           <span className="mg-rec-chev" aria-hidden="true">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
           </span>
+        </button>
+        {open && (
+          <div className="mg-rec-panel">
+            <input
+              className="mg-rec-panel-input"
+              value={displayValue(row.key, row.value)}
+              onChange={(e) => patch(row.id, { value: e.target.value, verified: false, proof: undefined })}
+              placeholder={row.key === "note" ? "Write a short note…" : "value"}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              readOnly={!canEdit}
+              disabled={publishing}
+              aria-label={`${meta.label} value`}
+            />
+            <div className="mg-rec-panel-actions">
+              {seal ? (
+                <a className="mg-rec-act" href={proofUrl(row.key, row.value, row.proof) ?? "#"} target="_blank" rel="noopener noreferrer">
+                  View proof
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+                </a>
+              ) : provable && hasVal && canEdit ? (
+                <button className="mg-rec-act" type="button" onClick={() => setProving({ rowId: row.id, key: row.key, account: row.value })} disabled={publishing}>Verify account</button>
+              ) : <span />}
+              {canEdit ? (
+                <button className="mg-rec-act mg-rec-act--del" type="button" onClick={() => { remove(row.id); setOpenRec(null); }} disabled={publishing}>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3" /></svg>
+                  Delete
+                </button>
+              ) : null}
+            </div>
+          </div>
         )}
       </div>
     );
