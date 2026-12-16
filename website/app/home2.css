@@ -487,7 +487,7 @@ html,body{overflow-x:clip}
 /* floating nav: one white bar that sits clear of the page edges, over both halves, and stays put as the page scrolls */
 .site-head{position:sticky;top:14px;z-index:10;width:calc(100% - 48px)!important;max-width:1176px!important;margin:14px auto 0!important;padding:8px 8px 8px 24px!important;flex-wrap:nowrap!important;background:#FFFFFF;border-radius:999px;box-shadow:0 0 0 1px rgba(28,25,23,.08),0 12px 32px -12px rgba(28,25,23,.3)}
 .site-nav{flex:1 1 auto;margin-left:20px;flex-wrap:nowrap!important}
-.site-nav a[href="SignIn.dc.html"]{margin-left:auto!important}
+.site-nav a[href="/app"]{margin-left:auto!important}
 @media (min-width: 901px){
 /* full height: the split starts at the very top of the page and fills the window, under the floating nav */
 .site-main{margin-top:-74px;flex:1 0 auto}
@@ -618,7 +618,7 @@ html,body{overflow-x:clip}
 /* the footer starts where the logo starts */
 .site-foot{max-width:1176px!important;padding-left:20px!important;padding-right:20px!important}
 .site-foot{padding-top:40px!important;border-top:1px solid #E5E5EA}
-@media (max-width: 600px){.site-nav a[href="Pricing.dc.html"]{display:none!important}}
+@media (max-width: 600px){.site-nav a[href="/pricing"]{display:none!important}}
 /* borrowed, rented or yours: a comparison table, its last column the one that is yours */
 .nk-cmp{border-collapse:separate;border-spacing:0}
 /* below the hero the page keeps its two grounds: full-width bands, white then black in turn, each with its words on one side
