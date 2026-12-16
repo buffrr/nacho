@@ -180,7 +180,7 @@ export default function AppPage() {
             <a className="mg-appbar-logo" href="/" aria-label="nacho"><Logo height={32} /></a>
             <nav className="mg-appbar-nav">
               <a href="/pricing">Pricing</a>
-              <a href="/pricing" className="mg-appbar-signup">Sign up</a>
+              <a href="/app?add=shop" className="mg-appbar-signup">Sign up</a>
             </nav>
           </div>
         </div>
