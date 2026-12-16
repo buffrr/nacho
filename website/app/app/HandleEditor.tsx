@@ -710,16 +710,7 @@ export default function HandleEditor({
                 grouped.map((g) => (
                   <section key={g.id} className="mg-rec-sec">
                     <div className="mg-rec-head">
-                      <h3 className="mg-rec-h">
-                        {g.seal ? (
-                          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style={{ flex: "0 0 16px" }}>
-                            <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" />
-                            <rect x="4.5" y="4.5" width="15" height="15" rx="4" fill="#E66C1A" transform="rotate(45 12 12)" />
-                            <path d="M8.4 12.3l2.5 2.5 4.7-5.1" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                          </svg>
-                        ) : null}
-                        {g.title}
-                      </h3>
+                      <h3 className="mg-rec-h">{g.title}</h3>
                       {g.hint ? <p className="mg-rec-hint">{g.hint}</p> : null}
                     </div>
                     <div className="mg-rec-group">{g.rows.map(renderRow)}</div>
@@ -762,9 +753,10 @@ export default function HandleEditor({
 
         <aside className="mg-ws-prev">
           <div className="mg-prev-head">
-            <h2 className="mg-prev-h">Live preview</h2>
-            <a className="mg-pill-icon" href={`/${handle}?fresh=1`} target="_blank" rel="noopener noreferrer" aria-label="View page" title="View page">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
+            <h2 className="mg-prev-h">Preview</h2>
+            <a className="mg-viewpage-link" href={`/${handle}?fresh=1`} target="_blank" rel="noopener noreferrer">
+              View page
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" /></svg>
             </a>
           </div>
           <LivePreview handle={handle} recs={previewRecs} theme={theme} />
