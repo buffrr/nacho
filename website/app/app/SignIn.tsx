@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   validateMnemonic,
   xprvFromMnemonic,
@@ -193,57 +193,135 @@ export default function SignIn({
     : purpose === "signup" ? "Sign in to finish getting your keyname."
     : "View and edit the keynames you own.";
 
-  return (
-    <>
-      <div className="mg-card">
-        <h1 className="mg-title">{title}</h1>
-        <p className="mg-sub">{sub}</p>
+  // Board styles: the content sits on the page (no outer card), max-width 420.
+  const primaryBtn = (accent?: boolean): CSSProperties => ({
+    width: "100%",
+    boxSizing: "border-box",
+    height: 50,
+    padding: "0 26px",
+    border: 0,
+    borderRadius: 999,
+    background: accent ? "#E66C1A" : "#1C1917",
+    color: "#FFFFFF",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    font: "inherit",
+    fontSize: 17,
+    lineHeight: "24px",
+    fontWeight: 600,
+    letterSpacing: "-0.01em",
+    cursor: "pointer",
+    opacity: working ? 0.6 : 1,
+  });
+  const boardInput: CSSProperties = {
+    boxSizing: "border-box",
+    width: "100%",
+    height: 52,
+    padding: "0 16px",
+    border: 0,
+    outline: 0,
+    borderRadius: 12,
+    background: "#FFFFFF",
+    boxShadow: "inset 0 0 0 1px #D9D9DE",
+    font: "inherit",
+    fontSize: 17,
+    fontWeight: 500,
+    color: "#1C1917",
+  };
+  const backLink = (
+    <button
+      type="button"
+      className="mg-link-btn"
+      onClick={() => { setMode("choose"); setError(""); }}
+      disabled={working}
+      style={{ display: "inline-flex", alignItems: "center", gap: 4, alignSelf: "flex-start", color: "var(--muted)", fontWeight: 500 }}
+    >
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+      Back
+    </button>
+  );
 
-        {/* ── Create your account ─────────────────────────────────────── */}
-        {mode === "choose" && screen === "signup" && (
-          passkeys ? (
-            <>
-              <button className="mg-btn mg-btn--accent" onClick={createPasskeyAccount} disabled={working}>
+  const otherRow = (label: string, onClick: () => void) => (
+    <button type="button" onClick={onClick} disabled={working} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, width: "100%", boxSizing: "border-box", padding: "8px 16px", border: 0, background: "transparent", color: "#1C1917", font: "inherit", textAlign: "left", cursor: "pointer" }}>
+      <span style={{ fontSize: 15, fontWeight: 500, letterSpacing: "-0.005em" }}>{label}</span>
+      <span style={{ marginLeft: "auto", color: "#6E6E73", display: "flex" }}>
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+      </span>
+    </button>
+  );
+
+  return (
+    <div style={{ width: "100%", maxWidth: 420, margin: "0 auto", display: "flex", flexDirection: "column", gap: 28 }}>
+      <div>
+        <h1 style={{ margin: 0, fontSize: 34, lineHeight: "40px", fontWeight: 700, letterSpacing: "-0.03em", color: "#1C1917" }}>{title}</h1>
+        <p style={{ margin: "8px 0 0", fontSize: 17, lineHeight: "24px", color: "#6E6E73" }}>{sub}</p>
+      </div>
+
+      {/* ── Choose: passkey + other ways ────────────────────────────── */}
+      {mode === "choose" && (
+        <>
+          {screen === "signin" ? (
+            passkeys && (
+              <button type="button" style={primaryBtn()} onClick={signInPasskey} disabled={working}>
+                {busy === "passkey" ? <span className="mg-spin" /> : keyGlyph}
+                {busy === "passkey" ? status || "Signing in…" : "Sign in with a passkey"}
+              </button>
+            )
+          ) : passkeys ? (
+            <div>
+              <button type="button" style={primaryBtn(true)} onClick={createPasskeyAccount} disabled={working}>
                 {busy === "create" ? <span className="mg-spin" /> : keyGlyph}
                 {busy === "create" ? status || "Setting up…" : "Create account with a passkey"}
               </button>
-              <p className="mg-sub" style={{ margin: "10px 2px 0", textAlign: "center" }}>
+              <p style={{ margin: "10px 2px 0", fontSize: 13, lineHeight: "18px", textAlign: "center", color: "#6E6E73" }}>
                 Face ID, Touch ID, or your password manager. Nothing to write down.
               </p>
-              <div className="mg-or">or</div>
-              <button className="mg-btn mg-btn--white" style={{ boxShadow: "inset 0 0 0 1px #E0E0E5" }} onClick={() => setMode("create")} disabled={working}>
-                Use a recovery phrase instead
-              </button>
-            </>
+            </div>
           ) : (
-            <button className="mg-btn mg-btn--accent" onClick={() => setMode("create")} disabled={working}>
+            <button type="button" style={primaryBtn(true)} onClick={() => setMode("create")} disabled={working}>
               Create an account
             </button>
-          )
-        )}
+          )}
 
-        {/* ── Sign in ─────────────────────────────────────────────────── */}
-        {mode === "choose" && screen === "signin" && (
-          <>
-            {passkeys && (
-              <>
-                <button className="mg-btn mg-btn--primary" onClick={signInPasskey} disabled={working}>
-                  {busy === "passkey" ? <span className="mg-spin" /> : keyGlyph}
-                  {busy === "passkey" ? status || "Signing in…" : "Sign in with a passkey"}
-                </button>
-                <div className="mg-or">or</div>
-              </>
-            )}
-            <button className="mg-btn mg-btn--white" style={{ boxShadow: "inset 0 0 0 1px #E0E0E5" }} onClick={() => setMode("seed")} disabled={working}>
-              Use a recovery phrase
+          <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            <div style={{ minHeight: 28, padding: "0 4px", display: "flex", alignItems: "center" }}>
+              <h3 style={{ margin: 0, fontSize: 15, lineHeight: "22px", fontWeight: 600, letterSpacing: "-0.005em", color: "#1C1917" }}>Other ways to sign in</h3>
+            </div>
+            <div style={{ background: "#FFFFFF", borderRadius: 16, overflow: "hidden" }}>
+              {screen === "signup"
+                ? otherRow("Use a recovery phrase", () => setMode("create"))
+                : otherRow("Use your seed phrase", () => { setMode("seed"); setError(""); })}
+              <div aria-hidden="true" style={{ height: 1, marginLeft: 16, background: "#E5E5EA" }} />
+              {otherRow("Import a key", () => { setMode("key"); setError(""); })}
+            </div>
+            {error && <p className="mg-err" style={{ margin: "0 4px" }}>{error}</p>}
+            <p style={{ margin: 0, padding: "0 4px", fontSize: 13, lineHeight: "18px", color: "#6E6E73" }}>
+              Your keys stay in this browser. Nothing is uploaded, and we never see your recovery phrase.
+            </p>
+          </section>
+
+          <p style={{ margin: 0, display: "flex", alignItems: "center", flexWrap: "wrap", gap: "0 2px", fontSize: 15, lineHeight: "22px", color: "#6E6E73" }}>
+            {screen === "signup" ? "Already have an account?" : "New here?"}
+            <button
+              type="button"
+              className="mg-link-btn"
+              onClick={() => { setScreen(screen === "signup" ? "signin" : "signup"); setError(""); }}
+              disabled={working}
+              style={{ padding: "0 6px", fontSize: 15, fontWeight: 600, color: "var(--ink)" }}
+            >
+              {screen === "signup" ? "Sign in" : "Get a keyname"}
             </button>
-          </>
-        )}
+          </p>
+        </>
+      )}
 
+      {/* ── Seed phrase ─────────────────────────────────────────────── */}
       {mode === "seed" && (
-        <>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {backLink}
           <textarea
-            className="mg-seed"
             placeholder="Enter your 12-word recovery phrase, separated by spaces"
             value={seedText}
             onChange={(e) => setSeedText(e.target.value)}
@@ -251,101 +329,38 @@ export default function SignIn({
             autoCorrect="off"
             spellCheck={false}
             disabled={working}
+            style={{ ...boardInput, height: 104, padding: "14px 16px", resize: "vertical", lineHeight: "24px" }}
           />
-          <div style={{ height: 12 }} />
-          <button
-            className="mg-btn mg-btn--primary"
-            onClick={signInSeed}
-            disabled={working || seedText.trim().length === 0}
-          >
+          <button type="button" style={primaryBtn()} onClick={signInSeed} disabled={working || seedText.trim().length === 0}>
             {busy === "seed" ? <span className="mg-spin" /> : null}
             {busy === "seed" ? status || "Signing in…" : "Sign in"}
           </button>
-          <div className="mg-or">or</div>
-          <button className="mg-btn mg-btn--ghost" onClick={() => setMode("choose")} disabled={working}>
-            Back
-          </button>
-        </>
+          {error && <p className="mg-err" style={{ margin: 0 }}>{error}</p>}
+        </div>
       )}
 
+      {/* ── Import a key ────────────────────────────────────────────── */}
       {mode === "key" && (
-        <>
-          <label className="mg-field">
-            <span className="mg-field-label">Keyname</span>
-            <input
-              className="mg-input"
-              value={keyHandle}
-              onChange={(e) => setKeyHandle(e.target.value)}
-              placeholder="alice@bitcoin"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              disabled={working}
-            />
-          </label>
-          <label className="mg-field">
-            <span className="mg-field-label">Secret key</span>
-            <input
-              className="mg-input"
-              value={keyHex}
-              onChange={(e) => setKeyHex(e.target.value)}
-              placeholder="64-character hex key"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              type="password"
-              disabled={working}
-            />
-          </label>
-          <button
-            className="mg-btn mg-btn--primary"
-            onClick={signInKey}
-            disabled={working || !keyHandle.trim() || !keyHex.trim()}
-          >
+        <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+          {backLink}
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <label htmlFor="si-keyname" style={{ padding: "0 4px", fontSize: 13, lineHeight: "18px", fontWeight: 600, color: "#6E6E73" }}>Keyname</label>
+            <input id="si-keyname" value={keyHandle} onChange={(e) => setKeyHandle(e.target.value)} placeholder="alice@bitcoin" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={working} style={boardInput} />
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+            <label htmlFor="si-key" style={{ padding: "0 4px", fontSize: 13, lineHeight: "18px", fontWeight: 600, color: "#6E6E73" }}>Secret key</label>
+            <input id="si-key" value={keyHex} onChange={(e) => setKeyHex(e.target.value)} placeholder="64-character hex key" type="password" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={working} style={boardInput} />
+          </div>
+          <button type="button" style={primaryBtn()} onClick={signInKey} disabled={working || !keyHandle.trim() || !keyHex.trim()}>
             {busy === "key" ? <span className="mg-spin" /> : null}
             {busy === "key" ? status || "Checking…" : "Import keyname"}
           </button>
-          <div className="mg-or">or</div>
-          <button className="mg-btn mg-btn--ghost" onClick={() => setMode("choose")} disabled={working}>
-            Back
-          </button>
-        </>
-      )}
-
-        {error && <p className="mg-err">{error}</p>}
-
-        <p className="mg-note">
-          {mode === "key"
-            ? "Get a keyname's key from the nacho app → the keyname → Show secret key. It controls only that one keyname."
-            : "Your keys stay in this browser. Nothing is uploaded, and we never see your recovery phrase."}
-        </p>
-      </div>
-
-      {/* The other path + Advanced live BELOW the card, so sign-up and sign-in
-          stay fully separate screens — you switch between them here. */}
-      {mode === "choose" && (
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "4px 16px", padding: "16px 12px 0" }}>
-          <span style={{ fontSize: 14, color: "var(--muted)" }}>
-            {screen === "signup" ? "Already have an account? " : "New to nacho? "}
-            <button
-              className="mg-link-btn"
-              onClick={() => { setScreen(screen === "signup" ? "signin" : "signup"); setError(""); }}
-              disabled={working}
-              style={{ fontSize: 14, fontWeight: 700, color: "var(--ink)", textDecoration: "underline", textUnderlineOffset: 3, padding: "7px 2px" }}
-            >
-              {screen === "signup" ? "Sign in" : "Create an account"}
-            </button>
-          </span>
-          <button
-            className="mg-link-btn"
-            onClick={() => setMode("key")}
-            disabled={working}
-            style={{ fontSize: 14, textDecoration: "underline", textUnderlineOffset: 3 }}
-          >
-            Advanced
-          </button>
+          {error && <p className="mg-err" style={{ margin: 0 }}>{error}</p>}
+          <p style={{ margin: 0, padding: "0 4px", fontSize: 13, lineHeight: "18px", color: "#6E6E73" }}>
+            Get a keyname&apos;s key from the nacho app → the keyname → Show secret key. It controls only that one keyname.
+          </p>
         </div>
       )}
-    </>
+    </div>
   );
 }
