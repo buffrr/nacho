@@ -300,10 +300,12 @@ export default function AppPage() {
 
         {/* Zero keynames = the "Get your first keyname" screen: no sidebar, a
             single column capped + centered (matches the AppEmpty board). */}
-        {!hasSidebar ? (
+        {!hasSidebar || view === "shop" ? (
+          // The add-a-keyname flow is a full-screen stepper (no sidebar), per the
+          // design — ShopView centres itself, so no outer cap for it.
           <div
             className="mg-work"
-            style={session.handles.length === 0 ? { maxWidth: 820, margin: "0 auto", width: "100%" } : undefined}
+            style={view !== "shop" && session.handles.length === 0 ? { maxWidth: 820, margin: "0 auto", width: "100%" } : undefined}
           >
             <div className="mg-view" key={viewKey}>{body}</div>
           </div>
