@@ -1,4 +1,4 @@
-// Faithful TS port of libveritas_crossverify `matching.rs` (libveritas 0.4.6).
+// Faithful TS port of libveritas_crossverify `matching.rs` (libveritas 0.5).
 //
 // The authoritative check is always libveritas (`verifyClaim`); this mirror
 // exists so the prove flow can (a) build suggested back-link text that will
@@ -11,8 +11,14 @@
 // `alice@bitcoin.com`, `xalice@bitcoin` and `pay.alice@bitcoin` do NOT match
 // `alice@bitcoin`.
 
-// The sentence a post (tweet) must start with to claim a handle.
-export const POST_PREFIX = "Verifying myself: I am ";
+// The claim sentence is "<keyname> is my keyname" (libveritas 0.5 crossverify
+// matching; the old "Verifying myself: I am <keyname>" line is gone). This is the
+// single source of truth for the suggested post / profile line — call
+// claimPostText() everywhere instead of hardcoding it.
+export const CLAIM_SUFFIX = "is my keyname";
+export function claimPostText(keyname: string): string {
+  return `${keyname} ${CLAIM_SUFFIX}`;
+}
 
 // A label char: ASCII alphanumeric or '-' (matches Rust `is_label_char`).
 function isLabelChar(c: string): boolean {
@@ -61,14 +67,29 @@ export function textMentions(text: string, handle: string): boolean {
   }
 }
 
-// Whether a post claims `handle`: it starts with `Verifying myself: I am
-// <handle>` (case-insensitive, leading whitespace ignored), the handle ending
-// at a word boundary. Anything may follow (e.g. a link).
+// Whether a post / profile line claims `handle`: it contains "<handle> is my
+// keyname" at a word boundary (the handle not preceded by a label char, and
+// immediately followed by " is my keyname"). Position-independent, so it works
+// mid-bio as well as in a standalone tweet. The authoritative check is
+// libveritas verifyClaim; this is the mirror.
 export function postClaims(text: string, handle: string): boolean {
-  const t = text.replace(/^\s+/, "").toLowerCase();
-  const want = (POST_PREFIX + handle).toLowerCase();
-  if (!t.startsWith(want)) return false;
-  return endsAtBoundary(t.slice(want.length));
+  if (!handle) return false;
+  const hay = text.toLowerCase().replace(/%40/g, "@");
+  const needle = handle.toLowerCase();
+  const suffix = " " + CLAIM_SUFFIX;
+  let from = 0;
+  for (;;) {
+    const i = hay.indexOf(needle, from);
+    if (i < 0) return false;
+    const before = i > 0 ? hay[i - 1] : undefined;
+    const badBefore =
+      before !== undefined &&
+      (isLabelChar(before) || before === "." || before === "_");
+    if (!badBefore && hay.slice(i + needle.length).startsWith(suffix)) {
+      return true;
+    }
+    from = i + 1;
+  }
 }
 
 // Whether a profile field points at `handle`: in its text or any link target.

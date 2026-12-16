@@ -9,7 +9,7 @@
 // Deferred: nostr (no client exposes kind-0 fields), instagram (needs an IG
 // notary; the Telegram bot can't attest it).
 
-import { POST_PREFIX } from "./match";
+import { claimPostText } from "./match";
 
 export type ProvePlatformId =
   | "github"
@@ -138,15 +138,15 @@ const PLATFORMS: Record<ProvePlatformId, ProvePlatform> = {
         id: "post",
         title: "Or post a verification tweet",
         steps: ({ handle }) => [
-          `Post the pre-filled tweet (it must start with "${POST_PREFIX}${handle}").`,
+          `Post the pre-filled tweet (it must include "${claimPostText(handle)}").`,
           `Then paste the link to that tweet.`,
         ],
         copyText: ({ handle }) =>
-          `${POST_PREFIX}${handle} https://${suggestedLink(handle)}`,
+          `${claimPostText(handle)} https://${suggestedLink(handle)}`,
         copyLabel: "Copy tweet",
         openUrl: ({ handle }) =>
           `https://x.com/intent/post?text=${encodeURIComponent(
-            `${POST_PREFIX}${handle} https://${suggestedLink(handle)}`,
+            `${claimPostText(handle)} https://${suggestedLink(handle)}`,
           )}`,
         openLabel: "Open X composer",
         artifact: "tweetUrl",

@@ -6,6 +6,6 @@ export * from "./platforms";
 export * from "./capture";
 export * from "./telegram";
 export * from "./engine.types";
-export { textMentions, postClaims, profileMentions, POST_PREFIX } from "./match";
+export { textMentions, postClaims, profileMentions, claimPostText, CLAIM_SUFFIX } from "./match";
 // `engine` resolves to engine.ts (native) or engine.web.ts (web) via Metro.
 export { engine, verifyProof, verifyRecordClaim } from "./engine";
