@@ -16,6 +16,7 @@ import { resolveScript } from "@/lib/fabric";
 import { addPending } from "./pendingClaims";
 import ClaimFreeView from "./ClaimFreeView";
 import { KeynameAvatar } from "../KeynameAvatar";
+import { MorphingKeynameAvatar } from "../MorphingKeynameAvatar";
 import type { WebSession } from "./types";
 
 const dollars = (cents?: number) =>
@@ -390,7 +391,7 @@ export default function ShopView({
             <div style={{ display: "flex", alignItems: "center", gap: 10, height: 56, padding: "0 16px 0 12px", borderRadius: 14, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #D9D9DE" }}>
               <span style={{ flex: "none", width: 32, height: 32, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {q.trim() ? (
-                  <KeynameAvatar name={`${q.trim()}@${allTlds[0] ?? "bitcoin"}`} size={32} />
+                  <MorphingKeynameAvatar name={`${q.trim()}@${allTlds[0] ?? "bitcoin"}`} size={32} />
                 ) : (
                   <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#6E6E73" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
                 )}
