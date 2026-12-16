@@ -290,7 +290,7 @@ export default function ShopView({
     const added = m ? inCart(m.handle) : false;
     const busy = m ? pending === m.handle : false;
     return (
-      <li key={keyBase} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 64, padding: "0 12px 0 20px", borderTop: "1px solid #F1EBE2" }}>
+      <li key={keyBase} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 64, padding: "0 12px 0 20px", borderTop: "1px solid #E5E5EA" }}>
         <span style={{ flex: "1 1 auto", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 18, letterSpacing: "-0.01em", opacity: taken ? 0.45 : 1 }}>
           <span style={{ fontWeight: 700 }}>{name}</span>
           <span style={{ fontWeight: 500, color: "#6e6e73" }}>@{suffix}</span>
@@ -405,7 +405,7 @@ export default function ShopView({
             </button>
             {showCode && (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, maxWidth: 460, marginTop: 4 }}>
-                <input value={code} onChange={(e) => { setCode(e.target.value); setRedeemMsg(null); }} aria-label="Your code" placeholder="Your code" autoCapitalize="characters" spellCheck={false} style={{ flex: "1 1 200px", minWidth: 0, height: 52, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 16, color: "#1C1917" }} />
+                <input value={code} onChange={(e) => { setCode(e.target.value); setRedeemMsg(null); }} aria-label="Your code" placeholder="Your code" autoCapitalize="characters" spellCheck={false} style={{ flex: "1 1 200px", minWidth: 0, height: 52, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E0E0E5", font: "inherit", fontSize: 16, color: "#1C1917" }} />
                 <button type="button" onClick={redeem} disabled={redeeming} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: 52, padding: "0 22px", border: 0, borderRadius: 999, font: "inherit", fontSize: 15, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", background: "#FFFFFF", color: "#1C1917", boxShadow: "inset 0 0 0 2px #1C1917", opacity: redeeming ? 0.6 : 1 }}>{redeeming ? "…" : "Redeem"}</button>
                 {redeemMsg ? (
                   <p style={{ flex: "1 1 100%", margin: 0, fontSize: 14, color: redeemMsg.ok ? "#197A43" : "#B4540F" }}>{redeemMsg.text}</p>
@@ -423,9 +423,9 @@ export default function ShopView({
                 <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#6e6e73" }}>
                   Have a keyname&apos;s secret key? Import it to manage that one keyname here. Get it from the nacho app → the keyname → Show secret key.
                 </p>
-                <input value={impHandle} onChange={(e) => { setImpHandle(e.target.value); setImpErr(""); }} aria-label="Keyname" placeholder="alice@bitcoin" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={impBusy} style={{ height: 52, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 16, color: "#1C1917" }} />
+                <input value={impHandle} onChange={(e) => { setImpHandle(e.target.value); setImpErr(""); }} aria-label="Keyname" placeholder="alice@bitcoin" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={impBusy} style={{ height: 52, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E0E0E5", font: "inherit", fontSize: 16, color: "#1C1917" }} />
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                  <input value={impKey} onChange={(e) => { setImpKey(e.target.value); setImpErr(""); }} aria-label="Secret key" placeholder="64-character hex key" type="password" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={impBusy} style={{ flex: "1 1 200px", minWidth: 0, height: 52, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 16, color: "#1C1917" }} />
+                  <input value={impKey} onChange={(e) => { setImpKey(e.target.value); setImpErr(""); }} aria-label="Secret key" placeholder="64-character hex key" type="password" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={impBusy} style={{ flex: "1 1 200px", minWidth: 0, height: 52, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E0E0E5", font: "inherit", fontSize: 16, color: "#1C1917" }} />
                   <button type="button" onClick={importKey} disabled={impBusy || !impHandle.trim() || !impKey.trim()} style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", height: 52, padding: "0 22px", border: 0, borderRadius: 999, font: "inherit", fontSize: 15, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap", background: "#1C1917", color: "#FFFFFF", opacity: impBusy || !impHandle.trim() || !impKey.trim() ? 0.6 : 1 }}>{impBusy ? "Checking…" : "Import keyname"}</button>
                 </div>
                 {impErr && <p style={{ margin: 0, fontSize: 14, color: "#B4540F" }}>{impErr}</p>}
@@ -484,7 +484,7 @@ export default function ShopView({
                 </div>
               )}
 
-              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 16, borderTop: "1px solid #EBE3D8" }}>
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, paddingTop: 16, borderTop: "1px solid #E8E8EC" }}>
                 <span style={{ fontSize: 15, color: "#3a3a3c" }}>Total, paid once</span>
                 <span style={{ fontSize: 30, lineHeight: 1, fontWeight: 700, letterSpacing: "-0.03em" }}>{dollars(total)}</span>
               </div>
@@ -496,14 +496,14 @@ export default function ShopView({
                     {([["stripe", "Card"], ["bitcoin", "Bitcoin"], ["lightning", "Lightning"]] as [PayMethod, string][]).map(([m, label]) => {
                       const on = method === m;
                       return (
-                        <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={on} style={{ flex: "1 1 0", minWidth: 0, height: 44, padding: "0 8px", border: 0, borderRadius: 999, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", background: on ? "#1C1917" : "#FFFFFF", color: on ? "#FFFFFF" : "#1C1917", boxShadow: `inset 0 0 0 1px ${on ? "#1C1917" : "#E3DACE"}` }}>{label}</button>
+                        <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={on} style={{ flex: "1 1 0", minWidth: 0, height: 44, padding: "0 8px", border: 0, borderRadius: 999, font: "inherit", fontSize: 14, fontWeight: 600, cursor: "pointer", background: on ? "#1C1917" : "#FFFFFF", color: on ? "#FFFFFF" : "#1C1917", boxShadow: `inset 0 0 0 1px ${on ? "#1C1917" : "#E0E0E5"}` }}>{label}</button>
                       );
                     })}
                   </div>
                 </div>
               )}
               {owes && needsEmail && (
-                <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email for your receipt + codes" type="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label="Email for your receipt and codes" style={{ height: 48, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FBF6EF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 15, color: "#1C1917" }} />
+                <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email for your receipt + codes" type="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} aria-label="Email for your receipt and codes" style={{ height: 48, padding: "0 18px", border: 0, outline: 0, borderRadius: 999, background: "#FAFAFC", boxShadow: "inset 0 0 0 1px #E0E0E5", font: "inherit", fontSize: 15, color: "#1C1917" }} />
               )}
 
               <button

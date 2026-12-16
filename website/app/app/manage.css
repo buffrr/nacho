@@ -269,7 +269,7 @@
   border: 0;
   border-radius: 50%;
   background: #fff;
-  box-shadow: inset 0 0 0 1px #ede5da;
+  box-shadow: inset 0 0 0 1px #E8E8EC;
   color: var(--ink);
   display: flex;
   align-items: center;
@@ -424,7 +424,7 @@
   height: 36px;
   box-sizing: border-box;
   border-radius: 50%;
-  border: 1.5px dashed #c9bfb2;
+  border: 1.5px dashed #C7C7CC;
   display: grid;
   place-items: center;
   font-size: 20px;
@@ -518,7 +518,7 @@
   box-sizing: border-box;
   border-radius: 26px;
   background: var(--card);
-  box-shadow: inset 0 0 0 1px #ebe3d8;
+  box-shadow: inset 0 0 0 1px #E8E8EC;
   overflow: hidden;
 }
 .mg-prev-card--default {
@@ -593,7 +593,7 @@
   margin: 0 4px 6px;
   padding: 0 12px;
   border-radius: 16px;
-  background: #fbf6ef;
+  background: #FAFAFC;
 }
 .mg-prev-pay-main {
   display: flex;
@@ -800,16 +800,16 @@ body:has(.lp-manage) {
 .mg-btn--accent:hover:not(:disabled) {
   background: #ef7100;
 }
-/* Secondary = soft cream fill with a hairline ring, so it stays legible on both
-   white cards and the cream page background. */
+/* Secondary = soft neutral fill with a hairline ring, so it stays legible on
+   both white cards and the neutral page background. */
 .mg-btn--ghost {
-  background: #f3ecdf;
+  background: #ececef;
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px #e0d4bf;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
 }
 .mg-btn--ghost:hover:not(:disabled) {
-  background: #ebe2d1;
-  box-shadow: inset 0 0 0 1px #d8cab2;
+  background: #e3e3e9;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
 }
 /* Plain transparent button (secondary action, e.g. sidebar "Buy a handle"). */
 .mg-btn--plain {
@@ -852,7 +852,7 @@ body:has(.lp-manage) {
   content: "";
   flex: 1;
   height: 1px;
-  background: #e8ddcd;
+  background: #E5E5EA;
 }
 
 /* ── Inputs ───────────────────────────────────────────────────────────── */
@@ -1023,7 +1023,7 @@ body:has(.lp-manage) {
   gap: 7px;
   color: #1c1917 !important;
   background: #fff !important;
-  box-shadow: inset 0 0 0 1px #e3dace;
+  box-shadow: inset 0 0 0 1px #E0E0E5;
   padding: 0 14px !important;
   border-radius: 999px !important;
   font-weight: 600 !important;
@@ -1127,7 +1127,7 @@ body:has(.lp-manage) {
   margin-top: 2px;
 }
 .mg-chev {
-  color: #cdc3b2;
+  color: #C7C7CC;
   flex-shrink: 0;
 }
 
@@ -1148,7 +1148,7 @@ body:has(.lp-manage) {
   align-items: center;
   gap: 12px;
   background: #fffdf9;
-  border: 1px solid #e8e0d4;
+  border: 1px solid #E5E5EA;
   border-radius: 18px;
   padding: 14px 16px;
   margin-bottom: 16px;
@@ -1176,7 +1176,7 @@ body:has(.lp-manage) {
   gap: 10px 14px;
   background: rgba(255, 255, 255, 0.6);
   border: none;
-  box-shadow: 0 0 0 1px #ede5da;
+  box-shadow: 0 0 0 1px #E8E8EC;
   border-radius: 20px;
   padding: 10px 10px 10px 18px;
   margin-bottom: 24px;
@@ -1230,7 +1230,7 @@ body:has(.lp-manage) {
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: #f3ece1;
+  background: #ECECEF;
   color: #6b6459;
 }
 .mg-shop-chip {
@@ -1286,7 +1286,7 @@ body:has(.lp-manage) {
 .mg-pill--white {
   background: #fff;
   color: var(--ink);
-  box-shadow: inset 0 0 0 1px #e3dace;
+  box-shadow: inset 0 0 0 1px #E0E0E5;
 }
 .mg-pill--white:hover {
   background: #fafafc;
@@ -1824,7 +1824,7 @@ body:has(.lp-manage) {
 .ap-sub-title { font-size: 13px; font-weight: 600; color: var(--muted); }
 
 .ap-pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.ap-pill { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #f3ede4; color: var(--ink2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ap-pill { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: #ECECEF; color: var(--ink2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .ap-pill.on { background: var(--ink); color: #fff; }
 .ap-pill-sample { opacity: 0.55; font-weight: 500; }
 .ap-pill.on .ap-pill-sample { opacity: 0.72; }
@@ -1836,13 +1836,13 @@ body:has(.lp-manage) {
 
 .ap-toggles { display: flex; flex-direction: column; gap: 12px; }
 .ap-toggle { display: inline-flex; align-items: center; gap: 10px; border: 0; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; padding: 2px 0; }
-.ap-toggle-track { position: relative; flex: 0 0 40px; width: 40px; height: 24px; border-radius: 999px; background: #ddd3c6; transition: background 0.15s ease; }
+.ap-toggle-track { position: relative; flex: 0 0 40px; width: 40px; height: 24px; border-radius: 999px; background: #D1D1D6; transition: background 0.15s ease; }
 .ap-toggle-knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); transition: transform 0.15s ease; }
 .ap-toggle.on .ap-toggle-track { background: var(--accent); }
 .ap-toggle.on .ap-toggle-knob { transform: translateX(16px); }
 
 .ap-tags { display: flex; flex-wrap: wrap; gap: 7px; }
-.ap-tag { display: inline-flex; align-items: center; min-height: 28px; padding: 0 11px; border-radius: 999px; background: #f3ede4; font-size: 12px; font-weight: 500; color: var(--ink2); }
+.ap-tag { display: inline-flex; align-items: center; min-height: 28px; padding: 0 11px; border-radius: 999px; background: #ECECEF; font-size: 12px; font-weight: 500; color: var(--ink2); }
 
 .ap-actions { display: flex; gap: 10px; margin-top: 6px; }
 .ap-actions .mg-btn { flex: 1 1 0; }

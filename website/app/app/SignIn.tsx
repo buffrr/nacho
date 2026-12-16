@@ -211,7 +211,7 @@ export default function SignIn({
                 Face ID, Touch ID, or your password manager. Nothing to write down.
               </p>
               <div className="mg-or">or</div>
-              <button className="mg-btn mg-btn--white" style={{ boxShadow: "inset 0 0 0 1px #e0d4bf" }} onClick={() => setMode("create")} disabled={working}>
+              <button className="mg-btn mg-btn--white" style={{ boxShadow: "inset 0 0 0 1px #E0E0E5" }} onClick={() => setMode("create")} disabled={working}>
                 Use a recovery phrase instead
               </button>
             </>
@@ -234,7 +234,7 @@ export default function SignIn({
                 <div className="mg-or">or</div>
               </>
             )}
-            <button className="mg-btn mg-btn--white" style={{ boxShadow: "inset 0 0 0 1px #e0d4bf" }} onClick={() => setMode("seed")} disabled={working}>
+            <button className="mg-btn mg-btn--white" style={{ boxShadow: "inset 0 0 0 1px #E0E0E5" }} onClick={() => setMode("seed")} disabled={working}>
               Use a recovery phrase
             </button>
           </>

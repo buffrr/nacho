@@ -28,7 +28,7 @@ const GREEN = "#197A43";
 const AMBER = "#B8730D";
 const INK = "#1C1917";
 const MUTED = "#6e6e73";
-const LINE = "#F1EBE2";
+const LINE = "#E5E5EA";
 
 const card = {
   background: "#FFFFFF",
@@ -295,7 +295,7 @@ export default function CertificateView({ handle }: { handle: string }) {
     <>
       {/* Status hero */}
       <div style={{ ...card, padding: "20px 22px", display: "flex", gap: 14 }}>
-        <span style={{ flex: "0 0 40px", width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center", background: hero.tone === "green" ? "#E3F3E8" : "#F3ECE1", color: heroColor }}>{hero.icon}</span>
+        <span style={{ flex: "0 0 40px", width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center", background: hero.tone === "green" ? "#E3F3E8" : "#ECECEF", color: heroColor }}>{hero.icon}</span>
         <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
           <span style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.01em", color: hero.tone === "green" ? GREEN : INK }}>{hero.title}</span>
           <span style={{ fontSize: 14, lineHeight: 1.5, color: "#3a3a3c" }}>{hero.desc}</span>
@@ -344,7 +344,7 @@ export default function CertificateView({ handle }: { handle: string }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 8, paddingTop: 20, borderTop: `1px solid ${LINE}` }}>
         <h2 style={{ margin: "0 2px", fontSize: 15, fontWeight: 700, letterSpacing: "-0.01em" }}>Replace certificate</h2>
         <input ref={fileRef} type="file" accept=".spacecert,application/octet-stream,application/json" onChange={onFile} style={{ display: "none" }} />
-        <button type="button" onClick={() => fileRef.current?.click()} style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, height: 48, padding: "0 20px", border: 0, borderRadius: 999, font: "inherit", fontSize: 15, fontWeight: 600, cursor: "pointer", background: "#F3ECDF", color: INK, boxShadow: "inset 0 0 0 1px #E0D4BF" }}>
+        <button type="button" onClick={() => fileRef.current?.click()} style={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 8, height: 48, padding: "0 20px", border: 0, borderRadius: 999, font: "inherit", fontSize: 15, fontWeight: 600, cursor: "pointer", background: "#ECECEF", color: INK, boxShadow: "inset 0 0 0 1px #E0E0E5" }}>
           <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 15V3M8 7l4-4 4 4" /><path d="M5 21h14" /></svg>
           Upload certificate file
         </button>

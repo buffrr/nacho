@@ -165,9 +165,9 @@ export default function ClaimFreeView({
     const idx = step === "done" ? 3 : 2;
     const done = n < idx;
     const active = n === idx;
-    const bg = active ? "#1C1917" : done ? "#E3F3E8" : "#F3ECE1";
+    const bg = active ? "#1C1917" : done ? "#E3F3E8" : "#ECECEF";
     const fg = active ? "#FFFFFF" : done ? "#197A43" : "#9a9aa4";
-    const nbg = active ? "#FFFFFF" : done ? "#23995A" : "#E4DACC";
+    const nbg = active ? "#FFFFFF" : done ? "#23995A" : "#D1D1D6";
     const nfg = active ? "#111111" : done ? "#FFFFFF" : "#9a9aa4";
     return (
       <li key={n} style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 32, padding: "0 14px 0 6px", borderRadius: 999, fontSize: 13, fontWeight: 600, background: bg, color: fg }}>
@@ -242,7 +242,7 @@ export default function ClaimFreeView({
                 {PLATFORMS.map((p) => {
                   const on = platform === p.id;
                   return (
-                    <button key={p.id} type="button" onClick={() => { setPlatform(p.id); setError(""); }} aria-pressed={on} style={{ flex: "1 1 150px", minWidth: 0, display: "flex", alignItems: "center", gap: 10, minHeight: 64, padding: "10px 12px", border: 0, borderRadius: 18, background: "#FFFFFF", boxShadow: on ? "inset 0 0 0 2px #1C1917" : "inset 0 0 0 1px #E3DACE", color: "#1C1917", font: "inherit", textAlign: "left", cursor: "pointer", transition: "box-shadow .18s ease" }}>
+                    <button key={p.id} type="button" onClick={() => { setPlatform(p.id); setError(""); }} aria-pressed={on} style={{ flex: "1 1 150px", minWidth: 0, display: "flex", alignItems: "center", gap: 10, minHeight: 64, padding: "10px 12px", border: 0, borderRadius: 18, background: "#FFFFFF", boxShadow: on ? "inset 0 0 0 2px #1C1917" : "inset 0 0 0 1px #E0E0E5", color: "#1C1917", font: "inherit", textAlign: "left", cursor: "pointer", transition: "box-shadow .18s ease" }}>
                       <Badge p={p} />
                       <span style={{ display: "flex", flexDirection: "column", gap: 1 }}>
                         <span style={{ fontSize: 15, fontWeight: 600 }}>{p.label}</span>
@@ -258,7 +258,7 @@ export default function ClaimFreeView({
               <div style={{ display: "flex", flexDirection: "column", gap: 22, animation: "nachoRise 0.3s both" }}>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <label htmlFor="cuser" style={{ fontSize: 14, fontWeight: 600, color: "#3a3a3c" }}>{plat.userLabel}</label>
-                  <input id="cuser" value={account} onChange={(e) => { setAccount(e.target.value); setError(""); }} placeholder="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={busy} style={{ boxSizing: "border-box", width: "100%", height: 56, padding: "0 22px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 17, fontWeight: 600, color: "#1C1917" }} />
+                  <input id="cuser" value={account} onChange={(e) => { setAccount(e.target.value); setError(""); }} placeholder="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={busy} style={{ boxSizing: "border-box", width: "100%", height: 56, padding: "0 22px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E0E0E5", font: "inherit", fontSize: 17, fontWeight: 600, color: "#1C1917" }} />
                 </div>
                 <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <span style={{ fontSize: 14, fontWeight: 600, color: "#3a3a3c" }}>{plat.id === "x" ? "Prove it on X" : plat.how}</span>
@@ -281,7 +281,7 @@ export default function ClaimFreeView({
                     </div>
                   </div>
                   {plat.id === "x" && (
-                    <input value={tweetUrl} onChange={(e) => { setTweetUrl(e.target.value); setError(""); }} placeholder="Paste a link to any of your tweets" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={busy} style={{ boxSizing: "border-box", width: "100%", height: 52, padding: "0 20px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E3DACE", font: "inherit", fontSize: 15, color: "#1C1917" }} />
+                    <input value={tweetUrl} onChange={(e) => { setTweetUrl(e.target.value); setError(""); }} placeholder="Paste a link to any of your tweets" autoCapitalize="none" autoCorrect="off" spellCheck={false} disabled={busy} style={{ boxSizing: "border-box", width: "100%", height: 52, padding: "0 20px", border: 0, outline: 0, borderRadius: 999, background: "#FFFFFF", boxShadow: "inset 0 0 0 1px #E0E0E5", font: "inherit", fontSize: 15, color: "#1C1917" }} />
                   )}
                   <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: "#6e6e73", padding: "0 6px" }}>Leave it up — it&apos;s how anyone can check the account is really yours on your page. The keyname itself is yours for good.</p>
                 </div>
