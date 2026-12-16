@@ -300,7 +300,7 @@ export default function AppPage() {
 
         {/* Zero keynames = the "Get your first keyname" screen: no sidebar, a
             single column capped + centered (matches the AppEmpty board). */}
-        {!hasSidebar || view === "shop" ? (
+        {!hasSidebar || view === "shop" || view === "account" ? (
           // The add-a-keyname flow is a full-screen stepper (no sidebar), per the
           // design — ShopView centres itself, so no outer cap for it.
           <div
