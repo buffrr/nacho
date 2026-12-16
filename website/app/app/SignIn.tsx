@@ -194,14 +194,14 @@ export default function SignIn({
     : "View and edit the keynames you own.";
 
   // Board styles: the content sits on the page (no outer card), max-width 420.
-  const primaryBtn = (accent?: boolean): CSSProperties => ({
+  const primaryBtn = (): CSSProperties => ({
     width: "100%",
     boxSizing: "border-box",
     height: 50,
     padding: "0 26px",
     border: 0,
     borderRadius: 999,
-    background: accent ? "#E66C1A" : "#1C1917",
+    background: "#1C1917",
     color: "#FFFFFF",
     display: "inline-flex",
     alignItems: "center",
@@ -271,7 +271,7 @@ export default function SignIn({
             )
           ) : passkeys ? (
             <div>
-              <button type="button" style={primaryBtn(true)} onClick={createPasskeyAccount} disabled={working}>
+              <button type="button" style={primaryBtn()} onClick={createPasskeyAccount} disabled={working}>
                 {busy === "create" ? <span className="mg-spin" /> : keyGlyph}
                 {busy === "create" ? status || "Setting up…" : "Create account with a passkey"}
               </button>
@@ -280,7 +280,7 @@ export default function SignIn({
               </p>
             </div>
           ) : (
-            <button type="button" style={primaryBtn(true)} onClick={() => setMode("create")} disabled={working}>
+            <button type="button" style={primaryBtn()} onClick={() => setMode("create")} disabled={working}>
               Create an account
             </button>
           )}
