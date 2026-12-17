@@ -825,7 +825,11 @@ const onFocus = () => { if (still) setTimeout(() => { if (!self._kaDead) fieldTi
 document.addEventListener('focusin', onFocus, true); document.addEventListener('focusout', onFocus, true);
 const toggle0 = self._kaToggle;                                // after a lookup, the round button goes back to alice's story
 self._kaToggle = () => { if (mode !== 'intro' && ended && !TY.on) { const f = field(); if (f) f.value = ''; start('alice', 'bitcoin', true); return; } toggle0(); };
-window._kaHome = resetHero;                                    // on the real window so the host (page.tsx) can call it on Back
+// On the real window so the host (page.tsx) can call it on Back. relayout()
+// FIRST recomputes --w/--h/--s and the canvas buffer for the hero's current size
+// (otherwise it can come back sized for a stale layout — the grid only filling
+// part of the panel until the next resize), then the demo restarts.
+window._kaHome = () => { relayout(); resetHero(); };
 self._kaWhat = () => {                                         // the chip over the headline → play the quick-intro video
   let ov = document.getElementById('ka-video');
   if (!ov) {

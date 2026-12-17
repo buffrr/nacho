@@ -37,16 +37,18 @@ export default function Home() {
     const show = (kn: string | null) => {
       setResolved(kn);
       document.title = kn ? `${kn} · nacho` : heroTitle;
-      // Lock the page behind the overlay so only the profile scrolls.
-      try { document.body.style.overflow = kn ? "hidden" : ""; } catch { /* no-op */ }
+      // NOTE: we deliberately do NOT toggle body overflow here. Locking it hides
+      // the scrollbar, and on browsers that reserve scrollbar width that shifts
+      // the viewport — which resizes the hero canvas and makes the grid pop/resize
+      // on Back. The overlay itself covers the page and uses overscroll-behavior:
+      // contain to stop the background scrolling, so no body lock is needed.
       if (!kn) {
-        // Back to the hero → restart its demo (next frame, once the overlay is
-        // gone) so it's never left frozen on an end/preview frame.
-        try {
-          requestAnimationFrame(() => {
-            (window as unknown as { _kaHome?: () => void })._kaHome?.();
-          });
-        } catch { /* no-op */ }
+        // Back to the hero → relayout + restart its demo right away (body overflow
+        // is already restored above, so the hero measures its real size), then
+        // again next frame once the overlay is fully gone — so the grid is never
+        // left sized for a stale layout.
+        const home = () => (window as unknown as { _kaHome?: () => void })._kaHome?.();
+        try { home(); requestAnimationFrame(home); } catch { /* no-op */ }
       }
     };
     const cleanup = initHome((keyname) => {
@@ -74,7 +76,6 @@ export default function Home() {
       cleanup();
       window.removeEventListener("popstate", onPop);
       document.title = heroTitle;
-      try { document.body.style.overflow = ""; } catch { /* no-op */ }
       const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
       if (ric && cic) cic(warmId as number); else clearTimeout(warmId as number);
     };
@@ -87,7 +88,7 @@ export default function Home() {
       {resolved ? (
         // The resolved profile sits ON TOP (fixed, own scroll), so the hero keeps
         // its size + animation underneath and Back just removes this.
-        <div style={{ position: "fixed", inset: 0, zIndex: 40, overflowY: "auto", WebkitOverflowScrolling: "touch", background: "#F5F5F7" }}>
+        <div style={{ position: "fixed", inset: 0, zIndex: 40, overflowY: "auto", overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", background: "#F5F5F7" }}>
           <ProfilePage key={resolved} rawHandle={resolved} handle={normalizeHandle(resolved)} themeQuery={null} />
         </div>
       ) : null}
