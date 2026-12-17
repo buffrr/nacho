@@ -1,4 +1,5 @@
 import type { IconName } from "./icons";
+import { isPaymentKey } from "./payment";
 
 // Record presentation mirroring the app's registry (src/recordRegistry.ts):
 // same labels, colours, gradients and icons, so the web profile matches the app.
@@ -33,6 +34,26 @@ const MAP: Record<string, RecordMeta> = {
   "addr:ln": { label: "Lightning offer", icon: "zap", color: VIOLET, pay: (v) => `lightning:${v}` },
   "addr:liquid": { label: "Liquid", icon: "droplet", color: BLUE },
   "addr:ark": { label: "Ark", icon: "anchor", color: GREEN },
+  "addr:arkade": { label: "Arkade", icon: "anchor", color: "#3AA675" },
+  // EVM chains, other coins and stablecoins (app registry "payments"). Grouped as
+  // payments by isPaymentKey (recordGroup), not by a pay: URI — most are copy-only.
+  "addr:eth": { label: "Ethereum", icon: "hash", color: "#627EEA" },
+  "addr:citrea": { label: "Citrea (cBTC)", icon: "hash", color: "#FF9500" },
+  "addr:base": { label: "Base", icon: "hash", color: "#0052FF" },
+  "addr:arb": { label: "Arbitrum", icon: "hash", color: "#12AAFF" },
+  "addr:pol": { label: "Polygon", icon: "hash", color: "#8247E5" },
+  "addr:xmr": { label: "Monero", icon: "eyeoff", color: "#FF6600" },
+  "addr:ltc": { label: "Litecoin", icon: "bitcoin", color: "#345D9D" },
+  "addr:bch": { label: "Bitcoin Cash", icon: "bitcoin", color: "#0AC18E" },
+  "addr:trx": { label: "Tron", icon: "hash", color: "#EF0027" },
+  "addr:sol": { label: "Solana", icon: "hash", color: "#9945FF" },
+  "addr:xno": { label: "Nano", icon: "hash", color: "#4A90E2" },
+  "addr:zec": { label: "Zcash", icon: "eyeoff", color: "#F4B728" },
+  "addr:zano": { label: "Zano", icon: "hash", color: "#FF6B35" },
+  "addr:usdt-trx": { label: "USDT on Tron", icon: "hash", color: "#26A17B" },
+  "addr:usdt-eth": { label: "USDT on Ethereum", icon: "hash", color: "#26A17B" },
+  "addr:usdt-sol": { label: "USDT on Solana", icon: "hash", color: "#26A17B" },
+  "addr:ctusd": { label: "ctUSD on Citrea", icon: "hash", color: "#F7931A" },
   "addr:nostr": { label: "Nostr", icon: "nostr", color: "#8E30EB", gradient: ["#7A2FE0", "#B54DFF"], href: (v) => `https://njump.me/${v}` },
   "txt:nostr": { label: "Nostr", icon: "nostr", color: "#8E30EB", gradient: ["#7A2FE0", "#B54DFF"], href: (v) => `https://njump.me/${v}` },
   "addr:pgp": { label: "PGP fingerprint", icon: "key", color: GREY },
@@ -81,12 +102,13 @@ export function displayValue(key: string, value: string): string {
 // Category for grouping rows into sections / filter tabs.
 export type RecordGroup = "pay" | "key" | "link" | "note";
 const KEY_KEYS = new Set(["age", "pgp", "ssh", "did"]);
-// Payment destinations (app registry group "payments"). Not all have a pay: URI
-// — liquid/ark are copy-only (no bitcoin:/lightning: scheme) — so grouping keys
-// off the record key, not off m.pay, otherwise they fall through to "note".
-const PAY_KEYS = new Set(["btc", "sp", "ln", "liquid", "ark"]);
+// Payment destinations: grouped by the shared payment registry (isPaymentKey),
+// not by m.pay — many (stablecoins, EVM chains, liquid/ark) are copy-only with no
+// bitcoin:/lightning: URI, so m.pay is false and they'd otherwise fall to "note"
+// (which is why Citrea / USDT / etc. were showing as notes). This keeps the web
+// in parity with the app's record registry.
 export function recordGroup(key: string, m: RecordMeta): RecordGroup {
-  if (m.pay || PAY_KEYS.has(key)) return "pay";
+  if (m.pay || isPaymentKey(key)) return "pay";
   if (KEY_KEYS.has(key)) return "key";
   if (m.href) return "link";
   return "note";

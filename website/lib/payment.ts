@@ -88,7 +88,7 @@ export const stablecoinInfo = (key: string) => STABLECOINS[key] ?? null;
 
 // The network name shown next to every address and in the copy confirmation.
 const NETWORK: Record<string, string> = {
-  btc: "Bitcoin", ln: "Lightning", sp: "Bitcoin", ark: "Ark", arkade: "Arkade",
+  btc: "Bitcoin", ln: "Lightning", sp: "Bitcoin", ark: "Ark", arkade: "Arkade", liquid: "Liquid",
   eth: "Ethereum", citrea: "Citrea", base: "Base", arb: "Arbitrum", pol: "Polygon",
   xmr: "Monero", ltc: "Litecoin", bch: "Bitcoin Cash", trx: "Tron", sol: "Solana",
   xno: "Nano", zec: "Zcash", zano: "Zano",
