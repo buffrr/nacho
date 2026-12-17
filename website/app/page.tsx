@@ -29,7 +29,8 @@ export default function Home() {
       const kn = keyname.trim();
       if (!kn) return;
       show(kn);
-      try { window.history.pushState({ nachoResolve: kn }, "", "/" + encodeURIComponent(kn)); } catch { /* no-op */ }
+      // `@` is path-safe, so keep the URL readable: /buffrr@bitcoin, not %40.
+      try { window.history.pushState({ nachoResolve: kn }, "", "/" + kn); } catch { /* no-op */ }
       try { window.scrollTo(0, 0); } catch { /* no-op */ }
     });
     // Back / forward within the in-place resolve: "/" → hero, "/<keyname>" → that
