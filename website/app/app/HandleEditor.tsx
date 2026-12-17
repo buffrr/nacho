@@ -473,7 +473,7 @@ export default function HandleEditor({
   };
 
   // Group rows the way the public page does: Verified accounts (proof present),
-  // Other links (not yet), then Payments, Keys, Notes. A record moves from Other
+  // Other links (not yet), then Payments, Keys, Other records. A record moves from Other
   // to Verified when verification succeeds.
   // Which section a row lands in (links split verified/other); the open row is
   // pinned to the section it was opened in (see openGroupId) so editing doesn't
@@ -489,7 +489,7 @@ export default function HandleEditor({
       { id: "other", title: "Other links", hint: "Not verified yet. Verify the ones you can and they move up.", rows: rows.filter((r) => sec(r) === "other") },
       { id: "pay", title: "Payments", rows: rows.filter((r) => sec(r) === "pay") },
       { id: "key", title: "Keys", rows: rows.filter((r) => sec(r) === "key") },
-      { id: "note", title: "Notes", rows: rows.filter((r) => sec(r) === "note") },
+      { id: "note", title: "Other records", rows: rows.filter((r) => sec(r) === "note") },
     ];
     return defs.filter((g) => g.rows.length > 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
