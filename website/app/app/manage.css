@@ -2273,8 +2273,17 @@ body:has(.lp-manage) {
 .mg-drawer {
   animation: mgDrawerIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-.mg-add-panel {
-  animation: mgPanelIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+/* Desktop only. mgPanelIn's keyframes keep translateX(-50%) to hold the centered
+   pop in place — correct for the desktop panel (left:50% + translateX(-50%)), but
+   fatal for the mobile bottom sheet (left:0/right:0, transform:none): `both` fill
+   would leave that -50% applied and shove the full-width sheet off the left edge.
+   The mobile rule above gives the sheet mgPrevUp (a rise, ending at transform:none)
+   instead; this rule must stay off mobile so that earlier override isn't clobbered
+   by source order. */
+@media (min-width: 761px) {
+  .mg-add-panel {
+    animation: mgPanelIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
 }
 @keyframes mgDrawerIn {
   from { transform: translateX(-100%); }
