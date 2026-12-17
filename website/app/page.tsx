@@ -39,6 +39,15 @@ export default function Home() {
       document.title = kn ? `${kn} · nacho` : heroTitle;
       // Lock the page behind the overlay so only the profile scrolls.
       try { document.body.style.overflow = kn ? "hidden" : ""; } catch { /* no-op */ }
+      if (!kn) {
+        // Back to the hero → restart its demo (next frame, once the overlay is
+        // gone) so it's never left frozen on an end/preview frame.
+        try {
+          requestAnimationFrame(() => {
+            (window as unknown as { _kaHome?: () => void })._kaHome?.();
+          });
+        } catch { /* no-op */ }
+      }
     };
     const cleanup = initHome((keyname) => {
       const kn = keyname.trim();

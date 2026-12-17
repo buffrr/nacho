@@ -793,16 +793,16 @@ function chrome() {                                            // tells the bloc
   st.classList.add('is-live'); st.classList.toggle('is-done', done); st.classList.toggle('is-wall', done && mode === 'intro'); st.classList.toggle('is-rest', s.indexOf('r') >= 0); st.classList.toggle('is-type', s.indexOf('t') >= 0); st.classList.toggle('is-user', s.indexOf('u') >= 0); st.classList.toggle('is-free', free);
 }
 const own = (e) => { const r = root(), h = r && r.closest ? r.closest('.hero') : null; if (!h) return null; const p = e.composedPath ? e.composedPath() : [e.target]; return p.indexOf(h) >= 0 ? p[0] : null; };
-// After a real lookup hands off to the in-place profile, put the hero back into
-// its idle demo — otherwise a typed lookup leaves it paused on the "Press Enter"
-// preview (or a key frame), which the viewer sees frozen on Back.
+// Restart the hero's idle demo. The host calls this (via self._kaHome) when the
+// viewer returns to the hero from an in-place resolve, so it's never left frozen
+// on an end/preview/key frame — it always comes back animating from the top.
 const resetHero = () => { const f = field(); if (f) f.value = ''; start('alice', 'bitcoin', true); };
-const go = () => { const f = field(), p = parse(f && f.value); if (!p.l) return; if (onResolve) { onResolve(p.l + '@' + p.r); resetHero(); return; } start(p.l, p.r, false); };
+const go = () => { const f = field(), p = parse(f && f.value); if (!p.l) return; if (onResolve) { onResolve(p.l + '@' + p.r); return; } start(p.l, p.r, false); };
 const onInput = (e) => { const t = own(e); if (t && t.id === 'lookup') { typeIn(t.value); if (still) fieldTint(1); } };
 const go2 = () => {                                            // the same lookup from the field in the closing panel: it hands the name to the hero and goes back up to it
   const r = root(), m = r && r.closest ? r.closest('.site-main') : null, f2 = m ? m.querySelector('#lookup2') : null, p = parse(f2 && f2.value); if (!p.l) return;
   const f = field(); if (f) f.value = p.l + '@' + p.r; try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) { window.scrollTo(0, 0); }
-  if (onResolve) { onResolve(p.l + '@' + p.r); resetHero(); return; }
+  if (onResolve) { onResolve(p.l + '@' + p.r); return; }
   start(p.l, p.r, false);
 };
 const first = (e) => (e.composedPath ? e.composedPath()[0] : e.target);
@@ -825,6 +825,7 @@ const onFocus = () => { if (still) setTimeout(() => { if (!self._kaDead) fieldTi
 document.addEventListener('focusin', onFocus, true); document.addEventListener('focusout', onFocus, true);
 const toggle0 = self._kaToggle;                                // after a lookup, the round button goes back to alice's story
 self._kaToggle = () => { if (mode !== 'intro' && ended && !TY.on) { const f = field(); if (f) f.value = ''; start('alice', 'bitcoin', true); return; } toggle0(); };
+window._kaHome = resetHero;                                    // on the real window so the host (page.tsx) can call it on Back
 self._kaWhat = () => {                                         // the chip over the headline → play the quick-intro video
   let ov = document.getElementById('ka-video');
   if (!ov) {
@@ -885,6 +886,7 @@ let tries = 0;
 }
 _kaStop() {
 this._kaDead = true;
+window._kaHome = null;
 if (this._kaOff) { this._kaOff(); this._kaOff = null; }
 clearTimeout(this._kaGo); clearTimeout(this._kaJumpT); cancelAnimationFrame(this._kaW); cancelAnimationFrame(this._kaRaf); cancelAnimationFrame(this._kaPh); cancelAnimationFrame(this._kaFar);
 if (this._kaRo) this._kaRo.disconnect();
