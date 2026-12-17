@@ -2,8 +2,6 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { buildManifest, downloadManifest, applyManifest } from "./backup";
-import { migrateSeedToPasskey } from "@/lib/passkey";
-import { setOfferState } from "./passkeyOfferStore";
 import type { WebSession } from "./types";
 
 // Account & recovery. The recovery phrase lives here (not on the dashboard), as
@@ -23,11 +21,7 @@ export default function AccountView({
   const [copied, setCopied] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [backupMsg, setBackupMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [pkBusy, setPkBusy] = useState(false);
-  const [pkMsg, setPkMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  const pkEligible = session.source === "seed" && !!session.mnemonic;
 
   const exportBackup = async () => {
     setBackupMsg(null);
@@ -73,29 +67,6 @@ export default function AccountView({
     } catch {
       /* clipboard blocked */
     }
-  };
-
-  const addPasskey = async () => {
-    if (!session.mnemonic) return;
-    setPkBusy(true);
-    setPkMsg(null);
-    const res = await migrateSeedToPasskey(session.mnemonic);
-    setPkBusy(false);
-    if (res.ok) {
-      setOfferState("done");
-      onSessionChange({ ...session, source: "passkey", credentialId: res.seed.credentialId });
-      setPkMsg({ ok: true, text: "Passkey added — you can sign in with it on this device." });
-      return;
-    }
-    setPkMsg({
-      ok: false,
-      text:
-        res.reason === "cancelled"
-          ? "Cancelled — no passkey was added."
-          : res.reason === "unsupported" || res.reason === "no-write"
-            ? "This device's passkey provider can't store your seed. Keep using your recovery phrase."
-            : "Couldn't set up the passkey. Try again.",
-    });
   };
 
   const methodTitle =
@@ -144,23 +115,12 @@ export default function AccountView({
       ) : null}
 
       {/* Sign-in */}
-      <Section title="Sign-in" caption="A passkey stores your existing recovery phrase, so your keynames stay the same. Keep the phrase as your backup." note={pkMsg}>
+      <Section title="Sign-in" caption="How this browser is signed in. Your recovery phrase restores your keynames anywhere.">
         <Row
           icon={<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
           title={methodTitle}
           sub="This browser stays signed in until you sign out."
         />
-        {pkEligible && (
-          <>
-            <Divider />
-            <Row
-              icon={<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="15" r="4" /><path d="M11 12l8.5-8.5M16 7l3 3" /></svg>}
-              title="Passkey"
-              sub="Sign in with Face ID, Touch ID or a security key instead."
-              action={<Pill label={pkBusy ? "Adding…" : "Add"} onClick={addPasskey} disabled={pkBusy} />}
-            />
-          </>
-        )}
       </Section>
 
       {/* Keystore backup */}

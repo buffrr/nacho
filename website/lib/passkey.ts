@@ -11,7 +11,6 @@
 
 import {
   mnemonicFromEntropy,
-  entropyFromMnemonic,
   xprvFromMnemonic,
   xpubFromXprv,
 } from "./keys";
@@ -88,10 +87,7 @@ export async function createSeedPasskey(
 }
 
 // Sign in: let the user pick their nacho passkey (discoverable) and recover the
-// same seed. One assertion handles BOTH passkey kinds — a PRF passkey (seed
-// derived from the PRF output) and a largeBlob passkey (seed stored verbatim in
-// the blob, e.g. a migrated seed-phrase user). Returns null on cancel /
-// unsupported / no seed material.
+// same seed from its PRF output. Returns null on cancel / unsupported / no seed.
 export async function getSeedFromPasskey(): Promise<PasskeySeed | null> {
   if (!isPasskeySupported()) return null;
   let assertion: PublicKeyCredential | null;
@@ -102,10 +98,7 @@ export async function getSeedFromPasskey(): Promise<PasskeySeed | null> {
         challenge: rand(32),
         userVerification: "required",
         allowCredentials: [],
-        extensions: {
-          prf: { eval: { first: PRF_SALT } },
-          largeBlob: { read: true },
-        } as object,
+        extensions: { prf: { eval: { first: PRF_SALT } } } as object,
       },
     })) as PublicKeyCredential | null;
   } catch (e) {
@@ -113,22 +106,19 @@ export async function getSeedFromPasskey(): Promise<PasskeySeed | null> {
     return null;
   }
   if (!assertion) return null;
-  const ext = assertion.getClientExtensionResults() as PrfExtResults & LargeBlobExtResults;
+  const ext = assertion.getClientExtensionResults() as PrfExtResults;
   const prf = ext.prf?.results?.first;
   if (prf) return seedFrom(new Uint8Array(prf), hex(assertion.rawId));
-  const blob = ext.largeBlob?.blob;
-  if (blob) return seedFrom(new Uint8Array(blob), hex(assertion.rawId));
-  // A passkey WAS used, but it carries neither a PRF result nor a stored blob —
-  // e.g. a migration where the blob write never persisted. It's useless, so ask
-  // the provider to remove it, then surface a clear error (not "no passkey
-  // used").
-  console.warn("[nacho-passkey] passkey used but no seed material (prf & largeBlob both empty)");
+  // A passkey WAS used, but it carries no PRF seed material — e.g. created on an
+  // authenticator without PRF support. It's useless, so ask the provider to
+  // remove it, then surface a clear error (not "no passkey used").
+  console.warn("[nacho-passkey] passkey used but no PRF seed material");
   await forgetPasskey(assertion.rawId);
   throw new EmptyPasskeyError();
 }
 
 // Thrown by getSeedFromPasskey when an assertion succeeds but the credential
-// holds no seed (no PRF output, no largeBlob) — a passkey that was created but
+// holds no seed (no PRF output) — a passkey that was created but
 // never got its seed written.
 export class EmptyPasskeyError extends Error {
   constructor() {
@@ -136,30 +126,6 @@ export class EmptyPasskeyError extends Error {
     this.name = "EmptyPasskeyError";
   }
 }
-
-// Best-effort pre-check for whether to OFFER largeBlob migration: there must be
-// a user-verifying platform authenticator. True largeBlob support can only be
-// confirmed at create time (below), but this keeps us from offering on devices
-// with no platform authenticator at all.
-export async function isPlatformAuthenticatorAvailable(): Promise<boolean> {
-  if (!isPasskeySupported()) return false;
-  try {
-    return await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
-  } catch {
-    return false;
-  }
-}
-
-export type MigrateResult =
-  | { ok: true; seed: PasskeySeed }
-  // "unsupported" = this authenticator can't store a largeBlob (stop offering);
-  // "cancelled" = user dismissed the OS prompt; "no-write" = the passkey was
-  // created but writing the blob didn't persist (platform largeBlob limitation
-  // — the passkey exists but is empty and should be removed); "error" = other.
-  // `detail` carries the underlying error name for display/debugging. `cleaned`
-  // is true when we successfully asked the provider to remove the dead passkey
-  // via the Signal API (so the UI can skip the "remove it yourself" nudge).
-  | { ok: false; reason: "unsupported" | "cancelled" | "no-write" | "error"; detail?: string; cleaned?: boolean };
 
 const b64url = (buf: ArrayBuffer) => {
   let s = "";
@@ -188,105 +154,10 @@ export async function forgetPasskey(rawId: ArrayBuffer): Promise<boolean> {
   }
 }
 
-// Migrate an EXISTING 12-word seed into a NEW passkey using the WebAuthn
-// largeBlob extension: create a resident credential (support:"required" means an
-// authenticator without largeBlob throws at create time, leaving NO orphan
-// credential), then write the 16-byte entropy into its blob with a follow-up
-// assertion. Afterwards the same passkey signs in via getSeedFromPasskey().
-export async function migrateSeedToPasskey(
-  mnemonic: string,
-  label = "nacho",
-): Promise<MigrateResult> {
-  if (!isPasskeySupported()) return { ok: false, reason: "unsupported" };
-  const entropy = entropyFromMnemonic(mnemonic); // 16 bytes
-
-  let cred: PublicKeyCredential | null;
-  try {
-    cred = (await navigator.credentials.create({
-      publicKey: {
-        rp: { id: location.hostname, name: "nacho" },
-        user: { id: rand(16), name: label, displayName: label },
-        challenge: rand(32),
-        pubKeyCredParams: [
-          { type: "public-key", alg: -7 },
-          { type: "public-key", alg: -257 },
-        ],
-        authenticatorSelection: {
-          residentKey: "required",
-          userVerification: "required",
-        },
-        // "preferred", NOT "required": with "required" Chrome filters to only
-        // largeBlob-capable authenticators and rejects the whole ceremony with a
-        // generic NotAllowedError when it isn't sure one qualifies (so creation
-        // never even starts). "preferred" lets the passkey be created, then the
-        // `supported` flag below tells us whether it can actually hold the blob.
-        extensions: { largeBlob: { support: "preferred" } } as object,
-      },
-    })) as PublicKeyCredential | null;
-  } catch (e) {
-    const name = (e as { name?: string })?.name ?? "Error";
-    const message = (e as { message?: string })?.message ?? "";
-    console.error("[nacho-passkey] create failed:", name, message, e);
-    // NotSupportedError / ConstraintError → no largeBlob on this authenticator.
-    if (name === "NotSupportedError" || name === "ConstraintError")
-      return { ok: false, reason: "unsupported", detail: name };
-    // NotAllowedError is BOTH user-cancel and various failures; we can't tell
-    // them apart, so report it plainly rather than guessing "cancelled".
-    if (name === "NotAllowedError")
-      return { ok: false, reason: "cancelled", detail: name };
-    return { ok: false, reason: "error", detail: `${name}: ${message}`.trim() };
-  }
-  if (!cred) return { ok: false, reason: "cancelled" };
-  const createExt = cred.getClientExtensionResults() as LargeBlobExtResults;
-  console.log("[nacho-passkey] created; largeBlob.supported =", createExt.largeBlob?.supported);
-  // A passkey now EXISTS. If its authenticator can't hold a largeBlob, that
-  // credential is useless for us — ask the provider to remove it, and tell the
-  // caller (so it can advise manual removal if the Signal API isn't available).
-  if (createExt.largeBlob?.supported !== true) {
-    const cleaned = await forgetPasskey(cred.rawId);
-    return { ok: false, reason: "no-write", detail: "largeBlob not supported by this authenticator", cleaned };
-  }
-
-  // Second ceremony: write the entropy into the new credential's blob. This is
-  // the step that fails on platform authenticators with incomplete largeBlob
-  // support — the credential exists but can't hold a blob.
-  let written = false;
-  let writeErr = "";
-  try {
-    const assertion = (await navigator.credentials.get({
-      publicKey: {
-        rpId: location.hostname,
-        challenge: rand(32),
-        userVerification: "required",
-        allowCredentials: [{ type: "public-key", id: cred.rawId }],
-        extensions: { largeBlob: { write: entropy } } as object,
-      },
-    })) as PublicKeyCredential | null;
-    written = !!(assertion?.getClientExtensionResults() as LargeBlobExtResults)
-      ?.largeBlob?.written;
-    console.log("[nacho-passkey] blob write; written =", written);
-  } catch (e) {
-    writeErr = (e as { name?: string })?.name ?? "Error";
-    console.error("[nacho-passkey] blob write failed:", writeErr, e);
-  }
-  // The credential now exists but holds no seed — it's unusable for sign-in.
-  // Ask the provider to remove it before reporting the failure.
-  if (!written) {
-    const cleaned = await forgetPasskey(cred.rawId);
-    return { ok: false, reason: "no-write", detail: writeErr || "written=false", cleaned };
-  }
-
-  return { ok: true, seed: seedFrom(entropy, hex(cred.rawId)) };
-}
-
 // --- internals ---------------------------------------------------------------
 
 type PrfExtResults = {
   prf?: { enabled?: boolean; results?: { first?: ArrayBuffer } };
-};
-
-type LargeBlobExtResults = {
-  largeBlob?: { supported?: boolean; blob?: ArrayBuffer; written?: boolean };
 };
 
 async function evalPrfWithId(

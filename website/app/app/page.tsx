@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import "./manage.css";
 import SignIn from "./SignIn";
 import Sidebar from "./Sidebar";
-import PasskeyOffer from "./PasskeyOffer";
 import HandleEditor from "./HandleEditor";
 import AccountView from "./AccountView";
 import ShopView from "./ShopView";
@@ -300,7 +299,6 @@ export default function AppPage() {
             <button className="mg-link-btn" style={{ padding: 2 }} onClick={() => setClaimNotice(null)} aria-label="Dismiss">✕</button>
           </div>
         )}
-        <PasskeyOffer session={session} onSessionChange={update} variant="nudge" />
 
         {/* Zero keynames = the "Get your first keyname" screen: no sidebar, a
             single column capped + centered (matches the AppEmpty board). */}

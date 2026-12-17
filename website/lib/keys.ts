@@ -27,12 +27,6 @@ export function mnemonicFromEntropy(bytes: Uint8Array): string {
   return bip39.entropyToMnemonic(bytes.slice(0, 16), wordlist);
 }
 
-// Inverse of mnemonicFromEntropy: the 16-byte (128-bit) entropy behind a valid
-// 12-word mnemonic. Used to stash a seed in a passkey's largeBlob.
-export function entropyFromMnemonic(mnemonic: string): Uint8Array {
-  return bip39.mnemonicToEntropy(mnemonic.trim().toLowerCase(), wordlist);
-}
-
 export function xprvFromMnemonic(mnemonic: string): string {
   const seed = bip39.mnemonicToSeedSync(mnemonic.trim().toLowerCase(), "");
   return HDKey.fromMasterSeed(seed).privateExtendedKey;

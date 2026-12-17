@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { KeynameAvatar } from "../KeynameAvatar";
 import { discoverOwned } from "@/lib/fabric";
 import { markHandlesSynced, getCachedVerify, setCachedVerify } from "./cache";
-import PasskeyOffer from "./PasskeyOffer";
 import type { WebSession } from "./types";
 
 // Small orange seal, shown before a handle's verified-account count.
@@ -111,8 +110,6 @@ export default function Dashboard({
           </button>
         </div>
       )}
-
-      <PasskeyOffer session={session} onSessionChange={onSessionChange} variant="nudge" />
 
       <div className="mg-list-head">
         <h1 className="mg-page-title">Your keynames</h1>
