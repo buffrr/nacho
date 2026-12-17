@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  TINT_STRENGTH_MIN as MIN,
   TINT_STRENGTH_MAX as MAX,
   avatarHue,
   type TintRecord,
@@ -29,7 +28,7 @@ export default function Appearance({ value: r, handle, onChange, publishing }: P
   const strengthPct = r.strength <= 0 ? 0 : Math.round(r.strength * 100);
 
   const setStrength = (pct: number) =>
-    onChange({ ...r, strength: pct <= 0 ? 0 : Math.min(MAX, Math.max(MIN, pct / 100)) });
+    onChange({ ...r, strength: pct <= 0 ? 0 : Math.min(MAX, pct / 100) });
   const setHue = (h: number) => onChange({ ...r, hue: ((h % 360) + 360) % 360 });
   const matchAvatar = () => onChange({ ...r, hue: "avatar" });
   const toggleIcons = () => onChange({ ...r, tintIcons: !r.tintIcons });

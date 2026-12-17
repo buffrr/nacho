@@ -8,7 +8,7 @@
 
 import { avatarDigest, avatarParams, oklchToRgb } from "@/lib/keynameAvatar";
 
-export const TINT_STRENGTH_MIN = 0.2; // the faintest tint; nothing between this and off
+export const TINT_STRENGTH_MIN = 0.2; // a sensible default when turning a tint on (slider still goes lower)
 export const TINT_STRENGTH_MAX = 1.0; // the mock / the lowest-contrast case still ≥ 4.5:1
 
 // Fixed badge colours a tint never changes: the verified seal + the Sovereign mark.
@@ -17,7 +17,7 @@ export const SOVEREIGN_GREEN = "#23995A";
 
 // Stored with the profile. `hue` is "avatar" (match the keyname's avatar) or a
 // number 0..360; store "avatar" as its own value so the tint keeps following the
-// avatar. `strength` is 0 (off = Default) or TINT_STRENGTH_MIN..MAX.
+// avatar. `strength` is 0 (off = Default) or any value up to TINT_STRENGTH_MAX.
 export interface TintRecord {
   v: 1;
   hue: number | "avatar";
@@ -88,8 +88,10 @@ export function avatarHue(keyname: string): number {
   return avatarParams(avatarDigest(keyname)).hue1;
 }
 
+// 0 is off (Default); any positive value is a real tint, right down to a barely
+// there wash — no floor, so the slider shows a difference wherever you leave it.
 const clampStrength = (s: number): number =>
-  s <= 0 ? 0 : Math.min(TINT_STRENGTH_MAX, Math.max(TINT_STRENGTH_MIN, s));
+  s <= 0 ? 0 : Math.min(TINT_STRENGTH_MAX, s);
 
 export const tintDefault = (): TintRecord => ({ v: 1, hue: "avatar", strength: 0, tintIcons: false });
 
