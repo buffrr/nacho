@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Pricing",
   description:
     "A keyname for life. Pay $25 once, or get it free by proving an account you already have.",
+  alternates: { canonical: "/pricing" },
 };
 
 const CONTENT: CSSProperties = { width: "100%", maxWidth: 1088, margin: "0 auto", boxSizing: "border-box" };

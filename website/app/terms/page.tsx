@@ -5,6 +5,7 @@ import "../privacy/privacy.css";
 export const metadata: Metadata = {
   title: "Terms of Service",
   description: "The terms for using the nacho app and keyname service.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

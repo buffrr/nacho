@@ -5,6 +5,7 @@ import "./privacy.css";
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description: "How the nacho app handles your data — self-custodial, no accounts.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

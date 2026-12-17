@@ -5,6 +5,7 @@ export const metadata: Metadata = {
   title: "Registry",
   description:
     "The nacho registry operates top-level spaces on the Spaces protocol, including @bitcoin and @orbee.",
+  alternates: { canonical: "/registry" },
 };
 
 // Ported from the design canvas (Registry.dc.html) — neutral design language.

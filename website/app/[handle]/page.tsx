@@ -12,10 +12,15 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const { handle: raw } = await params;
   const handle = normalizeHandle(raw) ?? raw;
   const description = "Own your address on the internet.";
+  // Relative; Next resolves it against metadataBase (the canonical site). Next
+  // does NOT deep-merge openGraph, so siteName/url must be restated here or the
+  // root's are dropped.
+  const path = `/${handle}`;
   return {
     title: handle,
     description,
-    openGraph: { title: handle, description, type: "profile" },
+    alternates: { canonical: path },
+    openGraph: { title: handle, description, type: "profile", siteName: "nacho", url: path },
     twitter: { card: "summary_large_image", title: handle, description },
   };
 }

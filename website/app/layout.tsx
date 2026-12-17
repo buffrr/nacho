@@ -31,10 +31,12 @@ export const metadata: Metadata = {
   // Smart App Banner: offers "Open in the nacho app" on iOS Safari.
   appleWebApp: { capable: true, title: "nacho" },
   other: { "apple-itunes-app": `app-id=${APP_STORE_ID}` },
+  // No og:url here: it would cascade to every route as the apex, mislabeling a
+  // shared /pricing (etc.) unfurl. Omitting it lets scrapers use the actual
+  // fetched URL, and each page sets an explicit <link rel=canonical> besides.
   openGraph: {
     type: "website",
     siteName: "nacho",
-    url: SITE,
   },
   twitter: { card: "summary_large_image" },
   icons: { icon: "/favicon.svg" },
