@@ -42,12 +42,12 @@ function Qr({ text, size = 176 }: { text: string; size?: number }) {
   );
 }
 
-// The coin mark: a black squircle with the brand glyph in white (falls back to the
-// coin's initial for marks we don't carry a path for).
+// The coin mark: a brand-coloured squircle with the glyph in white (falls back to
+// a neutral squircle + the coin's initial for marks we don't carry a path for).
 function Glyph({ iconKey, title, size = 32 }: { iconKey: string; title: string; size?: number }) {
   const g = coinGlyph(iconKey);
   return (
-    <span aria-hidden="true" style={{ flex: `0 0 ${size}px`, width: size, height: size, borderRadius: 8, background: INK, color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: Math.round(size * 0.5), fontWeight: 700, letterSpacing: "-0.02em" }}>
+    <span aria-hidden="true" style={{ flex: `0 0 ${size}px`, width: size, height: size, borderRadius: 8, background: g?.color ?? "#8A857E", color: "#FFFFFF", display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: Math.round(size * 0.5), fontWeight: 700, letterSpacing: "-0.02em" }}>
       {g ? (
         <svg width={Math.round(size * 0.56)} height={Math.round(size * 0.56)} viewBox={`0 0 ${g.vb} ${g.vb}`} fill="#FFFFFF" aria-hidden="true">
           {g.d.map((dd, i) => <path key={i} d={dd} fillRule="evenodd" clipRule="evenodd" />)}
