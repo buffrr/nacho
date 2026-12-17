@@ -54,7 +54,7 @@ export class Bot {
   async run(signal?: { stopped: boolean }): Promise<void> {
     // getUpdates can't run while a webhook is set.
     await this.call("deleteWebhook", { drop_pending_updates: false });
-    console.log("[notary] telegram bot polling");
+    if (process.env.NODE_ENV !== "production") console.log("[notary] telegram bot polling");
     let offset = 0;
     for (;;) {
       if (signal?.stopped) return;

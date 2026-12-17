@@ -146,7 +146,7 @@ export async function forgetPasskey(rawId: ArrayBuffer): Promise<boolean> {
     };
     if (typeof PK?.signalUnknownCredential !== "function") return false;
     await PK.signalUnknownCredential({ rpId: location.hostname, credentialId: b64url(rawId) });
-    console.log("[nacho-passkey] signalUnknownCredential: asked provider to remove dead credential");
+    if (process.env.NODE_ENV !== "production") console.log("[nacho-passkey] signalUnknownCredential: asked provider to remove dead credential");
     return true;
   } catch (e) {
     console.warn("[nacho-passkey] signalUnknownCredential failed:", e);
