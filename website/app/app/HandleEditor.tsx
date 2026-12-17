@@ -219,6 +219,11 @@ export default function HandleEditor({
   // Which record row is expanded (tap-to-edit): its value field + actions show
   // inline, so the collapsed rows stay clean and compact.
   const [openRec, setOpenRec] = useState<number | null>(null);
+  // The section the open row was opened in. While a row is open we keep it here
+  // even if editing clears its `verified` flag — otherwise it would jump sections
+  // (verified → other) on the first keystroke, re-parenting the DOM node, which
+  // remounts the row and drops focus mid-edit.
+  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false); // mobile: preview in a sheet
   const [theme, setTheme] = useState<TintRecord | null>(null);
   const loadedThemeRef = useRef<TintRecord | null>(null); // for Reset + dirty check
@@ -470,18 +475,25 @@ export default function HandleEditor({
   // Group rows the way the public page does: Verified accounts (proof present),
   // Other links (not yet), then Payments, Keys, Notes. A record moves from Other
   // to Verified when verification succeeds.
+  // Which section a row lands in (links split verified/other); the open row is
+  // pinned to the section it was opened in (see openGroupId) so editing doesn't
+  // yank it between sections mid-keystroke.
+  const sectionIdOf = (r: Row): string => {
+    const g = recordGroup(r.key, recordMeta(r.type, r.key));
+    return g === "link" ? (r.verified ? "verified" : "other") : g;
+  };
   const grouped = useMemo<RecGroup[]>(() => {
-    const groupOf = (r: Row) => recordGroup(r.key, recordMeta(r.type, r.key));
-    const links = rows.filter((r) => groupOf(r) === "link");
+    const sec = (r: Row) => (r.id === openRec && openGroupId ? openGroupId : sectionIdOf(r));
     const defs: RecGroup[] = [
-      { id: "verified", title: "Verified accounts", seal: true, hint: `nacho checked that ${handle} controls each of these. Visitors see the seal and can open the proof.`, rows: links.filter((r) => r.verified) },
-      { id: "other", title: "Other links", hint: "Not verified yet. Verify the ones you can and they move up.", rows: links.filter((r) => !r.verified) },
-      { id: "pay", title: "Payments", rows: rows.filter((r) => groupOf(r) === "pay") },
-      { id: "key", title: "Keys", rows: rows.filter((r) => groupOf(r) === "key") },
-      { id: "note", title: "Notes", rows: rows.filter((r) => groupOf(r) === "note") },
+      { id: "verified", title: "Verified accounts", seal: true, hint: `nacho checked that ${handle} controls each of these. Visitors see the seal and can open the proof.`, rows: rows.filter((r) => sec(r) === "verified") },
+      { id: "other", title: "Other links", hint: "Not verified yet. Verify the ones you can and they move up.", rows: rows.filter((r) => sec(r) === "other") },
+      { id: "pay", title: "Payments", rows: rows.filter((r) => sec(r) === "pay") },
+      { id: "key", title: "Keys", rows: rows.filter((r) => sec(r) === "key") },
+      { id: "note", title: "Notes", rows: rows.filter((r) => sec(r) === "note") },
     ];
     return defs.filter((g) => g.rows.length > 0);
-  }, [rows, handle]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, handle, openRec, openGroupId]);
 
   const renderRow = (row: Row) => {
     if (row.custom) {
@@ -539,7 +551,7 @@ export default function HandleEditor({
     return (
       <div key={row.id} className={`mg-rec-wrap${open ? " is-open" : ""}`}>
         {/* The whole row toggles open; the Verify pill stops it (its own action). */}
-        <button type="button" className="mg-rec mg-rec--row" aria-expanded={open} onClick={() => setOpenRec(open ? null : row.id)}>
+        <button type="button" className="mg-rec mg-rec--row" aria-expanded={open} onClick={() => { if (open) { setOpenRec(null); setOpenGroupId(null); } else { setOpenRec(row.id); setOpenGroupId(sectionIdOf(row)); } }}>
           <Glyph type={row.type} recKey={row.key} />
           <span className="mg-rec-name">{meta.label}</span>
           <span className="mg-rec-value">{displayValue(row.key, row.value) || <span className="mg-rec-unset">Not set</span>}</span>
@@ -584,7 +596,7 @@ export default function HandleEditor({
                 <button className="mg-rec-act" type="button" onClick={() => setProving({ rowId: row.id, key: row.key, account: row.value })} disabled={publishing}>Verify account</button>
               ) : <span />}
               {canEdit ? (
-                <button className="mg-rec-act mg-rec-act--del" type="button" onClick={() => { remove(row.id); setOpenRec(null); }} disabled={publishing}>
+                <button className="mg-rec-act mg-rec-act--del" type="button" onClick={() => { remove(row.id); setOpenRec(null); setOpenGroupId(null); }} disabled={publishing}>
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13M9 7V4h6v3" /></svg>
                   Delete
                 </button>
