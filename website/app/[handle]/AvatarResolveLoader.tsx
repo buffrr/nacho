@@ -13,25 +13,32 @@ import {
 } from "@/lib/keynameAvatar";
 
 // The resolve loader IS the keyname's own avatar (avatar-v1): it opens large in
-// the middle of the screen and turns faster while the name is being resolved,
-// then drops into the avatar's place on the profile as the profile comes up
-// around it — one continuous seal, no cut (the profile's header seal is the
-// identical picture, so the hand-off is invisible). This is the web counterpart
-// of the hero's lookup animation (app/homeAnim.ts) and the native ResolveStage.
+// the middle of the screen and turns — petals one way, the ring's dashes the
+// other, the centre breathing — faster while the name is being resolved, then
+// drops into the avatar's place on the profile (with a small settle bounce) as
+// the profile comes up around it. One continuous seal, no cut: the profile's
+// header seal is the identical picture, so the hand-off is invisible. This is
+// the web counterpart of the hero's lookup animation (app/homeAnim.ts).
 //
-// The avatar is drawn to EXACTLY match lib/keynameAvatar's SVG (same draw order,
-// gradients and geometry) so the moment we hand off to the profile's static
-// <img> seal there's no shift. Only the petals turn; at the end of the drop the
-// turn settles onto a petal-symmetric orientation (a whole number of 360/petals),
-// which is pixel-identical to the static seal.
+// The avatar is drawn to EXACTLY match lib/keynameAvatar's SVG. While turning,
+// the petals and ring are offset; by the end of the drop both settle back onto
+// the static orientation (petals to a whole 360/petals, the ring to a whole
+// 360), so the frame we hand off is pixel-identical to the static <img> seal.
 
-const GROW_MS = 500; // the avatar opens to its loader size
-const FLOOR_MS = 260; // minimum turn past the grow, so a cached/instant answer still reads
-const DROP_MS = 750; // the drop into the profile
-const FADE_MS = 420; // not-found / error: a plain fade, no drop target to land on
+const GROW_MS = 520; // the avatar opens to its loader size
+const FLOOR_MS = 240; // minimum turn past the grow, so a cached/instant answer still reads
+const DROP_MS = 760; // the drop into the profile
+const SETTLE_MS = 320; // the small bounce as it lands
+const FADE_MS = 440; // not-found / error: a plain fade, no drop target to land on
 
+// Turn rates (deg/sec, scaled by `rate`): petals clockwise, ring the other way
+// and slower — matching the hero's identDraw (petals ×4, ring ×2.5, opposite).
+const PETAL_DPS = 36;
+const RING_DPS = 22.5;
+
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ss = (x: number) => {
-  const t = Math.min(1, Math.max(0, x));
+  const t = clamp01(x);
   return t * t * (3 - 2 * t);
 };
 // eased drop: cubic in/out
@@ -52,17 +59,21 @@ function sealPath(p: AvatarParams): Path2D {
   return path;
 }
 
-// Draw the avatar centred at (cx,cy) at `size` px, petals turned by `spin` deg.
-// Mirrors keynameAvatarSvg's element order exactly.
+// Draw the avatar centred at (cx,cy) at `size` px: petals turned by `petalSpin`,
+// ring by `ringSpin`, centre glow radius `glowR`. Mirrors keynameAvatarSvg's
+// element order exactly (so the end-of-drop frame equals the static seal).
 function drawAvatar(
   ctx: CanvasRenderingContext2D,
   p: AvatarParams,
   colors: Colors,
   seal: Path2D,
+  arcs: Array<[number, number]>,
   cx: number,
   cy: number,
   size: number,
-  spin: number,
+  petalSpin: number,
+  ringSpin: number,
+  glowR: number,
   alpha: number,
 ) {
   const D = Math.PI / 180;
@@ -88,7 +99,7 @@ function drawAvatar(
   ctx.fillStyle = sheen;
   ctx.fill(seal);
 
-  // petals (group scaled 0.84 about centre), each turned by spin
+  // petals (group scaled 0.84 about centre), turned by petalSpin
   const op = 0.2 + 0.6 / p.petals;
   ctx.save();
   ctx.translate(50, 50);
@@ -97,7 +108,7 @@ function drawAvatar(
   for (let i = 0; i < p.petals; i++) {
     ctx.save();
     ctx.translate(50, 50);
-    ctx.rotate((p.rot + (i * 360) / p.petals + spin) * D);
+    ctx.rotate((p.rot + (i * 360) / p.petals + petalSpin) * D);
     ctx.translate(-50, -50);
     ctx.translate(50, 50 - p.d);
     ctx.rotate(p.skew * D);
@@ -128,30 +139,32 @@ function drawAvatar(
     ctx.restore();
   }
   ctx.restore();
-  ctx.globalAlpha = alpha;
 
-  // ring (fixed — identity, not turned)
-  for (const [a0, a1] of ringArcs(p.ring)) {
-    const r0 = a0 * D;
-    const r1 = a1 * D;
+  // ring dashes — counter-rotating (drift the other way)
+  ctx.save();
+  ctx.translate(50, 50);
+  ctx.rotate(ringSpin * D);
+  ctx.translate(-50, -50);
+  ctx.globalAlpha = alpha * 0.8;
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = RING_WIDTH;
+  ctx.lineCap = "round";
+  for (const [a0, a1] of arcs) {
     ctx.beginPath();
-    ctx.arc(50, 50, RING_RADIUS, r0 - Math.PI / 2, r1 - Math.PI / 2);
-    ctx.globalAlpha = alpha * 0.8;
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = RING_WIDTH;
-    ctx.lineCap = "round";
+    ctx.arc(50, 50, RING_RADIUS, a0 * D - Math.PI / 2, a1 * D - Math.PI / 2);
     ctx.stroke();
   }
+  ctx.restore();
   ctx.globalAlpha = alpha;
 
-  // centre glow
-  const glow = ctx.createRadialGradient(50, 50, 0, 50, 50, 15);
+  // centre glow (breathing radius)
+  const glow = ctx.createRadialGradient(50, 50, 0, 50, 50, glowR);
   glow.addColorStop(0, "rgba(255,255,255,0.95)");
   glow.addColorStop(0.4, "rgba(255,255,255,0.7)");
   glow.addColorStop(1, "rgba(255,255,255,0)");
   ctx.fillStyle = glow;
   ctx.beginPath();
-  ctx.arc(50, 50, 15, 0, 2 * Math.PI);
+  ctx.arc(50, 50, glowR, 0, 2 * Math.PI);
   ctx.fill();
 
   // vignette + hairline outline
@@ -192,8 +205,6 @@ export function AvatarResolveLoader({
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const veilRef = useRef<HTMLDivElement | null>(null);
-  const labelRef = useRef<HTMLDivElement | null>(null);
-  const dotsRef = useRef<HTMLSpanElement | null>(null);
   const doneRef = useRef(done);
   const foundRef = useRef(found);
   doneRef.current = done;
@@ -210,7 +221,8 @@ export function AvatarResolveLoader({
     const p = avatarParams(avatarDigest(name));
     const colors = colorsOf(p);
     const seal = sealPath(p);
-    const step = 360 / p.petals; // petal-symmetric period
+    const arcs = ringArcs(p.ring);
+    const petalStep = 360 / p.petals; // petal-symmetric period
 
     const reduce =
       typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -231,15 +243,18 @@ export function AvatarResolveLoader({
     window.addEventListener("resize", resize);
 
     const t0 = performance.now();
-    let spin = 0;
     let last = t0;
+    let petalSpin = 0;
+    let ringSpin = 0;
     // latched at drop/fade start
     let dropT0 = 0;
     let fade = false; // fade-out instead of drop (not found)
     let from = { x: W / 2, y: 0, s: 0 };
     let to = { x: W / 2, y: 0, s: 88 };
-    let spin0 = 0;
-    let spinTarget = 0;
+    let petalSpin0 = 0;
+    let petalTarget = 0;
+    let ringSpin0 = 0;
+    let ringTarget = 0;
     let raf = 0;
 
     const loaderPose = () => {
@@ -275,8 +290,10 @@ export function AvatarResolveLoader({
             fade = false;
             from = { ...P1 };
             to = tr;
-            spin0 = spin;
-            spinTarget = Math.round(spin0 / step) * step; // land petal-symmetric
+            petalSpin0 = petalSpin;
+            petalTarget = Math.round(petalSpin0 / petalStep) * petalStep; // land petal-symmetric
+            ringSpin0 = ringSpin;
+            ringTarget = Math.round(ringSpin0 / 360) * 360; // ring back to its exact base
             onDropStart?.();
           }
           // else: target not mounted yet — keep turning, retry next frame
@@ -285,7 +302,6 @@ export function AvatarResolveLoader({
           dropT0 = now;
           fade = true;
           from = { ...P1 };
-          spin0 = spin;
           onDropStart?.();
         }
       }
@@ -295,61 +311,84 @@ export function AvatarResolveLoader({
       let s = P1.s;
       let alpha = 1;
       let veilO = 1;
-      let labelO = 1;
+      let labelO = 0;
+      // Glow breathes on real time.
+      const glowR = 15 * (1 + 0.05 * Math.sin(tau * 1.7));
 
       if (!dropStartedRef.current) {
-        // GROW + TURN. Grow eases the avatar open; the turn winds up while resolving.
-        const grow = reduce ? 1 : ss(Math.min(1, tau / (GROW_MS / 1000)));
-        s = P1.s * (0.62 + 0.38 * grow);
-        alpha = grow;
-        const rate = 1 + 8 * ss(Math.min(1, tau / 0.6));
-        if (!reduce) spin += 70 * rate * dt;
-        labelO = ss(Math.min(1, (tau - 0.15) / 0.3));
+        // GROW + TURN. The avatar opens with a touch of overshoot; the turn winds
+        // up (petals one way, ring the other) while resolving.
+        const grow = reduce ? 1 : ss(clamp01(tau / (GROW_MS / 1000)));
+        const over = 1 + 0.08 * Math.sin(Math.PI * grow) * (1 - grow);
+        s = P1.s * (0.8 + 0.2 * grow) * over;
+        alpha = reduce ? 1 : clamp01(tau / 0.22);
+        const rate = 1 + 8 * ss(clamp01(tau / 0.6));
+        if (!reduce) {
+          petalSpin += PETAL_DPS * rate * dt;
+          ringSpin -= RING_DPS * rate * dt;
+        }
+        labelO = reduce ? 1 : ss(clamp01((tau - 0.15) / 0.3));
       } else if (fade) {
         // NOT FOUND / ERROR: a plain fade — veil and avatar lift away together.
-        const d = reduce ? 1 : Math.min(1, (now - dropT0) / FADE_MS);
+        const d = reduce ? 1 : clamp01((now - dropT0) / FADE_MS);
         veilO = 1 - ss(d);
         alpha = 1 - ss(d);
-        labelO = 1 - ss(Math.min(1, d / 0.3));
+        labelO = 1 - ss(clamp01(d / 0.3));
         s = P1.s * (1 - 0.06 * ss(d));
-        if (!reduce) spin += 70 * (1 - d) * dt;
+        if (!reduce) {
+          petalSpin += PETAL_DPS * (1 - d) * dt;
+          ringSpin -= RING_DPS * (1 - d) * dt;
+        }
         if (d >= 1 && !finishedRef.current) {
           finishedRef.current = true;
           onFinished?.();
         }
       } else {
-        // DROP into the profile. The veil clears so the profile shows through,
-        // the avatar glides P1→P2 and the turn settles onto the static seal.
-        const dRaw = reduce ? 1 : Math.min(1, (now - dropT0) / DROP_MS);
+        // DROP, then a small settle bounce. The veil clears so the profile shows
+        // through; the avatar glides P1→P2 (tracking the seal, which rises in with
+        // the content) and the turn settles onto the static orientation.
+        const el = now - dropT0;
+        const dRaw = reduce ? 1 : clamp01(el / DROP_MS);
         const d = inout(dRaw);
-        // Track the seal's live position: the profile content fades + rises in
-        // during the drop, so the landing spot moves — re-measure so the avatar
-        // rides it in and lands exactly on the (hidden) static seal.
         to = targetRect() ?? to;
         cx = from.x + (to.x - from.x) * d;
         cy = from.y + (to.y - from.y) * d;
-        s = from.s + (to.s - from.s) * d;
-        spin = spin0 + (spinTarget - spin0) * d;
-        veilO = 1 - ss(Math.min(1, dRaw / 0.9));
-        labelO = 1 - ss(Math.min(1, dRaw / 0.25));
+        petalSpin = petalSpin0 + (petalTarget - petalSpin0) * d;
+        ringSpin = ringSpin0 + (ringTarget - ringSpin0) * d;
+        // Landing bounce: once it arrives, a brief size swell that settles to 1.
+        const settle = reduce ? 1 : clamp01((el - DROP_MS) / SETTLE_MS);
+        const bounce = settle > 0 ? 1 + 0.055 * Math.sin(Math.PI * settle) : 1;
+        s = (from.s + (to.s - from.s) * d) * bounce;
+        veilO = 1 - ss(clamp01(dRaw / 0.85));
+        labelO = 1 - ss(clamp01(dRaw / 0.22));
         alpha = 1;
-        if (dRaw >= 1 && !finishedRef.current) {
+        if (settle >= 1 && !finishedRef.current) {
           finishedRef.current = true;
           onFinished?.();
         }
       }
 
-      drawAvatar(ctx, p, colors, seal, cx, cy, s, spin, alpha);
+      drawAvatar(ctx, p, colors, seal, arcs, cx, cy, s, petalSpin, ringSpin, glowR, alpha);
+
+      // The label, drawn on the canvas (no DOM element to flash at the top before
+      // it's positioned). Sits under the loader avatar; the base text stays put
+      // while the dots animate to its right, so there's no centring jitter.
+      if (labelO > 0.001) {
+        ctx.globalAlpha = labelO;
+        ctx.fillStyle = "#6E6E73";
+        ctx.font = "600 15px Inter, -apple-system, system-ui, sans-serif";
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "left";
+        const base = `${name} · Resolving`;
+        const w = ctx.measureText(base).width;
+        const x0 = P1.x - w / 2;
+        const y = P1.y + P1.s / 2 + 30;
+        ctx.fillText(base, x0, y);
+        if (!reduce) ctx.fillText(".".repeat(Math.floor(tau * 3) % 4), x0 + w + 2, y);
+        ctx.globalAlpha = 1;
+      }
 
       if (veilRef.current) veilRef.current.style.opacity = String(veilO);
-      if (labelRef.current) {
-        labelRef.current.style.opacity = String(labelO);
-        labelRef.current.style.transform = `translate(-50%, ${P1.y + P1.s / 2 + 26}px)`;
-      }
-      if (dotsRef.current && !reduce) {
-        const n = Math.floor(tau * 3) % 4;
-        dotsRef.current.textContent = ".".repeat(n);
-      }
 
       if (!finishedRef.current) raf = requestAnimationFrame(frame);
     };
@@ -366,29 +405,6 @@ export function AvatarResolveLoader({
     <div role="status" aria-label={`Resolving ${name}`} style={{ position: "fixed", inset: 0, zIndex: 60, pointerEvents: "none" }}>
       <div ref={veilRef} style={{ position: "absolute", inset: 0, background: bg }} />
       <canvas ref={canvasRef} style={{ position: "absolute", inset: 0 }} />
-      <div
-        ref={labelRef}
-        style={{
-          position: "absolute",
-          top: 0,
-          left: "50%",
-          display: "flex",
-          alignItems: "baseline",
-          gap: 2,
-          fontFamily: "var(--font-inter), Inter, -apple-system, system-ui, sans-serif",
-          fontSize: 15,
-          fontWeight: 600,
-          letterSpacing: "-0.01em",
-          color: "#6E6E73",
-          whiteSpace: "nowrap",
-        }}
-      >
-        <span>{name}</span>
-        <span aria-hidden="true" style={{ opacity: 0.7 }}>
-          · Resolving
-        </span>
-        <span ref={dotsRef} aria-hidden="true" style={{ width: 14, textAlign: "left" }} />
-      </div>
     </div>
   );
 }
