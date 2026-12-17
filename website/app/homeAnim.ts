@@ -793,12 +793,16 @@ function chrome() {                                            // tells the bloc
   st.classList.add('is-live'); st.classList.toggle('is-done', done); st.classList.toggle('is-wall', done && mode === 'intro'); st.classList.toggle('is-rest', s.indexOf('r') >= 0); st.classList.toggle('is-type', s.indexOf('t') >= 0); st.classList.toggle('is-user', s.indexOf('u') >= 0); st.classList.toggle('is-free', free);
 }
 const own = (e) => { const r = root(), h = r && r.closest ? r.closest('.hero') : null; if (!h) return null; const p = e.composedPath ? e.composedPath() : [e.target]; return p.indexOf(h) >= 0 ? p[0] : null; };
-const go = () => { const f = field(), p = parse(f && f.value); if (!p.l) return; if (onResolve) { onResolve(p.l + '@' + p.r); return; } start(p.l, p.r, false); };
+// After a real lookup hands off to the in-place profile, put the hero back into
+// its idle demo — otherwise a typed lookup leaves it paused on the "Press Enter"
+// preview (or a key frame), which the viewer sees frozen on Back.
+const resetHero = () => { const f = field(); if (f) f.value = ''; start('alice', 'bitcoin', true); };
+const go = () => { const f = field(), p = parse(f && f.value); if (!p.l) return; if (onResolve) { onResolve(p.l + '@' + p.r); resetHero(); return; } start(p.l, p.r, false); };
 const onInput = (e) => { const t = own(e); if (t && t.id === 'lookup') { typeIn(t.value); if (still) fieldTint(1); } };
 const go2 = () => {                                            // the same lookup from the field in the closing panel: it hands the name to the hero and goes back up to it
   const r = root(), m = r && r.closest ? r.closest('.site-main') : null, f2 = m ? m.querySelector('#lookup2') : null, p = parse(f2 && f2.value); if (!p.l) return;
   const f = field(); if (f) f.value = p.l + '@' + p.r; try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) { window.scrollTo(0, 0); }
-  if (onResolve) { onResolve(p.l + '@' + p.r); return; }
+  if (onResolve) { onResolve(p.l + '@' + p.r); resetHero(); return; }
   start(p.l, p.r, false);
 };
 const first = (e) => (e.composedPath ? e.composedPath()[0] : e.target);
