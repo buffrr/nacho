@@ -25,6 +25,22 @@ const dollars = (cents?: number) =>
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const tldOf = (h: string) => h.split("@")[1] ?? "";
 
+// Where atbitcoin returns the buyer after Stripe/BTCPay. atbitcoin only honors
+// return_url for its allowlisted origins, so in production we pin it to our
+// canonical site — https://nacho.io, overridable with NEXT_PUBLIC_NACHO_SITE_URL
+// for staging — rather than location.origin, which on a www/preview host would be
+// a non-allowlisted URL that atbitcoin silently drops. In dev we use the local
+// origin: atbitcoin drops that too (not allowlisted), so the buyer lands on
+// atbitcoin's own success page and the pending-claims flow redeems on their next
+// /app visit — and it keeps dev checkouts off the production domain.
+function checkoutReturnUrl(): string {
+  const site =
+    process.env.NODE_ENV === "production"
+      ? (process.env.NEXT_PUBLIC_NACHO_SITE_URL ?? "https://nacho.io").replace(/\/+$/, "")
+      : location.origin;
+  return `${site}/checkout/success`;
+}
+
 // Suffixes shown before a search / before the namespace list loads (the real
 // suffixes + prices arrive with results). Both currently allow free claims.
 const DEFAULT_TLDS = ["bitcoin", "orbee"];
@@ -210,7 +226,7 @@ export default function ShopView({
     if (needsEmail && !emailOk) return setPayErr("Enter a valid email for your receipt and codes.");
     setPaying(true);
     try {
-      const res = await checkout(method, { email: email.trim() || undefined, returnUrl: `${location.origin}/checkout/success` });
+      const res = await checkout(method, { email: email.trim() || undefined, returnUrl: checkoutReturnUrl() });
       addPending((res.codes ?? []).map((c) => ({ token: c.token, handle: c.handle, short_code: c.short_code })));
       window.location.href = res.checkout_url;
     } catch (e) {
