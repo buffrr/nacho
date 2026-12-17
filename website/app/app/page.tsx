@@ -146,11 +146,16 @@ export default function AppPage() {
 
   // Desktop is a sidebar + editor layout, so auto-open the first handle when
   // nothing is selected on the default view (the sidebar always shows the list).
+  // NOT while a deep-link intent (shop/claim) is pending: that intent is about to
+  // switch to a non-dashboard view, and auto-selecting here would race it —
+  // leaving `editing` set (so the keyname editor renders) while `view` becomes
+  // "shop" (so the sidebar is dropped), i.e. a keyname with no sidebar until a
+  // refresh. Letting the intent settle first means the shop opens cleanly.
   useEffect(() => {
-    if (session && !editing && view === "dashboard" && session.handles.length > 0) {
+    if (session && !editing && view === "dashboard" && !intent && session.handles.length > 0) {
       setEditing(session.handles[0].handle);
     }
-  }, [session, editing, view]);
+  }, [session, editing, view, intent]);
 
   const selectHandle = (handle: string) => {
     setEditing(handle);
