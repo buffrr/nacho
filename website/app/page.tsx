@@ -21,9 +21,13 @@ const ProfilePage = dynamic(
 // animation and the "make yourself at home" profile are driven by initHome().
 //
 // A real hero lookup resolves IN PLACE: we reuse the actual profile page
-// (ProfilePage → resolve + the avatar-drop loader + ProfileView) mounted over the
-// hidden hero, and sync the URL with history so it's shareable and Back returns
-// to the hero — no full navigation, and the profile is never re-implemented here.
+// (ProfilePage → resolve + the avatar-drop loader + ProfileView) as a fixed
+// overlay ON TOP of the hero, and sync the URL with history so it's shareable and
+// Back returns to the hero — no full navigation, and the profile is never
+// re-implemented here. We overlay rather than hide the hero with display:none,
+// because display:none collapses the hero canvas to 0 size and pauses its
+// animation (via its IntersectionObserver), leaving it frozen on Back; overlaying
+// keeps the hero sized and running underneath, so Back just drops the overlay.
 export default function Home() {
   // The keyname currently resolved in place (null = showing the hero).
   const [resolved, setResolved] = useState<string | null>(null);
@@ -33,6 +37,8 @@ export default function Home() {
     const show = (kn: string | null) => {
       setResolved(kn);
       document.title = kn ? `${kn} · nacho` : heroTitle;
+      // Lock the page behind the overlay so only the profile scrolls.
+      try { document.body.style.overflow = kn ? "hidden" : ""; } catch { /* no-op */ }
     };
     const cleanup = initHome((keyname) => {
       const kn = keyname.trim();
@@ -59,6 +65,7 @@ export default function Home() {
       cleanup();
       window.removeEventListener("popstate", onPop);
       document.title = heroTitle;
+      try { document.body.style.overflow = ""; } catch { /* no-op */ }
       const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
       if (ric && cic) cic(warmId as number); else clearTimeout(warmId as number);
     };
@@ -66,11 +73,14 @@ export default function Home() {
 
   return (
     <>
-      {/* Kept mounted (just hidden) while a profile is up, so the hero canvas keeps
-          its DOM and is instantly back on Back. */}
-      <div dangerouslySetInnerHTML={{ __html: HOME_HTML }} style={resolved ? { display: "none" } : undefined} />
+      {/* The hero stays mounted and running the whole time. */}
+      <div dangerouslySetInnerHTML={{ __html: HOME_HTML }} />
       {resolved ? (
-        <ProfilePage key={resolved} rawHandle={resolved} handle={normalizeHandle(resolved)} themeQuery={null} />
+        // The resolved profile sits ON TOP (fixed, own scroll), so the hero keeps
+        // its size + animation underneath and Back just removes this.
+        <div style={{ position: "fixed", inset: 0, zIndex: 40, overflowY: "auto", WebkitOverflowScrolling: "touch", background: "#F5F5F7" }}>
+          <ProfilePage key={resolved} rawHandle={resolved} handle={normalizeHandle(resolved)} themeQuery={null} />
+        </div>
       ) : null}
     </>
   );
