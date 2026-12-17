@@ -7,6 +7,7 @@ import Animated, {
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
+  withSequence,
   withTiming,
 } from "react-native-reanimated";
 import { KeynameMorphAvatar } from "@/ui/KeynameMorphAvatar";
@@ -65,6 +66,10 @@ export function ResolveStage({
   // s: 0 preview · 1 loader · 2 landed. Animated between them, and drives the
   // native turn `phase`.
   const s = useSharedValue(stage === "preview" ? 0 : 1);
+  // A small settle bounce (size only) once the avatar lands, matching the web
+  // loader. It swells then returns to exactly 1, so the hand-off to the profile's
+  // static seal stays pixel-exact (onLanded fires only after it's back to 1).
+  const bounce = useSharedValue(1);
   const target = stage === "preview" ? 0 : stage === "resolving" ? 1 : 2;
   const avatarPhase: "idle" | "resolving" | "landing" =
     stage === "resolving" ? "resolving" : stage === "landing" ? "landing" : "idle";
@@ -107,11 +112,18 @@ export function ResolveStage({
     const id = setTimeout(() => {
       dropCb.current?.();
       s.value = withTiming(2, { duration: 750, easing: Easing.inOut(Easing.cubic) }, (fin) => {
-        if (fin && landedCb.current) runOnJS(landedCb.current)();
+        if (!fin) return;
+        // Landed: a quick settle bounce, then hand off (back to exactly 1).
+        bounce.value = withSequence(
+          withTiming(1.055, { duration: 150, easing: Easing.out(Easing.cubic) }),
+          withTiming(1, { duration: 190, easing: Easing.inOut(Easing.cubic) }, (f2) => {
+            if (f2 && landedCb.current) runOnJS(landedCb.current)();
+          }),
+        );
       });
     }, wait);
     return () => clearTimeout(id);
-  }, [target, s]);
+  }, [target, s, bounce]);
 
   // "Resolving" + 0–3 dots, 3×/s, visible only in the loader pose.
   const [dots, setDots] = useState(0);
@@ -126,7 +138,7 @@ export function ResolveStage({
   // own (identical) header the moment this lands, so there is never a cross-fade or
   // two avatars; the loader simply becomes the profile's avatar.
   const avatarStyle = useAnimatedStyle(() => {
-    const scale = interpolate(s.value, [0, 1, 2], [PREVIEW / SL, 1, PROFILE / SL]);
+    const scale = interpolate(s.value, [0, 1, 2], [PREVIEW / SL, 1, PROFILE / SL]) * bounce.value;
     const cy = interpolate(s.value, [0, 1, 2], [ly - 70, ly, profileCY]);
     return { transform: [{ translateY: cy - ly }, { scale }] };
   });

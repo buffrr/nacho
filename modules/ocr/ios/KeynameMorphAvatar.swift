@@ -65,8 +65,8 @@ private final class MorphState {
     if p == "resolving" { rt = 0 }
     if p == "landing" {
       lt = 0
-      pRot0 = 4 * t
-      rRot0 = -2.5 * t
+      pRot0 = 6 * t
+      rRot0 = -3.75 * t
       let sym = 360 / Double(max(1, sets.last?.v.petals ?? 6))
       pRotT = (pRot0 / sym).rounded() * sym
       rRotT = (rRot0 / 360).rounded() * 360
@@ -108,8 +108,8 @@ private final class MorphState {
       petalRot = pRot0 + (pRotT - pRot0) * d
       ringRot = rRot0 + (rRotT - rRot0) * d
     } else {
-      petalRot = 4 * t
-      ringRot = -2.5 * t
+      petalRot = 6 * t
+      ringRot = -3.75 * t
     }
     come = min(1, come + dt / 0.5)
     guard let live = sets.last else { return }

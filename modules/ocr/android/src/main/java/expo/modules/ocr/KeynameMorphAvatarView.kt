@@ -132,8 +132,8 @@ private class MState {
     if (p == "resolving") rt = 0.0
     if (p == "landing") {
       lt = 0.0
-      pRot0 = 4 * t
-      rRot0 = -2.5 * t
+      pRot0 = 6 * t
+      rRot0 = -3.75 * t
       val sym = 360.0 / maxOf(1, sets.lastOrNull()?.v?.petals ?: 6)
       pRotT = Math.round(pRot0 / sym) * sym
       rRotT = Math.round(rRot0 / 360.0) * 360.0
@@ -166,8 +166,8 @@ private class MState {
       petalRot = pRot0 + (pRotT - pRot0) * d
       ringRot = rRot0 + (rRotT - rRot0) * d
     } else {
-      petalRot = 4 * t
-      ringRot = -2.5 * t
+      petalRot = 6 * t
+      ringRot = -3.75 * t
     }
     come = min(1.0, come + dt / 0.5)
     val live = sets.lastOrNull() ?: return
