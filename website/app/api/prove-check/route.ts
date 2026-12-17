@@ -16,6 +16,17 @@ import type { ProofResult } from "@/lib/prove/types";
 // Only a `verified` result should let the client attach the values + publish.
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// This is the OWNER clicking "Check" on their own account — a user-gated, low
+// volume action that MUST reflect reality right now (they just edited their bio).
+// Force every third-party fetch libveritas makes to bypass the Data Cache, so a
+// stale "doesn't point back" is never served. (The viewer-facing /api/verify
+// keeps its cache; that's the high-volume path that needs DDoS protection.)
+export const fetchCache = "force-no-store";
+
+// A fetch that never serves (or writes) a cached response — passed to libveritas
+// so its HN / GitHub / website lookups are always live.
+const noStoreFetch: typeof fetch = (input, init) =>
+  fetch(input, { ...init, cache: "no-store" });
 
 type LvClaim = { key: string; values: string[]; platform: string; account: string; profileUrl: string };
 
@@ -71,6 +82,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const outcome = await verifyClaim(claim, canonicalHandle(handle), {
       context: ctx,
       timeoutMs: 10000,
+      fetch: noStoreFetch,
     });
     return NextResponse.json({ outcome });
   } catch (e) {
