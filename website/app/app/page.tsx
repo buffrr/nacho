@@ -30,6 +30,9 @@ export default function AppPage() {
   // this keyname"); survives the sign-in gate since it lives in state.
   const [shopName, setShopName] = useState<string | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // True while a keyname editor has the verify flow open — the shell drops the
+  // sidebar so verify is a full-width takeover (matches the board).
+  const [proving, setProving] = useState(false);
   const revalidated = useRef(false);
 
   const sessionRef = useRef<WebSession | null>(null);
@@ -217,6 +220,7 @@ export default function AppPage() {
         entry={selected}
         onBack={() => setDrawerOpen(true)}
         hasList={hasSidebar}
+        onProvingChange={setProving}
       />
     );
   } else if (view === "account") {
@@ -310,7 +314,7 @@ export default function AppPage() {
             <div className="mg-view" key={viewKey}>{body}</div>
           </div>
         ) : (
-          <div className="mg-shell">
+          <div className={`mg-shell${proving ? " mg-shell--proving" : ""}`}>
             <aside className="mg-side">{sidebar()}</aside>
             <div className="mg-work">
               <div className="mg-view" key={viewKey}>{body}</div>

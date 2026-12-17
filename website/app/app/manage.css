@@ -63,6 +63,14 @@
 .mg-work {
   min-width: 0;
 }
+/* Verify takes over: collapse the sidebar so the verify screen is a full-width
+   takeover (matching the board), without remounting the editor that owns it. */
+.mg-shell--proving {
+  grid-template-columns: minmax(0, 1fr);
+}
+.mg-shell--proving .mg-side {
+  display: none;
+}
 @media (max-width: 1080px) {
   .mg-shell {
     grid-template-columns: 240px minmax(0, 1fr);

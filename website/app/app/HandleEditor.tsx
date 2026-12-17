@@ -193,6 +193,7 @@ export default function HandleEditor({
   entry,
   onBack,
   hasList = true,
+  onProvingChange,
 }: {
   session: WebSession;
   entry: HandleEntry;
@@ -200,6 +201,9 @@ export default function HandleEditor({
   // Whether a keynames list exists to go back to (the mobile drawer). False when
   // there's only one keyname, so the back/burger control is hidden.
   hasList?: boolean;
+  // Reports when the verify flow takes over, so the shell can drop the sidebar
+  // and let the verify screen be a full-width takeover (matching the board).
+  onProvingChange?: (on: boolean) => void;
 }) {
   const handle = entry.handle;
   // Editable when we can sign: an imported key, or a derived path under the
@@ -223,6 +227,10 @@ export default function HandleEditor({
   const [publishing, setPublishing] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; msg: string } | null>(null);
   const [proving, setProving] = useState<{ rowId: number; key: string; account: string } | null>(null);
+  // Tell the shell whether the verify takeover is up (drops the sidebar). Report
+  // false on unmount so switching keyname/view never leaves the sidebar hidden.
+  useEffect(() => { onProvingChange?.(!!proving); }, [proving, onProvingChange]);
+  useEffect(() => () => { onProvingChange?.(false); }, [onProvingChange]);
   const [shared, setShared] = useState(false);
   // Advanced: reveal this keyname's own secret key (derived from the seed, or the
   // imported per-keyname key). Auto-hidden when leaving the Records tab.
