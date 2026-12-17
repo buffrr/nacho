@@ -35,8 +35,8 @@ const FADE_MS = 440; // not-found / error: a plain fade, no drop target to land 
 // and slower — matching the hero's identDraw (petals tm×4, ring tm×2.5, opposite),
 // where `rate` winds from 1 up to 9 while resolving. So the turn tops out around
 // 36°/s: a calm drift, not a spinner.
-const PETAL_DPS = 4;
-const RING_DPS = 2.5;
+const PETAL_DPS = 6;
+const RING_DPS = 3.75;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ss = (x: number) => {
