@@ -1,11 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import "./home2.css";
 import { HOME_HTML } from "./homeMarkup";
 import { initHome } from "./homeAnim";
-import { ProfilePage } from "./[handle]/ProfilePage";
 import { normalizeHandle } from "@/lib/peek";
+
+// The profile (and its whole subtree — resolve, fabric, ProfileView) is only
+// needed if someone actually looks a name up, so keep it out of the landing's
+// initial bundle. We warm the chunk on idle (below) so the in-place resolve is
+// still instant.
+const ProfilePage = dynamic(
+  () => import("./[handle]/ProfilePage").then((m) => ({ default: m.ProfilePage })),
+  { ssr: false },
+);
 
 // The landing page is ported from the design canvas (HomeSplit6). The markup is
 // static (server-rendered for SEO via dangerouslySetInnerHTML); the hero canvas
@@ -41,7 +50,18 @@ export default function Home() {
       show(path.includes("@") ? path : null);
     };
     window.addEventListener("popstate", onPop);
-    return () => { cleanup(); window.removeEventListener("popstate", onPop); document.title = heroTitle; };
+    // Warm the profile chunk after the hero is up, so a lookup resolves instantly
+    // without shipping it in the initial bundle.
+    const warm = () => { void import("./[handle]/ProfilePage"); };
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+    const warmId = ric ? ric(warm) : window.setTimeout(warm, 1500);
+    return () => {
+      cleanup();
+      window.removeEventListener("popstate", onPop);
+      document.title = heroTitle;
+      const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+      if (ric && cic) cic(warmId as number); else clearTimeout(warmId as number);
+    };
   }, []);
 
   return (
