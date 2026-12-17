@@ -31,10 +31,12 @@ const DROP_MS = 760; // the drop into the profile
 const SETTLE_MS = 320; // the small bounce as it lands
 const FADE_MS = 440; // not-found / error: a plain fade, no drop target to land on
 
-// Turn rates (deg/sec, scaled by `rate`): petals clockwise, ring the other way
-// and slower — matching the hero's identDraw (petals ×4, ring ×2.5, opposite).
-const PETAL_DPS = 36;
-const RING_DPS = 22.5;
+// Turn rates (deg/sec per unit of `rate`): petals clockwise, ring the other way
+// and slower — matching the hero's identDraw (petals tm×4, ring tm×2.5, opposite),
+// where `rate` winds from 1 up to 9 while resolving. So the turn tops out around
+// 36°/s: a calm drift, not a spinner.
+const PETAL_DPS = 4;
+const RING_DPS = 2.5;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const ss = (x: number) => {
