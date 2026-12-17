@@ -816,9 +816,38 @@ const onFocus = () => { if (still) setTimeout(() => { if (!self._kaDead) fieldTi
 document.addEventListener('focusin', onFocus, true); document.addEventListener('focusout', onFocus, true);
 const toggle0 = self._kaToggle;                                // after a lookup, the round button goes back to alice's story
 self._kaToggle = () => { if (mode !== 'intro' && ended && !TY.on) { const f = field(); if (f) f.value = ''; start('alice', 'bitcoin', true); return; } toggle0(); };
-self._kaWhat = () => {                                         // the chip over the headline
-  const r = root(); if (r && !wide.matches) { try { r.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (x) { r.scrollIntoView(); } }
-  const f = field(); if (f) f.value = ''; start('alice', 'bitcoin', true);
+self._kaWhat = () => {                                         // the chip over the headline → play the quick-intro video
+  let ov = document.getElementById('ka-video');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'ka-video';
+    ov.className = 'ka-video';
+    const box = document.createElement('div');
+    box.className = 'ka-video-box';
+    const vid = document.createElement('video');
+    vid.className = 'ka-video-el';
+    vid.src = '/nacho-quick-intro.mp4';
+    vid.controls = true;
+    vid.preload = 'auto';
+    vid.setAttribute('playsinline', '');
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.className = 'ka-video-x';
+    x.setAttribute('aria-label', 'Close');
+    x.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+    box.appendChild(x); box.appendChild(vid); ov.appendChild(box);
+    document.body.appendChild(ov);
+    const close = () => { try { vid.pause(); } catch (e) {} ov.classList.remove('on'); document.documentElement.style.overflow = ''; };
+    ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+    x.addEventListener('click', close);
+    vid.addEventListener('ended', close);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.classList.contains('on')) close(); });
+    ov._vid = vid;
+  }
+  const vid = ov._vid;
+  ov.classList.add('on');
+  document.documentElement.style.overflow = 'hidden';
+  try { vid.currentTime = 0; const p = vid.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
 };
 self._kaOff = () => { document.removeEventListener('input', onInput, true); document.removeEventListener('keydown', onKey, true); document.removeEventListener('click', onClick, true); document.removeEventListener('focusin', onFocus, true); document.removeEventListener('focusout', onFocus, true); };
 
