@@ -3,7 +3,7 @@ import { Logo } from "../Logo";
 import "./privacy.css";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — nacho",
+  title: "Privacy Policy",
   description: "How the nacho app handles your data — self-custodial, no accounts.",
 };
 

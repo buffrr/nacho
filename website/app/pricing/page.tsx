@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { Logo } from "../Logo";
 
 export const metadata: Metadata = {
-  title: "Pricing · nacho",
+  title: "Pricing",
   description:
     "A keyname for life. Pay $25 once, or get it free by proving an account you already have.",
 };

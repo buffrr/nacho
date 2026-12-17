@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: "%s · nacho",
   },
   description:
-    "Look up a nacho name — verified on Bitcoin, self-custodial, yours forever.",
+    "A keyname like alice@bitcoin is your permanent address online — verified on Bitcoin, self-custodial, and yours forever. One name, really you.",
   applicationName: "nacho",
   // Smart App Banner: offers "Open in the nacho app" on iOS Safari.
   appleWebApp: { capable: true, title: "nacho" },
