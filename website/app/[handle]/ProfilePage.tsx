@@ -1,13 +1,13 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { resolveHandleLive } from "@/lib/fabric";
 import { displayRecords, isSovereign, seqUpdatedAt, type Zone } from "@/lib/peek";
 import { resolveTint, parseThemeValue } from "@/lib/theme/tint";
 import { Logo } from "../Logo";
 import { initials, hueFor, type Data } from "../profileData";
-import { KeyVacuumLoader } from "./KeyVacuumLoader";
+import { AvatarResolveLoader } from "./AvatarResolveLoader";
 
 // The resolved profile (and its whole subtree — PaySheet, record icons,
 // payment/prove helpers) is code-split out of the initial chunk, so the
@@ -32,12 +32,6 @@ const ProfileView = dynamic(
 // normal visit paints the default theme, then re-themes when the zone resolves.
 
 type Status = "resolving" | "found" | "notfound" | "error";
-
-// The "lights on" reveal: the dark loader itself fades away over this long,
-// relaxed window, brightening the profile up from dark (no separate veil, so the
-// hex never blinks out).
-const LIGHTS_MS = 1600;
-const LIGHTS_EASE = "cubic-bezier(0.45, 0.05, 0.55, 0.95)"; // gentle ease-in-out, no front-loading
 
 const WRAP: React.CSSProperties = {
   minHeight: "100vh",
@@ -68,13 +62,12 @@ export function ProfilePage({
 }) {
   const [zone, setZone] = useState<Zone | null>(null);
   const [status, setStatus] = useState<Status>(handle ? "resolving" : "notfound");
-  // Reveal phases. "cover" = the dark loader is up over the whole resolve. Then a
-  // black veil (same near-black as the loader) lifts off the profile — which has
-  // been rendered underneath the whole time — bringing the lights up gradually,
-  // instead of an abrupt cut. "lit" drops the veil.
-  const [reveal, setReveal] = useState<"cover" | "lights" | "lit">(
-    handle ? "cover" : "lit",
-  );
+  // The resolve loader is the keyname's own avatar; it turns while resolving, then
+  // drops into the profile's header-seal spot as the profile comes up around it.
+  //   dropping — the drop/fade has begun → reveal the content underneath.
+  //   landed   — the avatar has landed → unmount the loader, show the real seal.
+  const [dropping, setDropping] = useState(false);
+  const [landed, setLanded] = useState(!handle);
 
   useEffect(() => {
     if (!handle) return;
@@ -82,6 +75,8 @@ export function ProfilePage({
     let live: Awaited<ReturnType<typeof resolveHandleLive>> | null = null;
     setStatus("resolving");
     setZone(null);
+    setDropping(false);
+    setLanded(false);
     // Warm the profile chunk alongside the WASM/resolve (this runs after the
     // loader has painted), so the reveal isn't gated on its download.
     void import("./ProfileView");
@@ -117,34 +112,12 @@ export function ProfilePage({
   const themeVal = themeRec ? (Array.isArray(themeRec.value) ? themeRec.value[0] : String(themeRec.value)) : null;
   const tint = resolveTint(parseThemeValue(themeQuery ?? themeVal), handle ?? "", false);
 
-  // The loader (KeyVacuumLoader) drives the hand-off: once the resolve has
-  // settled it calls `lift`. We drop the dark loader and show the profile at
-  // brightness(0) — a seamless dark→dark swap — then bring the lights up.
-  const lifted = useRef(false);
-  const lift = React.useCallback(() => {
-    if (lifted.current) return;
-    lifted.current = true;
-    // Reduced motion: reveal straight away (the veil's animation would be
-    // disabled and otherwise sit black until its timer).
-    const reduce =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduce) {
-      setReveal("lit");
-      return;
-    }
-    // Swap the dark loader for the black veil (seamless, same colour), which
-    // then animates away on its own (CSS @keyframes, no timing dance); drop it
-    // once the animation has finished.
-    setReveal("lights");
-    setTimeout(() => setReveal("lit"), LIGHTS_MS);
-  }, []);
-  // Safety net: never strand the viewer on the loader if onFinished never fires.
+  // Safety net: never strand the viewer on the loader if the drop never lands.
   useEffect(() => {
     if (!handle) return;
-    const t = setTimeout(lift, 9000);
+    const t = setTimeout(() => { setDropping(true); setLanded(true); }, 9000);
     return () => clearTimeout(t);
-  }, [handle, lift]);
+  }, [handle]);
 
   const data: Data | null =
     zone && handle
@@ -175,15 +148,17 @@ export function ProfilePage({
         position: "relative",
       }}
     >
-      {/* The loader stays up through "cover", then (in "lights") fades itself out
-          over LIGHTS_MS — the same element, hex and all, so there's no handoff
-          blink; the profile brightens up from dark as it goes. */}
-      {reveal !== "lit" && handle && (
-        <Interstitial
-          handle={handle}
+      {/* The resolve loader: the keyname's own avatar, turning. When the resolve
+          settles it drops into the profile's header-seal spot (or fades, if the
+          name isn't found) and the content reveals underneath. */}
+      {handle && !landed && (
+        <AvatarResolveLoader
+          name={handle}
           done={status !== "resolving"}
-          onFinished={lift}
-          fading={reveal === "lights"}
+          found={status === "found"}
+          bg={tint.isDefault ? "#F5F5F7" : tint.page}
+          onDropStart={() => setDropping(true)}
+          onFinished={() => setLanded(true)}
         />
       )}
 
@@ -199,81 +174,38 @@ export function ProfilePage({
       </header>
 
       <main style={{ ...MAIN, position: "relative" }}>
-        {!handle ? (
-          <NotFound handle={rawHandle} invalid />
-        ) : status === "resolving" ? (
-          // The interstitial covers this; nothing to paint underneath yet.
-          null
-        ) : status === "found" && data ? (
-          <ProfileView data={data} tint={tint} />
-        ) : status === "error" ? (
-          <NotFound handle={handle} error />
-        ) : (
-          <NotFound handle={handle} />
-        )}
+        {/* The resolved content is mounted under the loader the moment it settles
+            (so the loader can measure the header seal to land on), then revealed —
+            fading and rising in as the avatar drops — once the drop begins. */}
+        <div
+          style={{
+            opacity: !handle || dropping || landed ? 1 : 0,
+            transform: !handle || dropping || landed ? "none" : "translateY(10px)",
+            transition: "opacity 560ms ease 120ms, transform 560ms ease 120ms",
+            display: "flex",
+            flexDirection: "column",
+            gap: 28,
+          }}
+        >
+          {!handle ? (
+            <NotFound handle={rawHandle} invalid />
+          ) : status === "resolving" ? (
+            // The loader covers this; nothing to paint underneath yet.
+            null
+          ) : status === "found" && data ? (
+            <ProfileView data={data} tint={tint} hideAvatar={!landed} />
+          ) : status === "error" ? (
+            <NotFound handle={handle} error />
+          ) : (
+            <NotFound handle={handle} />
+          )}
+        </div>
       </main>
 
       <footer style={{ position: "relative", marginTop: "auto", padding: "8px 20px 40px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, textAlign: "center" }}>
         <a href="/app?add=shop" style={{ display: "inline-flex", alignItems: "center", gap: 8, height: 46, padding: "0 20px", borderRadius: 999, background: "#1C1917", color: "#FFFFFF", fontSize: 15, fontWeight: 600, textDecoration: "none" }}>Get your own keyname</a>
         <p style={{ margin: 0, fontSize: 13, color: "#6E6E73" }}>One keyname for your socials, payments and keys</p>
       </footer>
-    </div>
-  );
-}
-
-// The full-viewport loading interstitial: a dark screen where the keyname mark
-// draws itself by eating a public key. It stays dark throughout; the reveal is a
-// "lights on" brighten of the profile beneath (see ProfilePage), so the loader
-// ends dark and hands off to a pitch-black profile with no jump.
-function Interstitial({
-  handle,
-  done,
-  onFinished,
-  fading,
-}: {
-  handle: string;
-  done: boolean;
-  onFinished: () => void;
-  fading: boolean;
-}) {
-  return (
-    <div
-      role="status"
-      aria-label={`Resolving ${handle}`}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 60,
-        // Light palette — the website is always light, so the loader is too
-        // (neutral #F5F5F7, matching the untinted profile it reveals).
-        background: "#F5F5F7",
-        display: "flex",
-        flexDirection: "column",
-        // The whole loader fades away to reveal the profile beneath.
-        ...(fading
-          ? {
-              pointerEvents: "none",
-              animation: `nachoLightsOn ${LIGHTS_MS}ms ${LIGHTS_EASE} forwards`,
-            }
-          : {}),
-      }}
-    >
-      <div style={{ flex: 1, minHeight: 0, width: "100%", maxWidth: 500, margin: "0 auto", position: "relative" }}>
-        <KeyVacuumLoader done={done} onFinished={onFinished} ink="#1C1917" bg="#F5F5F7" />
-      </div>
-      <div
-        style={{
-          padding: "16px 0 34px",
-          textAlign: "center",
-          fontFamily: "var(--font-inter), Inter, -apple-system, system-ui, sans-serif",
-          fontSize: 15,
-          fontWeight: 600,
-          letterSpacing: "-0.01em",
-          color: "#6E6E73",
-        }}
-      >
-        {handle}
-      </div>
     </div>
   );
 }

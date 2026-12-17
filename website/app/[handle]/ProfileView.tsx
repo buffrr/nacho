@@ -84,11 +84,11 @@ function proofFor(r: Rec, meta: RecordMeta, handle: string, o: Extract<Outcome, 
 
 // One profile layout for everyone — a tint just recolours it (page + wash +
 // secondary text); there's no separate "themed" implementation.
-export function ProfileView({ data, tint }: { data: Data; tint: TintTokens }) {
-  return <DefaultProfile data={data} tint={tint} />;
+export function ProfileView({ data, tint, hideAvatar }: { data: Data; tint: TintTokens; hideAvatar?: boolean }) {
+  return <DefaultProfile data={data} tint={tint} hideAvatar={hideAvatar} />;
 }
 
-function DefaultProfile({ data, tint }: { data: Data; tint: TintTokens }) {
+function DefaultProfile({ data, tint, hideAvatar }: { data: Data; tint: TintTokens; hideAvatar?: boolean }) {
   const handle = data.handle;
   const local = handle.split("@")[0].replace(/^@/, "");
   const surface = "#FFFFFF"; // cards stay white (light-mode row is #FFFFFF)
@@ -214,7 +214,11 @@ function DefaultProfile({ data, tint }: { data: Data; tint: TintTokens }) {
     <>
       {/* ── Hero ──────────────────────────────────────────────────────── */}
       <section style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center" }}>
-        <KeynameAvatar name={handle} size={88} style={undefined} />
+        {/* id/opacity let the resolve loader hand its turning seal off into this
+            exact spot: hidden (space kept) until the drop lands, then revealed. */}
+        <span id="profile-hero-avatar" style={{ display: "block", width: 88, height: 88, opacity: hideAvatar ? 0 : 1 }}>
+          <KeynameAvatar name={handle} size={88} style={undefined} />
+        </span>
         <h1 style={{ margin: "16px 0 0", fontSize: 28, lineHeight: 1.15, fontWeight: 700, letterSpacing: "-0.03em", wordBreak: "break-word" }}>{handle}</h1>
         <div style={{ marginTop: 8, display: "inline-flex", alignItems: "center", gap: 5, color: "#197A43", fontSize: 15, fontWeight: 600 }}>
           <Seal size={18} fill={GREEN} /> {data.sovereign ? "Sovereign" : "Registered"}
