@@ -1,8 +1,10 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useMemo, useRef, useState, useEffect, useCallback } from "react";
 import {
   View,
   StyleSheet,
   Text,
+  TextInput,
+  Pressable,
   ScrollView,
   useWindowDimensions,
   NativeSyntheticEvent,
@@ -10,10 +12,8 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Button } from "@/ui/Button";
-import Svg, { SvgXml, Defs, RadialGradient, Stop, Rect } from "react-native-svg";
-import { Link, KeyRound } from "@/ui/icons";
-import { AtbitcoinLogo } from "@/ui/AtbitcoinLogo";
+import { SvgXml } from "react-native-svg";
+import { KeynameMorphAvatar } from "@/ui/KeynameMorphAvatar";
 import { SampleProfileCard } from "@/ui/SampleProfileCard";
 import { useStore } from "@/Store";
 import { generateMnemonic, xprvFromMnemonic } from "@/keys";
@@ -22,86 +22,76 @@ import {
   createSeedPasskey,
   isPasskeySupported,
 } from "@/passkey";
+import { searchHandles } from "@/api";
 import { Colors, useTheme, CONTENT_MAX_WIDTH } from "@/theme";
 
-
-const DARK_LOGO = `<svg width="245" height="140" viewBox="0 0 245 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M36.239 21.244C31.0838 9.82436 41.3339 -2.52292 53.5024 0.448335L179.208 31.1425C190.465 33.8911 194.511 47.8102 186.482 56.1681L110.391 135.379C103.02 143.052 90.2317 140.848 85.8535 131.149L36.239 21.244Z" fill="#FF7B00"/>
-<path d="M5.9383 50.729C7.25191 50.729 8.56535 51.0452 10.2993 52.6219L31.8453 71.9672V51.3083H41.7776V80.4304C41.7774 85.1086 38.9388 87.0528 35.7859 87.0528C34.4198 87.0528 33.1062 86.738 31.4249 85.1613L9.87892 65.816V86.4748H0V57.3007C0 52.6222 2.83786 50.729 5.9383 50.729Z" fill="#FFFFFF"/>
-<path d="M135.944 60.455H119.653C113.768 60.4552 109.354 63.9764 109.354 69.0224C109.354 74.0162 113.715 77.4334 119.653 77.4336H142.933L135.944 86.4748H119.653C107.462 86.4746 98.4756 78.7477 98.4756 68.5499C98.4756 58.2468 107.462 51.3085 119.653 51.3083H142.933L135.944 60.455Z" fill="#FFFFFF"/>
-<path d="M157.64 63.7656H178.555V51.3083H189.38V86.4748H178.555V72.9123H157.64V86.4748H146.709V51.3083H157.64V63.7656Z" fill="#FFFFFF"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M219.304 87.0528C202.173 87.0527 193.608 81.4284 193.608 68.8649C193.608 56.3016 202.173 50.7291 219.304 50.729C236.435 50.7291 245 56.3016 245 68.8649C245 81.4284 236.435 87.0527 219.304 87.0528ZM204.433 68.8649C204.433 61.2956 208.374 59.8757 219.304 59.8757C230.234 59.8757 234.175 61.2956 234.175 68.8649C234.175 76.4345 230.234 77.9061 219.304 77.9061C208.374 77.9061 204.433 76.4345 204.433 68.8649Z" fill="#FFFFFF"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M48.7224 77.8447L65.1481 54.6723C66.589 52.6647 68.6812 50.7314 71.9792 50.7314C75.2771 50.7314 77.3693 52.6647 78.8102 54.6723L95.2359 77.8447C97.8025 81.4653 95.2145 86.4748 90.7775 86.4748H53.1809C48.7438 86.4748 46.1558 81.4653 48.7224 77.8447ZM61.8707 77.4336L71.9792 63.1355L82.0876 77.4336H61.8707Z" fill="#FFFFFF"/>
+// The nacho wordmark, monochrome — ink in light, white in dark (currentColor),
+// with the inner "cho" cutout painted the screen colour. Matches the redesigned
+// web/app look (no orange triangle).
+const markXml = (ink: string, bg: string) => `<svg width="64" height="37" viewBox="0 0 245 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M36.239 21.244 C31.0838 9.82436 41.3339 -2.52292 53.5024 0.448335 L179.208 31.1425 C190.465 33.8911 194.511 47.8102 186.482 56.1681 L110.391 135.379 C110.391 135.379 90.2317 140.848 85.8535 131.149 Z" fill="${ink}"/>
+<path d="M5.9383 50.729C7.25191 50.729 8.56535 51.0452 10.2993 52.6219L31.8453 71.9672V51.3083H41.7776V80.4304C41.7774 85.1086 38.9388 87.0528 35.7859 87.0528C34.4198 87.0528 33.1062 86.738 31.4249 85.1613L9.87892 65.816V86.4748H0V57.3007C0 52.6222 2.83786 50.729 5.9383 50.729Z" fill="${ink}"/>
+<path d="M135.944 60.455H119.653C113.768 60.4552 109.354 63.9764 109.354 69.0224C109.354 74.0162 113.715 77.4334 119.653 77.4336H142.933L135.944 86.4748H119.653C107.462 86.4746 98.4756 78.7477 98.4756 68.5499C98.4756 58.2468 107.462 51.3085 119.653 51.3083H142.933L135.944 60.455Z" fill="${ink}"/>
+<path d="M157.64 63.7656H178.555V51.3083H189.38V86.4748H178.555V72.9123H157.64V86.4748H146.709V51.3083H157.64V63.7656Z" fill="${ink}"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M219.304 87.0528C202.173 87.0527 193.608 81.4284 193.608 68.8649C193.608 56.3016 202.173 50.7291 219.304 50.729C236.435 50.7291 245 56.3016 245 68.8649C245 81.4284 236.435 87.0527 219.304 87.0528ZM204.433 68.8649C204.433 61.2956 208.374 59.8757 219.304 59.8757C230.234 59.8757 234.175 61.2956 234.175 68.8649C234.175 76.4345 230.234 77.9061 219.304 77.9061C208.374 77.9061 204.433 76.4345 204.433 68.8649Z" fill="${ink}"/>
+<path fill-rule="evenodd" clip-rule="evenodd" d="M48.7224 77.8447L65.1481 54.6723C66.589 52.6647 68.6812 50.7314 71.9792 50.7314C75.2771 50.7314 77.3693 52.6647 78.8102 54.6723L95.2359 77.8447C97.8025 81.4653 95.2145 86.4748 90.7775 86.4748H53.1809C48.7438 86.4748 46.1558 81.4653 48.7224 77.8447ZM61.8707 77.4336L71.9792 63.1355L82.0876 77.4336H61.8707Z" fill="${ink}"/>
+<path d="M135.577 60.7236H119.286C113.401 60.7238 108.987 64.245 108.987 69.291C108.987 74.2847 113.348 77.702 119.286 77.7021H142.565L135.577 86.7432H119.286C107.094 86.743 98.1079 79.0163 98.1079 68.8184C98.1079 58.5153 107.094 51.5773 119.286 51.5771H142.565L135.577 60.7236ZM157.272 64.0342H178.187V51.5771H189.012V52.1758C188.329 53.6892 187.369 55.1307 186.115 56.4365L170.03 73.1807H157.272V86.4609L157.001 86.7432H146.341V51.5771H157.272V64.0342ZM71.6118 51C74.9095 51.0001 77.002 52.9329 78.4429 54.9404L94.8687 78.1133C97.435 81.7339 94.8466 86.7432 90.4097 86.7432H65.3188L56.3374 66.8506L64.7808 54.9404C66.2216 52.933 68.3141 51 71.6118 51ZM61.5034 77.7021H81.7202L71.6118 63.4043L61.5034 77.7021Z" fill="${bg}"/>
 </svg>`;
 
-const LIGHT_LOGO = `<svg width="245" height="140" viewBox="0 0 245 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-<path d="M36.239 21.244C31.0838 9.82436 41.3339 -2.52292 53.5024 0.448335L179.208 31.1425C190.465 33.8911 194.511 47.8102 186.482 56.1681L110.391 135.379C103.02 143.052 90.2317 140.848 85.8535 131.149L36.239 21.244Z" fill="#FF7B00"/>
-<path d="M5.9383 50.729C7.25191 50.729 8.56535 51.0452 10.2993 52.6219L31.8453 71.9672V51.3083H41.7776V80.4304C41.7774 85.1086 38.9388 87.0528 35.7859 87.0528C34.4198 87.0528 33.1062 86.738 31.4249 85.1613L9.87892 65.816V86.4748H0V57.3007C0 52.6222 2.83786 50.729 5.9383 50.729Z" fill="#252422"/>
-<path d="M135.944 60.455H119.653C113.768 60.4552 109.354 63.9764 109.354 69.0224C109.354 74.0162 113.715 77.4334 119.653 77.4336H142.933L135.944 86.4748H119.653C107.462 86.4746 98.4756 78.7477 98.4756 68.5499C98.4756 58.2468 107.462 51.3085 119.653 51.3083H142.933L135.944 60.455Z" fill="#252422"/>
-<path d="M157.64 63.7656H178.555V51.3083H189.38V86.4748H178.555V72.9123H157.64V86.4748H146.709V51.3083H157.64V63.7656Z" fill="#252422"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M219.304 87.0528C202.173 87.0527 193.608 81.4284 193.608 68.8649C193.608 56.3016 202.173 50.7291 219.304 50.729C236.435 50.7291 245 56.3016 245 68.8649C245 81.4284 236.435 87.0527 219.304 87.0528ZM204.433 68.8649C204.433 61.2956 208.374 59.8757 219.304 59.8757C230.234 59.8757 234.175 61.2956 234.175 68.8649C234.175 76.4345 230.234 77.9061 219.304 77.9061C208.374 77.9061 204.433 76.4345 204.433 68.8649Z" fill="#252422"/>
-<path fill-rule="evenodd" clip-rule="evenodd" d="M48.7224 77.8447L65.1481 54.6723C66.589 52.6647 68.6812 50.7314 71.9792 50.7314C75.2771 50.7314 77.3693 52.6647 78.8102 54.6723L95.2359 77.8447C97.8025 81.4653 95.2145 86.4748 90.7775 86.4748H53.1809C48.7438 86.4748 46.1558 81.4653 48.7224 77.8447ZM61.8707 77.4336L71.9792 63.1355L82.0876 77.4336H61.8707Z" fill="#252422"/>
-<g filter="url(#filter0_d_1_946)">
-<path d="M135.577 60.7236H119.286C113.401 60.7238 108.987 64.245 108.987 69.291C108.987 74.2847 113.348 77.702 119.286 77.7021H142.565L135.577 86.7432H119.286C107.094 86.743 98.1079 79.0163 98.1079 68.8184C98.1079 58.5153 107.094 51.5773 119.286 51.5771H142.565L135.577 60.7236ZM157.272 64.0342H178.187V51.5771H189.012V52.1758C188.329 53.6892 187.369 55.1307 186.115 56.4365L170.03 73.1807H157.272V86.4609L157.001 86.7432H146.341V51.5771H157.272V64.0342ZM71.6118 51C74.9095 51.0001 77.002 52.9329 78.4429 54.9404L94.8687 78.1133C97.435 81.7339 94.8466 86.7432 90.4097 86.7432H65.3188L56.3374 66.8506L64.7808 54.9404C66.2216 52.933 68.3141 51 71.6118 51ZM61.5034 77.7021H81.7202L71.6118 63.4043L61.5034 77.7021Z" fill="white"/>
-</g>
-<defs>
-<filter id="filter0_d_1_946" x="52.3374" y="51" width="140.675" height="43.7432" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-<feOffset dy="4"/>
-<feGaussianBlur stdDeviation="2"/>
-<feComposite in2="hardAlpha" operator="out"/>
-<feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/>
-<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_1_946"/>
-<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_1_946" result="shape"/>
-</filter>
-</defs>
-</svg>`;
+type Avail = "idle" | "checking" | "available" | "taken";
 
-// A single warm radial wash from the top, behind everything (onboard.html "The
-// glow"): brand orange at 10% fading to transparent by ~68% of the radius. A
-// gradient, not glass — glass has nothing to sample on a near-black screen and
-// degrades badly below iOS 26 / on Android. Non-interactive, doesn't scroll.
-function Glow() {
-  return (
-    <Svg pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Defs>
-        <RadialGradient id="onboardGlow" cx="50%" cy="4%" rx="78%" ry="52%">
-          <Stop offset="0" stopColor="#FF7B00" stopOpacity={0.1} />
-          <Stop offset="0.68" stopColor="#FF7B00" stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill="url(#onboardGlow)" />
-    </Svg>
-  );
-}
-
-// `preview` renders the exact screen for design review (from Settings) without
-// side effects — the buttons just dismiss instead of creating/restoring a
+// `preview` renders the exact screens for design review (from Settings) without
+// side effects — the primary button just dismisses instead of creating a
 // keystore, so it's safe to open while already configured.
 export default function Home({ preview = false }: { preview?: boolean }) {
   const router = useRouter();
-  const { colors, scheme } = useTheme();
+  const { colors } = useTheme();
   const { setupKeystore, recordPasskey } = useStore();
   const [creating, setCreating] = useState(false);
   const styles = useMemo(() => makeStyles(colors), [colors]);
-  const logoXml = scheme === "light" ? LIGHT_LOGO : DARK_LOGO;
+
+  // Screen 1: the "imagine your keyname" field — a live avatar morphs to the
+  // typed name, and we check availability as they type.
+  const [name, setName] = useState("");
+  const [avail, setAvail] = useState<Avail>("idle");
+  const nameRef = useRef<TextInput>(null);
+  const avatarName = (name || "yourname") + "@bitcoin";
+
+  // Debounced availability check against the operator search. Errors / unknown
+  // statuses read as "idle" (we only ever assert a definitive Available/Taken).
+  useEffect(() => {
+    const q = name.trim().toLowerCase();
+    if (!q) {
+      setAvail("idle");
+      return;
+    }
+    setAvail("checking");
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      try {
+        const matches = await searchHandles(q);
+        if (cancelled) return;
+        const m = matches.find((x) => x.handle.toLowerCase() === `${q}@bitcoin`);
+        if (!m) return setAvail("idle");
+        setAvail(m.status === "available" ? "available" : m.status === "invalid" || m.status === "unknown" ? "idle" : "taken");
+      } catch {
+        if (!cancelled) setAvail("idle");
+      }
+    }, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [name]);
 
   // "Get started" creates the keystore silently — no seed-phrase reveal/confirm
   // step. The seed is generated and stored securely (revealable + backup-able
-  // later from Settings); we nudge the user to back it up after the fact to keep
-  // onboarding frictionless. The root gate flips to the main app once
-  // isConfigured is true.
-  const createKeystore = async () => {
+  // later from Settings). The root gate flips to the main app once configured.
+  const createKeystore = useCallback(async () => {
     setCreating(true);
     await new Promise((r) => setTimeout(r, 5));
-
-    // Prefer a passkey: it holds the seed (via PRF) and syncs to the user's
-    // other devices + the web, so there's nothing to type on a new device. The
-    // passkey still maps to a standard 12-word seed (shown/backed up later), so
-    // this is an ordinary keystore. Any failure — platform unsupported, PRF
-    // absent, association not live, user cancelled — falls back to a locally
-    // generated seed, i.e. exactly the previous behaviour.
+    // Prefer a passkey (holds the seed via PRF, syncs to other devices + web);
+    // any failure falls back to a locally generated 12-word seed.
     if (PASSKEYS_ENABLED && isPasskeySupported()) {
       try {
         const pk = await createSeedPasskey("nacho");
@@ -111,20 +101,12 @@ export default function Home({ preview = false }: { preview?: boolean }) {
           return;
         }
       } catch {
-        // fall through to the seed path
+        /* fall through to the seed path */
       }
     }
-
     const phrase = generateMnemonic();
     await setupKeystore(xprvFromMnemonic(phrase), {}, phrase);
-  };
-
-  const bullet = (icon: React.ReactNode, text: string) => (
-    <View style={styles.bullet}>
-      <View style={styles.bulletIcon}>{icon}</View>
-      <Text style={styles.bulletText}>{text}</Text>
-    </View>
-  );
+  }, [recordPasskey, setupKeystore]);
 
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -136,17 +118,15 @@ export default function Home({ preview = false }: { preview?: boolean }) {
     setPage(Math.round(e.nativeEvent.contentOffset.x / width));
   const goToProfile = () => scrollRef.current?.scrollTo({ x: width, animated: true });
 
-  const dots = (
+  const dots = (active: 0 | 1) => (
     <View style={styles.dots}>
-      <View style={[styles.dot, page === 0 && styles.dotOn]} />
-      <View style={[styles.dot, page === 1 && styles.dotOn]} />
+      <View style={[styles.dot, active === 0 && styles.dotOn]} />
+      <View style={[styles.dot, active === 1 && styles.dotOn]} />
     </View>
   );
 
   const pageStyle = [styles.page, { width, height: pagerH || undefined }];
-  const pad = { paddingTop: insets.top, paddingBottom: insets.bottom + 12 };
-  // Equal vertical rhythm between logo → field → title → bullets → button.
-  const GAP = 28;
+  const pad = { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 10 };
 
   return (
     <View style={styles.root}>
@@ -154,107 +134,103 @@ export default function Home({ preview = false }: { preview?: boolean }) {
         ref={scrollRef}
         horizontal
         pagingEnabled
+        keyboardShouldPersistTaps="handled"
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={onScrollEnd}
         onLayout={(e) => setPagerH(e.nativeEvent.layout.height)}
         style={styles.pager}
       >
-        {/* ── Screen 1: what it is. One even rhythm — equal GAP between logo →
-            field → title/desc → bullets → button. A top spacer keeps the logo at
-            its height while the stack is bottom-anchored. ──────────────────── */}
+        {/* ── Screen 1: One name. Really you. ──────────────────────────────── */}
         <View style={[pageStyle, pad]}>
-          {/* Warm glow behind screen 1 only — screen 2's card carries its own
-              gradient, so a page-level wash there would double up. */}
-          <Glow />
-          {/* Cap the content column on wide screens (iPad) so it reads as an
-              intentional centered layout instead of edge-to-edge stretch. No-op
-              on phones (their width is below the cap). */}
           <View style={styles.pageInner}>
-          {/* Two equal spacers center the logo between the top and the field;
-              the field-through-button stack below keeps the even GAP rhythm and
-              is bottom-anchored. */}
-          <View style={styles.spacer} />
-          <SvgXml xml={logoXml} width={152} height={87} style={styles.logo} />
-          <View style={styles.spacer} />
-
-          {/* Address field — "your | @bitcoin". Not a real input: the static
-              caret after "your" invites the reader to imagine typing their own
-              name, and teaches the @bitcoin syntax before the headline. */}
-          <View
-            style={[
-              styles.field,
-              // The default `border` token (#E5E7EA) is nearly invisible on the
-              // light grey screen (#F2F2F7). Use the slightly stronger chevron
-              // grey in light so the field reads as a bordered input; dark is fine.
-              scheme === "light" && { borderColor: colors.chevron, borderWidth: 1 },
-            ]}
-          >
-            <Text style={styles.fieldYour}>your</Text>
-            <View style={styles.caret} />
-            <View style={styles.fieldMark}>
-              <AtbitcoinLogo height={20} color={colors.accent} />
+            <View style={styles.markWrap}>
+              <SvgXml xml={markXml(colors.text, colors.background)} width={64} height={37} />
             </View>
-          </View>
 
-          <View style={[styles.copy, { marginTop: GAP }]}>
-            <Text style={styles.headline}>Own your address{"\n"}on the internet.</Text>
-            <Text style={styles.lede}>One keyname for everything you want found.</Text>
-          </View>
+            <View style={styles.avatarWrap}>
+              <KeynameMorphAvatar name={avatarName} size={176} />
+            </View>
 
-          <View style={[styles.bullets, { marginTop: GAP }]}>
-            {bullet(
-              <Link size={18} color={colors.textMuted} />,
-              "For your socials, your keys and getting paid.",
-            )}
-            {bullet(
-              <KeyRound size={18} color={colors.textMuted} />,
-              "Can't be closed or taken down. Not even by us.",
-            )}
-          </View>
+            {/* The editable keyname — a sizer Text sets the width, the input
+                overlays it, and "@bitcoin" trails in muted ink. */}
+            <Pressable style={styles.nameRow} onPress={() => nameRef.current?.focus()}>
+              <View>
+                <Text style={[styles.nameBig, styles.nameSizer]}>{name || "yourname"}</Text>
+                <TextInput
+                  ref={nameRef}
+                  value={name}
+                  onChangeText={(v) =>
+                    setName(v.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 18))
+                  }
+                  placeholder="yourname"
+                  placeholderTextColor={colors.textMuted}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  style={[styles.nameBig, styles.nameInput]}
+                />
+              </View>
+              <Text style={[styles.nameBig, styles.nameTail]}>@bitcoin</Text>
+            </Pressable>
 
-          <View style={[styles.actions, { marginTop: GAP }]}>
-            <Button text="Continue" onPress={goToProfile} type="main" />
-            <Button
-              text="I have a seed phrase"
-              onPress={
-                preview
-                  ? () => router.back()
-                  : () => router.push("/(onboarding)/enter-mnemonic?restore=1")
-              }
-              type="secondary"
-            />
-          </View>
-          {dots}
+            <View style={styles.availRow}>
+              {avail === "available" ? (
+                <Text style={styles.availOk}>✓ Available</Text>
+              ) : avail === "taken" ? (
+                <Text style={styles.availTaken}>Taken. Try another name.</Text>
+              ) : null}
+            </View>
+
+            <Text style={styles.headline}>One name. Really you.</Text>
+            <Text style={styles.lede}>
+              A keyname is your permanent address online. Platforms come and go; people can always find the real you.
+            </Text>
+
+            <View style={styles.footer}>
+              <Pressable
+                style={({ pressed }) => [styles.primary, pressed && styles.pressed]}
+                onPress={goToProfile}
+              >
+                <Text style={styles.primaryText}>Continue</Text>
+              </Pressable>
+              <Pressable
+                style={styles.textBtn}
+                onPress={
+                  preview
+                    ? () => router.back()
+                    : () => router.push("/(onboarding)/enter-mnemonic?restore=1")
+                }
+              >
+                <Text style={styles.textBtnLabel}>I already have a keyname</Text>
+              </Pressable>
+              {dots(0)}
+            </View>
           </View>
         </View>
 
-        {/* ── Screen 2: what it does — a native, self-verified profile. Mirrors
-            screen 1: the figure (card) up top, the copy bottom-weighted by the
-            button. ─────────────────────────────────────────────────────────── */}
+        {/* ── Screen 2: Look up anyone. ────────────────────────────────────── */}
         <View style={[pageStyle, pad]}>
           <View style={styles.pageInner}>
-          <View style={styles.spacer} />
-          <View style={styles.cardWrap}>
-            <SampleProfileCard />
-          </View>
-          {/* Copy sits just under the preview (modest gap); the spacer below it
-              keeps the button at the bottom. */}
-          <View style={[styles.page2Head, { marginTop: GAP }]}>
-            <Text style={styles.headline2}>
-                Look up anyone.{"\n"}Verified on your phone.
+            <View style={styles.cardWrap}>
+              <SampleProfileCard />
+            </View>
+
+            <Text style={[styles.headline, { marginTop: 28 }]}>Look up anyone.</Text>
+            <Text style={styles.lede}>
+              See which accounts are really theirs. Your phone checks each proof itself.
             </Text>
-            <Text style={styles.lede}>No company decides who's real — your phone checks the proof itself.</Text>
-          </View>
-          <View style={[styles.spacer, { flex: 2 }]} />
-          <View style={styles.actions}>
-            <Button
-              text={creating ? "Creating…" : "Get started"}
-              onPress={preview ? () => router.back() : createKeystore}
-              type="main"
-              disabled={creating}
-            />
-          </View>
-          {dots}
+
+            <View style={styles.footer}>
+              <Pressable
+                style={({ pressed }) => [styles.primary, pressed && styles.pressed, creating && styles.primaryOff]}
+                onPress={preview ? () => router.back() : createKeystore}
+                disabled={creating}
+              >
+                <Text style={styles.primaryText}>{creating ? "Creating…" : "Get started"}</Text>
+              </Pressable>
+              <View style={{ height: 44 }} />
+              {dots(1)}
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -264,131 +240,79 @@ export default function Home({ preview = false }: { preview?: boolean }) {
 
 const makeStyles = (c: Colors) =>
   StyleSheet.create({
-    root: {
-      flex: 1,
-      backgroundColor: c.background,
-    },
-    pager: {
-      flex: 1,
-    },
-    page: {
-      flexDirection: "column",
-    },
-    // Cap the content column so onboarding reads as an intentional centered
-    // layout on iPad rather than a stretched phone screen. On phones the window
-    // is narrower than the cap, so alignSelf:center + maxWidth is a no-op.
+    root: { flex: 1, backgroundColor: c.background },
+    pager: { flex: 1 },
+    page: { flexDirection: "column" },
     pageInner: {
       flex: 1,
       width: "100%",
       maxWidth: CONTENT_MAX_WIDTH,
       alignSelf: "center",
+      paddingHorizontal: 24,
+      alignItems: "center",
     },
-    actions: {
-      paddingHorizontal: 20,
-    },
-    copy: {
-      paddingHorizontal: 20,
-    },
-    page2Head: {
-      paddingHorizontal: 20,
-    },
-    cardWrap: {
-      paddingHorizontal: 20,
-    },
-    dots: {
-      flexDirection: "row",
-      gap: 6,
-      justifyContent: "center",
-      paddingTop: 14,
-    },
-    dot: {
-      width: 6,
-      height: 6,
-      borderRadius: 3,
-      backgroundColor: c.textMuted,
-      opacity: 0.4,
-    },
-    dotOn: {
-      backgroundColor: c.text,
-      opacity: 1,
-    },
-    spacer: {
-      flex: 1,
-    },
-    logo: {
-      alignSelf: "center",
-    },
-    block: {
-      alignItems: "flex-start",
-      paddingHorizontal: 20,
-      paddingBottom: 4,
-    },
-    field: {
-      marginHorizontal: 20,
+    markWrap: { paddingTop: 8 },
+    avatarWrap: { marginTop: 44, alignItems: "center" },
+    nameRow: {
+      marginTop: 20,
+      height: 56,
       flexDirection: "row",
       alignItems: "center",
-      gap: 4,
-      borderWidth: 0.5,
-      borderColor: c.border,
-      borderRadius: 14,
-      borderCurve: "continuous",
-      paddingVertical: 14,
-      paddingHorizontal: 16,
+      justifyContent: "center",
     },
-    fieldYour: {
-      fontSize: 21,
-      fontWeight: "600",
-      color: c.textMuted,
-      letterSpacing: -0.4,
-    },
-    caret: {
-      width: 2,
-      height: 22,
-      borderRadius: 1,
-      backgroundColor: c.accent,
-      marginLeft: 1,
-    },
-    fieldMark: {
-      marginLeft: "auto",
-    },
-    headline: {
+    nameBig: {
       fontSize: 30,
+      lineHeight: 36,
       fontWeight: "700",
+      letterSpacing: -0.9,
       color: c.text,
-      letterSpacing: -0.8,
-      lineHeight: 34,
     },
-    headline2: {
+    nameSizer: { opacity: 0, paddingRight: 2 },
+    nameInput: {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      padding: 0,
+      textAlign: "center",
+    },
+    nameTail: { color: c.textMuted },
+    availRow: { height: 22, justifyContent: "center", alignItems: "center" },
+    availOk: { fontSize: 15, fontWeight: "600", color: c.statusGreenFg },
+    availTaken: { fontSize: 15, fontWeight: "500", color: c.textMuted },
+    headline: {
+      marginTop: 22,
+      textAlign: "center",
       fontSize: 28,
+      lineHeight: 34,
       fontWeight: "700",
-      color: c.text,
       letterSpacing: -0.7,
-      lineHeight: 32,
+      color: c.text,
     },
     lede: {
-      fontSize: 16,
-      color: c.textSecondary,
-      marginTop: 12,
-      lineHeight: 22,
-    },
-    bullets: {
-      paddingHorizontal: 20,
-    },
-    bullet: {
-      flexDirection: "row",
-      alignItems: "flex-start",
-      gap: 11,
-      paddingVertical: 5,
-    },
-    bulletIcon: {
-      width: 20,
-      alignItems: "center",
-      marginTop: 2,
-    },
-    bulletText: {
-      flex: 1,
-      fontSize: 14,
+      marginTop: 8,
+      textAlign: "center",
+      fontSize: 17,
+      lineHeight: 24,
       color: c.textMuted,
-      lineHeight: 20,
     },
+    cardWrap: { width: "100%", paddingTop: 12 },
+    footer: { marginTop: "auto", width: "100%", alignItems: "center", gap: 4 },
+    primary: {
+      width: "100%",
+      height: 50,
+      borderRadius: 999,
+      backgroundColor: c.text,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    primaryOff: { opacity: 0.5 },
+    pressed: { opacity: 0.85 },
+    primaryText: { fontSize: 17, fontWeight: "600", letterSpacing: -0.2, color: c.background },
+    textBtn: { height: 44, justifyContent: "center", alignItems: "center" },
+    textBtnLabel: { fontSize: 15, fontWeight: "500", color: c.textMuted },
+    dots: { flexDirection: "row", gap: 8, justifyContent: "center", paddingVertical: 8 },
+    dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: c.textMuted, opacity: 0.4 },
+    dotOn: { backgroundColor: c.text, opacity: 1 },
   });
