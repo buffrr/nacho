@@ -464,7 +464,13 @@ type StoreContextType = {
   // keystore. Lets the app show "passkey on" and offer web sign-in. The 12-word
   // seed is the real root either way (a passkey just derives it via PRF).
   passkeyId: string | null;
-  recordPasskey: (credentialId: string) => Promise<void>;
+  // The passkey's human-readable label (its user.name), for Settings.
+  passkeyLabel: string | null;
+  // The label of the most recent account used on this device. Persists across
+  // logout (never a secret) so "Create a new account" can warn before making a
+  // second, empty account. Null if none has been used here.
+  lastAccountLabel: string | null;
+  recordPasskey: (credentialId: string, label?: string | null) => Promise<void>;
   // Dev/testing: reset the app to fresh onboarding (keeps network config).
   wipeEverything: () => Promise<void>;
 };
@@ -477,6 +483,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   const [isLoaded, setIsLoaded] = useState(false);
   const [seedBackedUp, setSeedBackedUp] = useState(false);
   const [passkeyId, setPasskeyId] = useState<string | null>(null);
+  const [passkeyLabel, setPasskeyLabel] = useState<string | null>(null);
+  const [lastAccountLabel, setLastAccountLabel] = useState<string | null>(null);
   // Signature of the keystore state captured at the last .sqlite backup. When it
   // differs from the current signature, the backup file is stale.
   const [backupSig, setBackupSig] = useState<string>("");
@@ -523,6 +531,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       }
       if ((await kvGet("seedBackedUp")) === "1") setSeedBackedUp(true);
       setPasskeyId((await kvGet("passkeyId")) ?? null);
+      setPasskeyLabel((await kvGet("passkeyLabel")) ?? null);
+      setLastAccountLabel((await kvGet("lastAccountLabel")) ?? null);
       setBackupSig((await kvGet("backupSig")) ?? "");
     } catch (error) {
       console.error("Failed to load data:", error);
@@ -571,9 +581,20 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
   // Remember that a passkey holds this keystore's seed (its credential id). The
   // seed is still the 12-word root; the passkey just re-derives it via PRF for
   // web / new-device sign-in (see src/passkey.ts).
-  const recordPasskey = async (credentialId: string): Promise<void> => {
+  const recordPasskey = async (
+    credentialId: string,
+    label: string | null = null,
+  ): Promise<void> => {
     setPasskeyId(credentialId);
     await kvSet("passkeyId", credentialId);
+    setPasskeyLabel(label);
+    if (label) await kvSet("passkeyLabel", label);
+    else await kvRemove("passkeyLabel");
+    // Remember this account for the "create another?" warning (survives logout).
+    if (label) {
+      setLastAccountLabel(label);
+      await kvSet("lastAccountLabel", label);
+    }
   };
 
   // Current backup-worthy signature vs. the one captured at the last file export.
@@ -615,6 +636,10 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     await kvRemove("seedBackedUp");
     await kvRemove("passkeyId");
     setPasskeyId(null);
+    // Keep `lastAccountLabel` (not a secret) so "Create a new account" can warn
+    // after a logout; only the current passkey label is cleared.
+    await kvRemove("passkeyLabel");
+    setPasskeyLabel(null);
     await kvRemove("backupSig");
     try {
       await clearHistory();
@@ -954,6 +979,8 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
         seedBackedUp,
         markSeedBackedUp,
         passkeyId,
+        passkeyLabel,
+        lastAccountLabel,
         recordPasskey,
         backupStale,
         markBackupSaved,

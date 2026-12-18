@@ -53,6 +53,7 @@ const ANDROID: Partial<Record<string, number>> = {
   "plus.circle.fill": require("@expo/material-symbols/icons/add_circle.xml"),
   "qrcode.viewfinder": require("@expo/material-symbols/icons/qr_code_scanner.xml"),
   "questionmark.circle": require("@expo/material-symbols/icons/help.xml"),
+  "rectangle.portrait.and.arrow.right": require("@expo/material-symbols/icons/exit_to_app.xml"),
   "shield.lefthalf.filled": require("@expo/material-symbols/icons/shield.xml"),
   signature: require("@expo/material-symbols/icons/signature.xml"),
   "slider.horizontal.3": require("@expo/material-symbols/icons/tune.xml"),

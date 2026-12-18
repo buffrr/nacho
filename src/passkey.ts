@@ -1,4 +1,5 @@
 import { randomBytes } from "@noble/hashes/utils.js";
+import { Platform } from "react-native";
 import { mnemonicFromEntropy, xprvFromMnemonic, xpubFromXprv } from "@/keys";
 import type * as Passkeys from "react-native-passkeys";
 
@@ -47,7 +48,7 @@ const RP_NAME = "nacho";
 // `get_login_creds`) AND verified on a passkey-capable device build — without
 // the live association the platform create()/get() sheets error out. The seed
 // paths are unaffected and remain the fallback. Flip to `true` once verified.
-export const PASSKEYS_ENABLED = false;
+export const PASSKEYS_ENABLED = true;
 
 // Fixed PRF salt → deterministic secret. Versioned so the derivation scheme can
 // change later (new salt = new version) without silently remapping old seeds.
@@ -61,6 +62,9 @@ export type PasskeySeed = {
   xprv: string;
   xpub: string;
   credentialId: string;
+  // Human-readable passkey name (its user.name), or null for an old-format
+  // passkey whose user.id carried no label.
+  label: string | null;
 };
 
 // Is WebAuthn available at all on this platform/OS version? (iOS 15+, Android
@@ -79,13 +83,14 @@ export function isPasskeySupported(): boolean {
 // Create a new passkey and derive the master seed it holds. Returns null (so the
 // caller falls back to a 12-word seed) if the platform doesn't support passkeys
 // or the selected authenticator doesn't support PRF.
-export async function createSeedPasskey(
-  label: string,
-): Promise<PasskeySeed | null> {
+export async function createSeedPasskey(): Promise<PasskeySeed | null> {
   const passkeys = getPasskeys();
   if (!passkeys || !isPasskeySupported()) return null;
 
-  const userId = toB64url(randomBytes(16));
+  // A fresh random user.id (never constant, never derived) that also carries a
+  // readable label so a fresh device can name the passkey after a get().
+  const label = accountLabel();
+  const userId = toB64url(userIdBytes(label));
   let created;
   try {
     created = await passkeys.create({
@@ -121,7 +126,7 @@ export async function createSeedPasskey(
     : await evalPrf([credentialId]);
   if (!secret) return null;
 
-  return seedFrom(secret, credentialId);
+  return seedFrom(secret, credentialId, label);
 }
 
 // Restore: let the user pick their existing nacho passkey (discoverable, so no
@@ -136,7 +141,7 @@ export async function getSeedFromPasskey(): Promise<PasskeySeed | null> {
   // We learn the chosen credential id from the assertion inside evalPrf.
   const credentialId = lastAssertionId;
   if (!credentialId) return null;
-  return seedFrom(secret, credentialId);
+  return seedFrom(secret, credentialId, labelFromUserHandle(lastUserHandle));
 }
 
 // --- internals ---------------------------------------------------------------
@@ -144,6 +149,9 @@ export async function getSeedFromPasskey(): Promise<PasskeySeed | null> {
 // The credential id returned by the most recent get() — captured so the restore
 // path can record which passkey was used without a second round-trip.
 let lastAssertionId: string | null = null;
+// The userHandle (user.id bytes, base64url) from the most recent get() — carries
+// the passkey's label after its 16 random prefix bytes.
+let lastUserHandle: string | null = null;
 
 // Run an assertion that evaluates the PRF at the fixed salt and return the raw
 // 32-byte secret, or null if PRF wasn't evaluated (authenticator lacks support,
@@ -152,6 +160,7 @@ async function evalPrf(allow: string[]): Promise<Uint8Array | null> {
   const passkeys = getPasskeys();
   if (!passkeys) return null;
   lastAssertionId = null;
+  lastUserHandle = null;
   let res;
   try {
     res = await passkeys.get({
@@ -166,17 +175,76 @@ async function evalPrf(allow: string[]): Promise<Uint8Array | null> {
   }
   if (!res) return null;
   lastAssertionId = res.id;
+  lastUserHandle = res.response?.userHandle ?? null;
   const first = res.clientExtensionResults?.prf?.results?.first;
   return first ? fromB64url(first) : null;
 }
 
-function seedFrom(secret: Uint8Array, credentialId: string): PasskeySeed {
+function seedFrom(secret: Uint8Array, credentialId: string, label: string | null): PasskeySeed {
   // Map the PRF output to a standard 12-word mnemonic, then take the usual
   // mnemonic → seed → tree path. Identical keystore whether the user arrives by
   // passkey or by typing these 12 words.
   const mnemonic = mnemonicFromEntropy(secret);
   const xprv = xprvFromMnemonic(mnemonic);
-  return { mnemonic, xprv, xpub: xpubFromXprv(xprv), credentialId };
+  return { mnemonic, xprv, xpub: xpubFromXprv(xprv), credentialId, label };
+}
+
+// --- passkey label ------------------------------------------------------------
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ACCOUNT_WORD = "Account";
+
+// Coarse platform name for the passkey label (shared app + web).
+function platformName(): string {
+  if (Platform.OS === "ios") return Platform.isPad ? "iPad" : "iPhone";
+  if (Platform.OS === "android") return "Android";
+  if (Platform.OS === "web") {
+    const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+    if (/Macintosh|Mac OS X/i.test(ua)) return "Mac";
+    if (/Windows/i.test(ua)) return "Windows";
+    if (/Linux|X11|CrOS/i.test(ua)) return "Linux";
+    return "Web";
+  }
+  return "";
+}
+
+// "Account · 22 Nov 2026 14:05 · iPhone" — device-local, NOT locale-formatted
+// (DD Mon YYYY HH:MM, 24h) so day/month order is never ambiguous; the time
+// disambiguates accidental duplicates made minutes apart. Platform omitted if
+// unknown; kept well under ~40 chars.
+export function accountLabel(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const stamp = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const plat = platformName();
+  return plat ? `${ACCOUNT_WORD} · ${stamp} · ${plat}` : `${ACCOUNT_WORD} · ${stamp}`;
+}
+
+// user.id = 16 random bytes ++ UTF-8 label, capped at 64 bytes. The random
+// prefix keeps every account's user.id unique — a repeated user.id would make
+// the platform OVERWRITE the previous passkey and destroy its seed. The label
+// suffix lets a fresh device recover a name for the passkey from a get().
+function userIdBytes(label: string): Uint8Array {
+  const rand = randomBytes(16);
+  let labelBytes = utf8(label);
+  if (labelBytes.length > 48) labelBytes = labelBytes.slice(0, 48);
+  const out = new Uint8Array(16 + labelBytes.length);
+  out.set(rand, 0);
+  out.set(labelBytes, 16);
+  return out;
+}
+
+// Read the label back from a get() assertion's userHandle. Old-format passkeys
+// (user.id = 16 random bytes only) have nothing past byte 16 → no label.
+function labelFromUserHandle(userHandle: string | null): string | null {
+  if (!userHandle) return null;
+  try {
+    const bytes = fromB64url(userHandle);
+    if (bytes.length <= 16) return null;
+    const s = Buffer.from(bytes.slice(16)).toString("utf8");
+    return s || null;
+  } catch {
+    return null;
+  }
 }
 
 // --- base64url (no deps; RN + web) -------------------------------------------

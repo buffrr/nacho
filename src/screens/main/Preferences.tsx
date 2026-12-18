@@ -73,6 +73,7 @@ export default function Preferences() {
   const { scheme, colors, mode, setMode } = useTheme();
   const {
     wipeEverything,
+    passkeyLabel,
     createHandle,
     setHandlePurchase,
     setHandleOnboarded,
@@ -307,6 +308,11 @@ export default function Preferences() {
           </FieldGroup.Section>
 
           <FieldGroup.Section title="Keystore">
+            {passkeyLabel ? (
+              <ListItem supportingText={passkeyLabel}>
+                <Text>Signed in with a passkey</Text>
+              </ListItem>
+            ) : null}
             <ListItem
               leading={<Icon name="checkmark.shield" size={22} color={colors.textSecondary} />}
               trailing={<Icon name="chevron.forward" size={14} color={colors.chevron} />}
@@ -334,11 +340,7 @@ export default function Preferences() {
             </ListItem>
             <FieldGroup.SectionFooter>
               <Text textStyle={{ fontSize: 12, color: colors.textSecondary }}>
-                Your seed phrase alone restores your keynames. A backup file is your
-                own sovereign copy of your certificates — import one here if you have
-                it. The keystore file is a portable JSON (no secrets) you can move
-                between nacho on web and the app. Your private key never leaves
-                secure storage.
+                {`Your seed phrase alone restores your keynames. A backup file is your own sovereign copy of your certificates — import one here if you have it. The keystore file is a portable JSON (no secrets) you can move between nacho on web and the app. Your private key never leaves secure storage.${passkeyLabel ? " Deleting this passkey from your password manager permanently deletes this account unless you’ve saved your seed phrase." : ""}`}
               </Text>
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>

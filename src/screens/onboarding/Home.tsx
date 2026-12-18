@@ -6,6 +6,7 @@ import {
   TextInput,
   Pressable,
   ScrollView,
+  Alert,
   useWindowDimensions,
   NativeSyntheticEvent,
   NativeScrollEvent,
@@ -20,9 +21,11 @@ import { generateMnemonic, xprvFromMnemonic } from "@/keys";
 import {
   PASSKEYS_ENABLED,
   createSeedPasskey,
+  getSeedFromPasskey,
   isPasskeySupported,
 } from "@/passkey";
 import { searchHandles } from "@/api";
+import { kvSet, kvRemove } from "@/db";
 import { Colors, useTheme, CONTENT_MAX_WIDTH } from "@/theme";
 
 // The nacho wordmark, monochrome — ink in light, white in dark (currentColor),
@@ -46,8 +49,10 @@ type Avail = "idle" | "checking" | "available" | "taken";
 export default function Home({ preview = false }: { preview?: boolean }) {
   const router = useRouter();
   const { colors } = useTheme();
-  const { setupKeystore, recordPasskey } = useStore();
-  const [creating, setCreating] = useState(false);
+  const { setupKeystore, recordPasskey, lastAccountLabel } = useStore();
+  const passkeysReady = PASSKEYS_ENABLED && isPasskeySupported();
+  const [busy, setBusy] = useState<null | "signin" | "create">(null);
+  const [authMsg, setAuthMsg] = useState<string | null>(null);
   const styles = useMemo(() => makeStyles(colors), [colors]);
 
   // Screen 1: the "imagine your keyname" field — a live avatar morphs to the
@@ -84,29 +89,73 @@ export default function Home({ preview = false }: { preview?: boolean }) {
     };
   }, [name]);
 
-  // "Get started" creates the keystore silently — no seed-phrase reveal/confirm
-  // step. The seed is generated and stored securely (revealable + backup-able
-  // later from Settings). The root gate flips to the main app once configured.
-  const createKeystore = useCallback(async () => {
-    setCreating(true);
+  // Flow B — sign in to an EXISTING account by selecting its passkey (get()).
+  // Cancel/fail returns here with a message and creates nothing (invariant 2).
+  const signIn = useCallback(async () => {
+    if (busy) return;
+    setAuthMsg(null);
+    setBusy("signin");
+    try {
+      const pk = await getSeedFromPasskey();
+      if (!pk) {
+        setBusy(null); // cancelled — stay on the entry screen
+        return;
+      }
+      // Flow C marker: lets the keynames list tell "signed in to an empty/wrong
+      // passkey" apart from a fresh create, and offer "Try another passkey".
+      await kvSet("arrivedBySignIn", "1");
+      await setupKeystore(pk.xprv, {}, pk.mnemonic);
+      await recordPasskey(pk.credentialId, pk.label);
+    } catch {
+      setBusy(null);
+      setAuthMsg("Couldn't sign in. Try again, or use your recovery phrase.");
+    }
+  }, [busy, recordPasskey, setupKeystore]);
+
+  // Flow A — make a NEW account. create() is only ever reached from the two
+  // create buttons (invariant 2); a fresh random user.id means it never
+  // overwrites an existing passkey. Seed fallback only where passkeys are off.
+  const doCreate = useCallback(async () => {
+    setAuthMsg(null);
+    setBusy("create");
     await new Promise((r) => setTimeout(r, 5));
-    // Prefer a passkey (holds the seed via PRF, syncs to other devices + web);
-    // any failure falls back to a locally generated 12-word seed.
-    if (PASSKEYS_ENABLED && isPasskeySupported()) {
+    if (passkeysReady) {
       try {
-        const pk = await createSeedPasskey("nacho");
+        const pk = await createSeedPasskey();
         if (pk) {
+          await kvRemove("arrivedBySignIn");
           await setupKeystore(pk.xprv, {}, pk.mnemonic);
-          await recordPasskey(pk.credentialId);
+          await recordPasskey(pk.credentialId, pk.label);
           return;
         }
       } catch {
-        /* fall through to the seed path */
+        /* passkey unavailable at runtime → fall through to a generated seed */
       }
     }
     const phrase = generateMnemonic();
+    await kvRemove("arrivedBySignIn");
     await setupKeystore(xprvFromMnemonic(phrase), {}, phrase);
-  }, [recordPasskey, setupKeystore]);
+  }, [passkeysReady, recordPasskey, setupKeystore]);
+
+  // "Create a new account" tap: if this device already has an account, warn
+  // first (in-app, no passkey sheet yet) so a returning user doesn't make a
+  // second, empty one by accident.
+  const onCreate = useCallback(() => {
+    if (busy) return;
+    if (lastAccountLabel) {
+      Alert.alert(
+        "You already have an account on this device",
+        `${lastAccountLabel}\n\nA new account will not contain your existing keynames.`,
+        [
+          { text: "Sign in instead", onPress: () => void signIn() },
+          { text: "Create another account", onPress: () => void doCreate() },
+          { text: "Cancel", style: "cancel" },
+        ],
+      );
+    } else {
+      void doCreate();
+    }
+  }, [busy, lastAccountLabel, signIn, doCreate]);
 
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -193,16 +242,7 @@ export default function Home({ preview = false }: { preview?: boolean }) {
               >
                 <Text style={styles.primaryText}>Continue</Text>
               </Pressable>
-              <Pressable
-                style={styles.textBtn}
-                onPress={
-                  preview
-                    ? () => router.back()
-                    : () => router.push("/(onboarding)/enter-mnemonic?restore=1")
-                }
-              >
-                <Text style={styles.textBtnLabel}>I already have a keyname</Text>
-              </Pressable>
+              <View style={{ height: 44 }} />
               {dots(0)}
             </View>
           </View>
@@ -221,14 +261,41 @@ export default function Home({ preview = false }: { preview?: boolean }) {
             </Text>
 
             <View style={styles.footer}>
+              {passkeysReady ? (
+                <Pressable
+                  style={({ pressed }) => [styles.primary, pressed && styles.pressed, busy && styles.primaryOff]}
+                  onPress={preview ? () => router.back() : signIn}
+                  disabled={!!busy}
+                >
+                  <Text style={styles.primaryText}>
+                    {busy === "signin" ? "Signing in…" : "Sign in with a passkey"}
+                  </Text>
+                </Pressable>
+              ) : null}
               <Pressable
-                style={({ pressed }) => [styles.primary, pressed && styles.pressed, creating && styles.primaryOff]}
-                onPress={preview ? () => router.back() : createKeystore}
-                disabled={creating}
+                style={({ pressed }) => [
+                  passkeysReady ? styles.secondary : styles.primary,
+                  pressed && styles.pressed,
+                  busy && styles.primaryOff,
+                ]}
+                onPress={preview ? () => router.back() : onCreate}
+                disabled={!!busy}
               >
-                <Text style={styles.primaryText}>{creating ? "Creating…" : "Get started"}</Text>
+                <Text style={passkeysReady ? styles.secondaryText : styles.primaryText}>
+                  {busy === "create" ? "Creating…" : "Create a new account"}
+                </Text>
               </Pressable>
-              <View style={{ height: 44 }} />
+              <Pressable
+                style={styles.textBtn}
+                onPress={
+                  preview
+                    ? () => router.back()
+                    : () => router.push("/(onboarding)/enter-mnemonic?restore=1")
+                }
+              >
+                <Text style={styles.textBtnLabel}>Use a recovery phrase</Text>
+              </Pressable>
+              {authMsg ? <Text style={styles.authMsg}>{authMsg}</Text> : null}
               {dots(1)}
             </View>
           </View>
@@ -298,7 +365,7 @@ const makeStyles = (c: Colors) =>
       color: c.textMuted,
     },
     cardWrap: { width: "100%", paddingTop: 12 },
-    footer: { marginTop: "auto", width: "100%", alignItems: "center", gap: 4 },
+    footer: { marginTop: "auto", width: "100%", alignItems: "center", gap: 8 },
     primary: {
       width: "100%",
       height: 50,
@@ -310,6 +377,17 @@ const makeStyles = (c: Colors) =>
     primaryOff: { opacity: 0.5 },
     pressed: { opacity: 0.85 },
     primaryText: { fontSize: 17, fontWeight: "600", letterSpacing: -0.2, color: c.background },
+    secondary: {
+      width: "100%",
+      height: 50,
+      borderRadius: 999,
+      borderWidth: 1.5,
+      borderColor: c.border,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    secondaryText: { fontSize: 17, fontWeight: "600", letterSpacing: -0.2, color: c.text },
+    authMsg: { fontSize: 13, color: c.textMuted, textAlign: "center", paddingHorizontal: 12 },
     textBtn: { height: 44, justifyContent: "center", alignItems: "center" },
     textBtnLabel: { fontSize: 15, fontWeight: "500", color: c.textMuted },
     dots: { flexDirection: "row", gap: 8, justifyContent: "center", paddingVertical: 8 },
