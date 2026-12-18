@@ -47,3 +47,8 @@ modules/*/ios/build/
 
 # Local secret dumps (partner API keys, etc.) — never commit
 .local-dumps/
+
+# Local certs + scratch screenshots (generic globs — keeps stray private
+# artifacts and screenshot dumps out of git without naming them here)
+*.der
+img_*.png
