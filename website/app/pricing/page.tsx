@@ -129,7 +129,7 @@ export default function Pricing() {
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
                 <QualRow badge={<QualBadge bg="#111111"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 4l14 16M19 4L5 20" /></svg></QualBadge>} name="X" req="1,000+ followers, account at least a year old" />
                 <QualRow badge={<QualBadge bg="#EDEDF0" color="#1C1917">HN</QualBadge>} name="Hacker News" req="250+ karma" />
-                <QualRow badge={<QualBadge bg="#EDEDF0" color="#1C1917">SN</QualBadge>} name="Stacker News" req="100,000+ sats stacked" />
+                <QualRow badge={<QualBadge bg="#EDEDF0" color="#1C1917">SN</QualBadge>} name="Stacker News" req="5,000+ sats stacked" />
               </ul>
               <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
                 <a href="/app?claim=free" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#FFFFFF", color: INK, boxShadow: "inset 0 0 0 2px #1C1917", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname free</a>

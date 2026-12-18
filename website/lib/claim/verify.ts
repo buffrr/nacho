@@ -18,7 +18,7 @@ export const CLAIM_PLATFORMS: ClaimPlatform[] = ["x", "hackernews", "stackernews
 export const THRESHOLDS = {
   x: { followers: 1000, accountAgeDays: 365 },
   hackernews: { karma: 250 },
-  stackernews: { sats: 100_000 },
+  stackernews: { sats: 5_000 },
 } as const;
 
 export type VerifyResult =

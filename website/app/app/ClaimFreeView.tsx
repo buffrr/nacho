@@ -26,7 +26,7 @@ type Plat = {
 const PLATFORMS: Plat[] = [
   { id: "x", label: "X", reqShort: "1,000+ followers", need: "1,000+ followers and a 1-year-old account", userLabel: "X username", how: "Post this tweet" },
   { id: "hackernews", label: "Hacker News", reqShort: "250+ karma", need: "250+ karma", userLabel: "HN username", how: "Add this to your HN “about”" },
-  { id: "stackernews", label: "Stacker News", reqShort: "100,000+ sats", need: "100,000+ sats stacked", userLabel: "SN username", how: "Add this to your SN bio" },
+  { id: "stackernews", label: "Stacker News", reqShort: "5,000+ sats", need: "5,000+ sats stacked", userLabel: "SN username", how: "Add this to your SN bio" },
 ];
 
 // The flat-ink platform chip (same language as the record chips).
