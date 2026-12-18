@@ -49,7 +49,7 @@ export function SampleProfileCard() {
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={styles.payTitle}>Pay alice</Text>
-          <Text style={styles.paySub}>Opens your wallet</Text>
+          <Text style={styles.paySub}>Opens your Bitcoin app</Text>
         </View>
         <ExternalLink size={16} color={colors.textMuted} />
       </View>

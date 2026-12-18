@@ -77,7 +77,7 @@ export default function Shop() {
           autoCapitalize: "none",
           hideWhenScrolling: false,
           textColor: colors.text,
-          tintColor: colors.accent,
+          tintColor: colors.text,
           hintTextColor: colors.textMuted,
           headerIconColor: colors.text,
           onChangeText: (e) =>
@@ -157,7 +157,7 @@ const makeStyles = (c: Colors) =>
     chipText: {
       fontSize: 15,
       fontWeight: "600",
-      color: c.accent,
+      color: c.text,
       fontFamily: "Menlo",
     },
     moreChip: { backgroundColor: "transparent" },

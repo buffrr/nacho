@@ -19,6 +19,7 @@ import { refreshSemiTrust, resolveHandle } from "@/fabric";
 import { getSeedFromPasskey } from "@/passkey";
 import { Avatar } from "@/ui/Avatar";
 import { NativeEmpty } from "@/ui/nativeEmpty";
+import { SealEmpty } from "@/ui/sealEmpty";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 // The FlatList is the screen's PRIMARY scroll view (no Layout wrapper) with
@@ -175,16 +176,14 @@ export default function ListHandles() {
       onPress: () => router.push("/(main)/(tabs)/handles/shop"),
     };
     return bySignIn ? (
-      <NativeEmpty
-        sf="questionmark.circle"
+      <SealEmpty
         title="No keynames on this account yet"
         message="Signed in with the wrong passkey?"
         primary={{ label: "Try another passkey", onPress: () => void tryAnotherPasskey() }}
         secondary={shop}
       />
     ) : (
-      <NativeEmpty
-        sf="at"
+      <SealEmpty
         title="No keynames yet"
         message="Purchase a keyname or add a new one."
         primary={shop}
