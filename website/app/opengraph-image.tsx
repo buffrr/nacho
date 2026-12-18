@@ -10,10 +10,24 @@ export const contentType = "image/png";
 // Vendored fonts (public/fonts) so previews render the brand type with ZERO
 // network requests. Satori supports woff (not woff2); Inter is the OG headline
 // face in the redesign (self-hosted as woff2 for the site, woff here).
-const fontDir = join(process.cwd(), "public", "fonts");
-const inter600 = readFileSync(join(fontDir, "inter-600.woff"));
+// Load the font lazily inside the request (not at module top level): importing
+// this module for metadata must not touch the filesystem. Try the FS (build +
+// local), else fetch the vendored font over the CDN (serverless hosts don't ship
+// public/ to the compute). Memoised. See [handle]/opengraph-image.tsx.
+let interFont: Promise<ArrayBuffer | Buffer> | undefined;
+function loadInter600(): Promise<ArrayBuffer | Buffer> {
+  return (interFont ??= (async (): Promise<ArrayBuffer | Buffer> => {
+    try {
+      return readFileSync(join(process.cwd(), "public", "fonts", "inter-600.woff"));
+    } catch {
+      const base = process.env.NACHO_SITE_URL ?? "https://nacho.io";
+      return fetch(new URL("/fonts/inter-600.woff", base)).then((r) => r.arrayBuffer());
+    }
+  })());
+}
 
-export default function Image() {
+export default async function Image() {
+  const inter600 = await loadInter600();
   return new ImageResponse(
     (
       <div

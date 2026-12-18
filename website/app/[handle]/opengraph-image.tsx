@@ -13,8 +13,23 @@ export const contentType = "image/png";
 // seal is the shared keyname-avatar SVG, embedded as an <img> data-URI so
 // next/og rasterises it through resvg (full gradient support) rather than
 // Satori's limited inline-SVG path.
-const fontDir = join(process.cwd(), "public", "fonts");
-const inter600 = readFileSync(join(fontDir, "inter-600.woff"));
+// Load the headline font lazily, INSIDE the request — never at module top level.
+// Next imports this module to resolve the page's og:image metadata, and on a
+// serverless host (Amplify) public/ isn't on the compute filesystem, so a
+// top-level readFileSync throws ENOENT and takes down the whole profile page
+// render. Try the filesystem (works at build + locally), else fetch the vendored
+// font over the CDN. Memoised so repeat image requests don't re-read/re-fetch.
+let interFont: Promise<ArrayBuffer | Buffer> | undefined;
+function loadInter600(): Promise<ArrayBuffer | Buffer> {
+  return (interFont ??= (async (): Promise<ArrayBuffer | Buffer> => {
+    try {
+      return readFileSync(join(process.cwd(), "public", "fonts", "inter-600.woff"));
+    } catch {
+      const base = process.env.NACHO_SITE_URL ?? "https://nacho.io";
+      return fetch(new URL("/fonts/inter-600.woff", base)).then((r) => r.arrayBuffer());
+    }
+  })());
+}
 
 export default async function Image({
   params,
@@ -39,6 +54,7 @@ export default async function Image({
   const hSize = len > 28 ? 60 : len > 20 ? 82 : len > 14 ? 108 : 136;
 
   const avatar = keynameAvatarDataUri(handle, 232);
+  const inter600 = await loadInter600();
 
   return new ImageResponse(
     (
