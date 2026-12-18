@@ -4,7 +4,8 @@ import type { Metadata, Viewport } from "next";
 // (not on the marketing pages), so install prompts scope to the app. Kept out of
 // search indexes — it's a signed-in tool, not a public page.
 export const metadata: Metadata = {
-  title: "nacho",
+  // `absolute` so the root template "%s · nacho" doesn't make it "nacho · nacho".
+  title: { absolute: "nacho" },
   description: "Manage your nacho keynames.",
   manifest: "/manifest.webmanifest",
   robots: { index: false, follow: false },

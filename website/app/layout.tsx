@@ -21,12 +21,14 @@ const APP_STORE_ID = "6755894049";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
+  // Site-wide fallback (the home sets its own in app/page.tsx; most other pages
+  // set their own title too). `default` shows only for a title-less route.
   title: {
-    default: "nacho — Own your internet address",
+    default: "nacho · One name. Really you.",
     template: "%s · nacho",
   },
   description:
-    "A keyname like alice@bitcoin is your permanent address online — verified on Bitcoin, self-custodial, and yours forever. One name, really you.",
+    "A keyname like alice@bitcoin is your permanent address online. Verified accounts, payments and keys under one name you hold. $25 once, no renewals.",
   applicationName: "nacho",
   // Smart App Banner: offers "Open in the nacho app" on iOS Safari.
   appleWebApp: { capable: true, title: "nacho" },
