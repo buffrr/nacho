@@ -13,10 +13,12 @@ export const dynamic = "force-static";
 
 const SHA256_FINGERPRINTS = (
   process.env.ANDROID_CERT_SHA256 ??
-  // Play App Signing key SHA-256 (Play Console → App integrity). Public, not a
-  // secret. Add the upload key's SHA-256 here too (comma-separated) if you ever
-  // distribute upload-key-signed builds outside Play (bundletool / app-sharing).
-  "E5:04:30:17:F4:44:02:8E:E4:D6:39:07:CA:4F:C0:97:D2:A9:7F:1E:4F:1E:D8:DD:84:74:AB:71:20:FD:B4:14"
+  // Play App Signing key SHA-256 (Play Console → App integrity) for production,
+  // PLUS the project debug keystore (android/app/debug.keystore) so local
+  // `expo run:android` dev builds can use passkeys too. Both are public, not
+  // secrets; override the whole list via ANDROID_CERT_SHA256 (comma-separated).
+  "E5:04:30:17:F4:44:02:8E:E4:D6:39:07:CA:4F:C0:97:D2:A9:7F:1E:4F:1E:D8:DD:84:74:AB:71:20:FD:B4:14," +
+    "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
 )
   .split(",")
   .map((s) => s.trim())
