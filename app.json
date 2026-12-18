@@ -2,7 +2,7 @@
   "expo": {
     "name": "nacho",
     "slug": "nacho",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "scheme": "nacho",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -11,7 +11,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.impervious.nacho",
-      "buildNumber": "8",
+      "buildNumber": "9",
       "associatedDomains": [
         "applinks:nacho.io",
         "webcredentials:nacho.io"
@@ -71,7 +71,7 @@
       },
       "edgeToEdgeEnabled": true,
       "package": "com.impervious.nacho",
-      "versionCode": 18,
+      "versionCode": 19,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW"

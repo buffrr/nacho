@@ -20,26 +20,38 @@ private struct TSovereign: Decodable { let fill: String; let outline: String? }
 private struct TPicture: Decodable { let shape: String; let ring: Bool; let outline: String?; let glow: String? }
 private struct TFx: Decodable { let wobble: Bool; let scanlines: String?; let glow: String? }
 private struct TFont: Decodable { let name: String }
+// The profile tint (profileTint.ts TintTokens): a hue + strength resolved to six
+// colours + a wash. Decodes only the stored fields; the old-shaped accessors below
+// are computed so the one Default layout keeps rendering, recoloured by the tint.
 private struct Theme: Decodable {
   let isDefault: Bool
   let dark: Bool
-  let background: TBackground
+  let page: String
+  let wash: String
+  let row: String
+  let line: String
+  let secondary: String
+  let button: String
   let text: String
-  let accent: String?
-  let labels: String
-  let font: TFont
-  let link: TLink
-  let icons: String
-  let pay: TPay
-  let picture: TPicture
-  let seal: TSeal
-  let sovereign: TSovereign
-  let details: String?
-  let fx: TFx
+  let payBg: String
+  let payText: String
+
+  var background: TBackground { TBackground(color: page, gradient: nil, radial: false) }
+  var link: TLink { TLink(fill: row, text: text, borderColor: line, borderWidth: 1, shadow: "none", shadowColor: nil, radius: 14, clipped: false, clipSize: 0, gap: 8) }
+  var pay: TPay { TPay(fill: payBg, text: payText, borderColor: nil, borderWidth: 0, shadow: "none", shadowColor: nil, glow: nil) }
+  var seal: TSeal { TSeal(fill: "#E66C1A", tick: "#FFFFFF", outline: nil) }       // fixed badge colour
+  var sovereign: TSovereign { TSovereign(fill: "#23995A", outline: nil) }          // fixed sovereign mark
+  var picture: TPicture { TPicture(shape: "circle", ring: false, outline: nil, glow: nil) }
+  var fx: TFx { TFx(wobble: false, scanlines: nil, glow: nil) }
+  var font: TFont { TFont(name: "inter") }
+  var labels: String { "normal" }
+  var icons: String { "colour" }
+  var accent: String? { nil }
+  var details: String? { nil }
 }
 
 private struct PGlyphShape: Decodable { let mode: String; let d: [String]?; let text: String?; let size: Double? }
-private struct PGlyph: Decodable { let gradient: [String]; let shape: PGlyphShape? }
+private struct PGlyph: Decodable { let gradient: [String]; let shape: PGlyphShape?; let fg: String? }
 private struct PRow: Decodable, Identifiable {
   let id: String; let kind: String; let label: String; let value: String; let verified: Bool; let glyph: PGlyph
 }
@@ -397,22 +409,24 @@ struct ThemedProfileRoot: View {
   @ViewBuilder
   private func content(_ t: Theme, _ p: Profile, topInset: CGFloat, bottomInset: CGFloat) -> some View {
     let textColor = Color(hexString: t.text)
-    let muted = textColor.opacity(0.62)
+    let muted = Color(hexString: t.secondary)
     // The profile header attaches to whichever section renders first — exactly
     // like the default native profile.
     let first = p.pay != nil ? "pay" : !p.verified.isEmpty ? "verified" : !p.other.isEmpty ? "other" : "details"
 
-    ZStack {
-      background(t).ignoresSafeArea()
-      if t.isDefault {
-        // Default theme: the standard native grouped list (unchanged).
-        defaultList(t, p, textColor: textColor, muted: muted, first: first, topInset: topInset, bottomInset: bottomInset)
-      } else {
-        // Custom theme: styled cards so link style (fill / soft / outline / hard),
-        // Pop's hard borders and Terminal's wobble actually render. A ScrollView
-        // (not List) gives full control over gaps, shadows and borders.
-        themedScroll(t, p, textColor: textColor, muted: muted, topInset: topInset, bottomInset: bottomInset)
-      }
+    // ONE layout — the Default grouped list — recoloured by the tint. The six old
+    // themed families are gone. Over it, the header wash: an elliptical gradient
+    // fading from the wash colour into the page (flat in Default, where they match).
+    ZStack(alignment: .top) {
+      Color(hexString: t.page).ignoresSafeArea()
+      EllipticalGradient(
+        colors: [Color(hexString: t.wash), Color(hexString: t.page)],
+        center: .init(x: 0.5, y: -0.12), startRadiusFraction: 0, endRadiusFraction: 0.85
+      )
+      .frame(maxWidth: .infinity)
+      .frame(height: 420)
+      .ignoresSafeArea(edges: .top)
+      defaultList(t, p, textColor: textColor, muted: muted, first: first, topInset: topInset, bottomInset: bottomInset)
     }
   }
 
@@ -705,11 +719,12 @@ struct ThemedProfileRoot: View {
     // name byte-for-byte (see KeynameAvatar.swift / SPEC). The seal shape is used
     // on every theme — the theme's picture shape no longer clips it.
     return VStack(spacing: 8) {
-      // Avatar + name are hidden (space kept) while the resolve loader is landing
-      // on top of them — the loader's identical seal/name drops into this exact
-      // spot, then the host clears hideHeader and these take over with no cut.
+      // Only the AVATAR is hidden (space kept) while the resolve loader lands its
+      // identical seal into this exact spot; the host clears hideHeader once it's
+      // down. The NAME is not hidden — like web, it reveals in place with the rest
+      // of the content while the loader's name fades out, rather than riding down.
       KeynameAvatarView(name: p.handle, size: 76).opacity(model.hideHeader ? 0 : 1)
-      Text(p.handle).font(face(t, 22).weight(.bold)).foregroundColor(textColor).opacity(model.hideHeader ? 0 : 1)
+      Text(p.handle).font(face(t, 22).weight(.bold)).foregroundColor(textColor)
       if p.sovereign {
         HStack(spacing: 6) {
           seal(fill: t.sovereign.fill, outline: t.sovereign.outline, size: 18)
@@ -772,20 +787,23 @@ struct ThemedProfileRoot: View {
     let grad = LinearGradient(
       colors: colors.count >= 2 ? colors : [Color(hexString: "#6B6B75"), Color(hexString: "#6B6B75")],
       startPoint: .bottomLeading, endPoint: .topTrailing)
+    // Icon tinting sets `fg` (the page colour) so the logo flips with the chip;
+    // otherwise the logo is white over the brand gradient.
+    let fg = g.fg.map { Color(hexString: $0) } ?? .white
     return RoundedRectangle(cornerRadius: 8, style: .continuous)
       .fill(grad)
       .frame(width: 30, height: 30)
-      .overlay(glyphInner(g.shape, kind: kind))
+      .overlay(glyphInner(g.shape, kind: kind, fg: fg))
   }
 
   @ViewBuilder
-  private func glyphInner(_ shape: PGlyphShape?, kind: String) -> some View {
+  private func glyphInner(_ shape: PGlyphShape?, kind: String, fg: Color) -> some View {
     if let s = shape, s.mode == "text", let txt = s.text {
-      Text(txt).font(.system(size: CGFloat(s.size ?? 16), weight: .bold)).foregroundColor(.white)
+      Text(txt).font(.system(size: CGFloat(s.size ?? 16), weight: .bold)).foregroundColor(fg)
     } else if let s = shape, s.mode == "fill", let d = s.d {
-      SVGGlyph(commands: d).fill(Color.white).frame(width: 18, height: 18)
+      SVGGlyph(commands: d).fill(fg).frame(width: 18, height: 18)
     } else {
-      Image(systemName: sfSymbol(for: kind)).font(.system(size: 15)).foregroundColor(.white)
+      Image(systemName: sfSymbol(for: kind)).font(.system(size: 15)).foregroundColor(fg)
     }
   }
 

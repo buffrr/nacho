@@ -3,7 +3,7 @@ import { View, Text, StyleSheet } from "react-native";
 import Svg, { Rect, Path, SvgXml } from "react-native-svg";
 import { AlertCircle } from "@/ui/icons";
 import { keynameAvatarSvg } from "@/ui/keynameAvatar";
-import type { Tokens } from "@/profileTheme";
+import type { TintTokens } from "@/profileTint";
 import type { Pill } from "@/handleTile";
 
 // The shared profile header on the owned handle page — avatar / name / status
@@ -35,7 +35,7 @@ export function SharedProfileHeader({
   sovereign: boolean;
   // The last resolution couldn't be verified by a configured anchor.
   unverified?: boolean;
-  tokens: Tokens;
+  tokens: TintTokens;
 }) {
   const text = tokens.text;
   const statusColor = unverified ? "#D9534F" : pill.fg;

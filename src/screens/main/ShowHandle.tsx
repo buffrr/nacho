@@ -61,7 +61,7 @@ import { CertificateBody } from "@/screens/main/CertificateView";
 import { BlurView } from "expo-blur";
 import Reanimated, { useSharedValue, useAnimatedStyle } from "react-native-reanimated";
 import { NAV_BAR } from "@/ui/Layout";
-import { validate, type ThemeRecord } from "@/profileTheme";
+import { validateTint, type TintRecord } from "@/profileTint";
 import { appDefaultTokens } from "@/appDefaultTokens";
 import { liveOffers, Offer } from "@/offers";
 import { resolveHandleWithCerts } from "@/fabric";
@@ -1520,17 +1520,23 @@ export default function ShowHandle() {
     // whatever the preview editor last accepted (the editor writes the draft; this
     // screen re-renders when the draft context updates).
     const themeTxt = getRecords(handle).find((r) => r.type === "txt" && r.key === "theme");
-    const themeRecord: ThemeRecord =
-      validate(themeTxt ? (() => { try { return JSON.parse(themeTxt.value[0] ?? ""); } catch { return null; } })() : null)
-      ?? { v: 1, base: "nacho" };
-    // Tapping a look opens the full-screen preview editor (iMessage-style): it
-    // shows the themed profile live with a colour picker and X / ✓. Only ✓ writes
-    // the theme to the draft.
-    const openThemeEditor = (next: ThemeRecord) => {
+    const themeRecord: TintRecord = validateTint(
+      themeTxt ? (() => { try { return JSON.parse(themeTxt.value[0] ?? ""); } catch { return null; } })() : null,
+    );
+    // Tinted / Custom open the full-screen live editor (hue / strength / match /
+    // hex); only ✓ there writes the draft. Default is applied straight away by
+    // removing the theme record (strength off = the native look).
+    const openThemeEditor = (next: TintRecord) => {
       router.push({
         pathname: "/(main)/(tabs)/handles/theme-preview",
         params: { handle, theme: JSON.stringify(next) },
       });
+    };
+    const applyTheme = (next: TintRecord) => {
+      if (next.strength > 0) return openThemeEditor(next);
+      const recs = getRecords(handle);
+      const i = recs.findIndex((r) => r.type === "txt" && r.key === "theme");
+      if (i >= 0) deleteRecord(handle, i);
     };
     return (
       <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -1542,10 +1548,29 @@ export default function ShowHandle() {
             so records scroll UNDER the frosted bar instead of being hard-cut. */}
         {tab === "appearance" ? (
           <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: fullHeaderH + 8, paddingBottom: insets.bottom + 32 }}>
-            <ThemeGrid record={themeRecord} onChange={openThemeEditor} colors={colors} />
+            {/* Accepting a look only stages it in the draft. Make the unpublished
+                state obvious here (not just the header CTA) so it isn't missed. */}
+            {dirty ? (
+              <Pressable
+                onPress={signAndPublish}
+                disabled={publishing}
+                style={({ pressed }) => ({
+                  flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+                  alignSelf: "center", marginBottom: 18, paddingHorizontal: 16, paddingVertical: 10,
+                  borderRadius: 999, backgroundColor: colors.card, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.accent,
+                  opacity: pressed ? 0.7 : 1,
+                })}
+              >
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />
+                <Text style={{ fontSize: 13, fontWeight: "600", color: colors.text }}>
+                  {publishing ? "Publishing…" : "Unpublished — tap to Publish"}
+                </Text>
+              </Pressable>
+            ) : null}
+            <ThemeGrid record={themeRecord} keyname={handle} colors={colors} onApply={applyTheme} onEdit={openThemeEditor} />
             <Text style={{ marginTop: 20, fontSize: 13, lineHeight: 18, color: colors.textSecondary, textAlign: "center", paddingHorizontal: 8 }}>
-              Tap a look to preview it on your profile, pick a colour, then accept.
-              Publish to make it live.
+              Tap Tinted to preview it on your profile, pick a hue and strength,
+              then accept. Publish to make it live.
             </Text>
           </ScrollView>
         ) : tab === "certificate" ? (

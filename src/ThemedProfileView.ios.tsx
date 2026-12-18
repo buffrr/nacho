@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlurView } from "expo-blur";
 import { Stack, router } from "expo-router";
 import { requireNativeView } from "expo";
-import { useThemedProfileData } from "@/useThemedProfileData";
+import { useThemedProfileData, applyIconTint } from "@/useThemedProfileData";
 import { setTabBarHidden } from "@/tabBarStyle";
 import type { ThemedProfileViewProps } from "@/ThemedProfileView";
 
@@ -30,7 +30,8 @@ const TAB_BAR = 56;
 
 export function ThemedProfileView({ result, tokens, immersive = false, onBack, hideBack = false, hideHeader = false }: ThemedProfileViewProps) {
   const insets = useSafeAreaInsets();
-  const { profile, openUrlFor, proofUrlFor, copyValueFor, payUri } = useThemedProfileData(result);
+  const { profile: rawProfile, openUrlFor, proofUrlFor, copyValueFor, payUri } = useThemedProfileData(result);
+  const profile = applyIconTint(rawProfile, tokens);
 
   useEffect(() => {
     if (!immersive) return;
@@ -67,7 +68,7 @@ export function ThemedProfileView({ result, tokens, immersive = false, onBack, h
   const nativeBack = immersive && !onBack && !hideBack;
 
   return (
-    <View style={{ flex: 1, backgroundColor: tokens.background.color }}>
+    <View style={{ flex: 1, backgroundColor: tokens.page }}>
       {immersive && !hideBack ? (
         <Stack.Screen
           options={

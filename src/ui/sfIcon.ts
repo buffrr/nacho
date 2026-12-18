@@ -24,6 +24,7 @@ const ANDROID: Partial<Record<string, number>> = {
   at: require("@expo/material-symbols/icons/alternate_email.xml"),
   bag: require("@expo/material-symbols/icons/shopping_bag.xml"),
   "bitcoinsign.circle.fill": require("@expo/material-symbols/icons/currency_bitcoin.xml"),
+  checkmark: require("@expo/material-symbols/icons/check.xml"),
   "checkmark.circle": require("@expo/material-symbols/icons/check_circle.xml"),
   "checkmark.circle.fill": require("@expo/material-symbols/icons/check_circle.xml"),
   "checkmark.seal": require("@expo/material-symbols/icons/verified.xml"),
@@ -63,6 +64,7 @@ const ANDROID: Partial<Record<string, number>> = {
   "trash.fill": require("@expo/material-symbols/icons/delete.xml"),
   "wand.and.stars": require("@expo/material-symbols/icons/wand_stars.xml"),
   "wifi.slash": require("@expo/material-symbols/icons/wifi_off.xml"),
+  xmark: require("@expo/material-symbols/icons/close.xml"),
   "xmark.circle": require("@expo/material-symbols/icons/cancel.xml"),
   "xmark.octagon.fill": require("@expo/material-symbols/icons/dangerous.xml"),
 };

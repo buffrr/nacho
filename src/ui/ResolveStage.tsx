@@ -144,9 +144,13 @@ export function ResolveStage({
   });
 
   const nameStyle = useAnimatedStyle(() => {
-    const ny = interpolate(s.value, [0, 1, 2], [ly - 70 + PREVIEW / 2 + 22, ly + SL / 2 + 46, profileCY + PROFILE / 2 + PROFILE_GAP]);
-    const fs = interpolate(s.value, [0, 1, 2], [19, 30, PROFILE_NAME]);
-    return { top: ny, fontSize: fs };
+    // The name does NOT ride down with the avatar (matching web): it holds under
+    // the loader avatar and fades out as the drop starts, while the profile's own
+    // name reveals in place underneath.
+    const ny = interpolate(s.value, [0, 1], [ly - 70 + PREVIEW / 2 + 22, ly + SL / 2 + 46], "clamp");
+    const fs = interpolate(s.value, [0, 1], [19, 30], "clamp");
+    const opacity = interpolate(s.value, [1, 1.15], [1, 0], "clamp");
+    return { top: ny, fontSize: fs, opacity };
   });
 
   const statusStyle = useAnimatedStyle(() => {

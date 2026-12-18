@@ -76,11 +76,12 @@ export function NotRegisteredCard({
           paddingBottom: 24,
         }}
       >
-        {/* Avatar + name hidden while the loader's identical seal lands here. */}
+        {/* Only the avatar is hidden while the loader's identical seal lands here;
+            the name reveals in place (matching web), not riding down with it. */}
         <View style={{ opacity: hide }}>
           <Avatar handle={name} size={76} />
         </View>
-        <Text style={[styles.name, { color: colors.text, opacity: hide }]} numberOfLines={1}>
+        <Text style={[styles.name, { color: colors.text }]} numberOfLines={1}>
           {name}
         </Text>
 

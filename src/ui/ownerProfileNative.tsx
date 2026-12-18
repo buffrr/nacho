@@ -1,4 +1,5 @@
 import React from "react";
+import { View } from "react-native";
 import { WEB_TOP_INSET } from "@/ui/webInset";
 import {
   Host,
@@ -57,6 +58,8 @@ export function OwnerProfileNative({
   onOpenCert,
   onCancelListings,
   onRefresh,
+  hideHeader,
+  topInset,
 }: OwnerProfileProps) {
   const { scheme, colors } = useTheme();
 
@@ -108,6 +111,17 @@ export function OwnerProfileNative({
   const profileHeader = (
     <FieldGroup.SectionHeader>
       <Column spacing={12}>
+        {/* Owned page: inset the records below the floating avatar/tabs header.
+            The Host's paddingTop doesn't move the native Form on Android, so a
+            fixed spacer does it (swift-ui listSectionMargins is iOS-only). */}
+        {hideHeader && topInset ? (
+          <RNHostView matchContents style={{ height: topInset }}>
+            <View style={{ height: topInset }} />
+          </RNHostView>
+        ) : null}
+        {/* The owned-handle page draws its own floating avatar + name header (and
+            passes hideHeader), so skip ours there to avoid a second avatar. */}
+        {hideHeader ? null : (
         <Row alignment="center">
           <Spacer flexible />
           <Column alignment="center" spacing={8} style={{ paddingTop: 10, paddingBottom: 14 }}>
@@ -137,6 +151,7 @@ export function OwnerProfileNative({
           </Column>
           <Spacer flexible />
         </Row>
+        )}
         {/* Status caption — left-aligned at the bottom of the header, right above
             the record rows (bare, no card). */}
         {effBanner ? (

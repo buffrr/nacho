@@ -24,7 +24,7 @@ import { NativeEmpty } from "@/ui/nativeEmpty";
 import { ResolvedHandle } from "@/fabricResolver";
 import { lookupRecord, paymentUri, recordLink, RecordDef } from "@/recordRegistry";
 import { refreshable } from "@/ui/rowModifiers";
-import { validate, resolve as resolveTheme } from "@/profileTheme";
+import { validateTint, resolveTint } from "@/profileTint";
 import { appDefaultTokens } from "@/appDefaultTokens";
 import { ThemedProfileView } from "@/ThemedProfileView";
 import { isProvableKey, provePlatform, verifyRecordClaim, wellKnownUrl, type ProofResult } from "@/crossVerify";
@@ -139,10 +139,14 @@ export function RecordGlyph({
   def,
   size,
   color,
+  ink,
 }: {
   def: RecordDef;
   size: number;
   color?: string;
+  // Icon tinting: a monochrome chip (chip fill + logo colour) that replaces the
+  // brand colour/gradient. See useThemedProfileData.applyIconTint.
+  ink?: { chip: string; fg: string };
 }) {
   const Glyph = def.Icon;
   // Payment coins render their real brand logo (white) over the gradient; every
@@ -152,9 +156,11 @@ export function RecordGlyph({
   const gid = `g${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   // Every glyph gets a gradient for a consistent, iOS-icon-like sheen. Brand
   // gradients (e.g. Instagram) win; otherwise derive a subtle darker→lighter
-  // ramp from the solid colour (bottom-left → top-right).
+  // ramp from the solid colour (bottom-left → top-right). Ink tinting overrides
+  // both with a flat ink chip + a page-coloured logo.
   const base = color ?? def.color;
-  const stops = def.gradient ?? [shade(base, -0.12), shade(base, 0.16)];
+  const stops = ink ? [ink.chip, ink.chip] : def.gradient ?? [shade(base, -0.12), shade(base, 0.16)];
+  const logo = ink ? ink.fg : "#FFFFFF";
   return (
     <View
       style={{
@@ -189,11 +195,11 @@ export function RecordGlyph({
           viewBox={`0 0 ${coin.vb} ${coin.vb}`}
         >
           {coin.d.map((d, i) => (
-            <Path key={i} d={d} fill="#FFFFFF" fillRule="evenodd" />
+            <Path key={i} d={d} fill={logo} fillRule="evenodd" />
           ))}
         </Svg>
       ) : (
-        <Glyph size={Math.round(size * 0.62)} color="#FFFFFF" />
+        <Glyph size={Math.round(size * 0.62)} color={logo} />
       )}
     </View>
   );
@@ -485,9 +491,10 @@ export function ResolvedProfileNative({
     );
   };
 
-  // The handle's profile theme, from its `txt:theme` record. resolve() always
-  // returns usable tokens; isDefault is true when there's no theme (or only base
-  // nacho), in which case we keep the native @expo/ui look below.
+  // The handle's profile tint, from its `txt:theme` record — a hue + strength
+  // (profileTint). Old six-theme records resolve to Default. Light/dark follows
+  // the system, so re-resolve when the scheme flips. isDefault = strength off.
+  const dark = scheme === "dark";
   const tokens = useMemo(() => {
     const rec = (result.zone.records ?? []).find(
       (r) => r.type === "txt" && r.key === "theme",
@@ -501,8 +508,8 @@ export function ResolvedProfileNative({
         parsed = null;
       }
     }
-    return resolveTheme(validate(parsed));
-  }, [result]);
+    return resolveTint(validateTint(parsed), result.handle, dark);
+  }, [result, dark]);
 
   // Which section renders first (gets the profile header).
   const first = payUri
@@ -531,7 +538,11 @@ export function ResolvedProfileNative({
   // One native renderer for everything (past the unverified gate above, so a
   // spoofed resolve can never present a custom skin). The default profile is just
   // the same view in the app's default colours — no separate implementation.
-  const renderTokens = tokens.isDefault ? appDefaultTokens(colors, scheme === "dark") : tokens;
+  // Default page keeps the neutral tokens, but the hue-based icon colours (which
+  // appDefaultTokens can't know) are merged in so ink icons work on Default too.
+  const renderTokens = tokens.isDefault
+    ? { ...appDefaultTokens(colors, dark, tokens.tintIcons), iconChip: tokens.iconChip, iconFg: tokens.iconFg }
+    : tokens;
   return <ThemedProfileView result={result} tokens={renderTokens} immersive={immersive} onBack={onBack} hideBack={hideBack} hideHeader={hideHeader} />;
 
 }

@@ -28,7 +28,9 @@ function shade(hex: string, amt: number): string {
 // Returns the serialisable `profile` plus an action resolver (id → urls) so the
 // native onAction({type,id}) can be turned into open/proof/pay behaviour.
 
-export type ThemedGlyph = { gradient: [string, string]; shape: GlyphShape | null };
+// `fg` is the logo colour inside the squircle (default white). Icon tinting sets
+// the chip gradient to the ink colour and `fg` to the page colour.
+export type ThemedGlyph = { gradient: [string, string]; shape: GlyphShape | null; fg?: string };
 export type ThemedRow = { id: string; kind: string; label: string; value: string; verified: boolean; glyph: ThemedGlyph };
 export type ThemedDetail = { label: string; value: string };
 export type ThemedProfile = {
@@ -46,6 +48,22 @@ export type ThemedProfile = {
   other: ThemedRow[];
   details: ThemedDetail[];
 };
+
+// Icon tinting (TintTokens.tintIcons): recolour the link squircles to a vivid take on
+// the theme hue (`iconChip`) with a white logo (`iconFg`) instead of their brand
+// colours. Applied at the render layer (each platform calls this after building the
+// profile) so the brand data stays intact when the option is off. The Pay-sheet coins
+// keep their brand colours.
+export function applyIconTint(
+  profile: ThemedProfile,
+  tokens: { tintIcons: boolean; iconChip: string; iconFg: string },
+): ThemedProfile {
+  if (!tokens.tintIcons) return profile;
+  const chip: [string, string] = [tokens.iconChip, tokens.iconChip];
+  const ink = (rows: ThemedRow[]): ThemedRow[] =>
+    rows.map((r) => ({ ...r, glyph: { gradient: chip, shape: r.glyph.shape, fg: tokens.iconFg } }));
+  return { ...profile, verified: ink(profile.verified), other: ink(profile.other) };
+}
 
 function pubkeyFromZone(zone: ResolvedHandle["zone"]): string | null {
   const spk = zone.script_pubkey;

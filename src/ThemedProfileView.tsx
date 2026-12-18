@@ -1,11 +1,11 @@
 import React from "react";
 import { ThemedProfileNative } from "@/ui/ThemedProfileNative";
 import { ResolvedHandle } from "@/fabricResolver";
-import type { Tokens } from "@/profileTheme";
+import type { TintTokens } from "@/profileTint";
 
 export type ThemedProfileViewProps = {
   result: ResolvedHandle;
-  tokens: Tokens;
+  tokens: TintTokens;
   immersive?: boolean;
   onBack?: () => void;
   // Suppress the immersive back button + native header entirely, so a caller can
