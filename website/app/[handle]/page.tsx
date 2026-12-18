@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { normalizeHandle } from "@/lib/peek";
-import { ProfilePage } from "./ProfilePage";
+import ProfilePageClient from "./ProfilePageClient";
 import "../profile.css";
 
 type Params = { handle: string };
@@ -36,7 +36,7 @@ export default async function HandlePage({
   const { theme: themeQ } = await searchParams;
   const handle = normalizeHandle(raw);
   return (
-    <ProfilePage
+    <ProfilePageClient
       rawHandle={raw}
       handle={handle}
       themeQuery={typeof themeQ === "string" ? themeQ : null}
