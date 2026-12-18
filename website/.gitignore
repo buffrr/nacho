@@ -3,6 +3,9 @@ node_modules
 out
 dist
 .env*.local
+# Written by the Amplify build (server env vars → runtime); holds secrets if ever
+# built locally, so never commit it.
+.env.production
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
