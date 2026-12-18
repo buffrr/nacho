@@ -17,7 +17,7 @@ export const CLAIM_PLATFORMS: ClaimPlatform[] = ["x", "hackernews", "stackernews
 // Free-tier thresholds (see nacho-free-handle). Keep in sync with the UI copy.
 export const THRESHOLDS = {
   x: { followers: 1000, accountAgeDays: 365 },
-  hackernews: { karma: 250 },
+  hackernews: { karma: 150 },
   stackernews: { sats: 5_000 },
 } as const;
 
