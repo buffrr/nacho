@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import PricingNav from "./PricingNav";
+import { recordMeta, glyphBackground } from "@/lib/records";
+import { Icon } from "@/lib/icons";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -37,10 +39,13 @@ function QualRow({ badge, name, req }: { badge: React.ReactNode; name: string; r
   );
 }
 
-function QualBadge({ bg, color = "#FFFFFF", children }: { bg: string; color?: string; children: React.ReactNode }) {
+// Real brand squircle — the same icon + gradient the record rows use, via
+// recordMeta, so the pricing qualifiers match the rest of the app.
+function QualIcon({ recKey }: { recKey: string }) {
+  const meta = recordMeta("txt", recKey);
   return (
-    <span aria-hidden="true" style={{ flex: "0 0 32px", width: 32, height: 32, borderRadius: 9, background: bg, color, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700 }}>
-      {children}
+    <span aria-hidden="true" style={{ flex: "0 0 32px", width: 32, height: 32, borderRadius: 9, background: glyphBackground(meta), color: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Icon name={meta.icon} size={17} />
     </span>
   );
 }
@@ -127,9 +132,9 @@ export default function Pricing() {
               </div>
               <p style={{ margin: 0, fontSize: 16, lineHeight: 1.5, color: BODY }}>Prove you own one of these accounts by posting a single line from it.</p>
               <ul style={{ margin: 0, padding: 0, listStyle: "none", display: "flex", flexDirection: "column", gap: 8 }}>
-                <QualRow badge={<QualBadge bg="#111111"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round"><path d="M5 4l14 16M19 4L5 20" /></svg></QualBadge>} name="X" req="1,000+ followers, account at least a year old" />
-                <QualRow badge={<QualBadge bg="#EDEDF0" color="#1C1917">HN</QualBadge>} name="Hacker News" req="150+ karma" />
-                <QualRow badge={<QualBadge bg="#EDEDF0" color="#1C1917">SN</QualBadge>} name="Stacker News" req="5,000+ sats stacked" />
+                <QualRow badge={<QualIcon recKey="x" />} name="X" req="1,000+ followers, account at least a year old" />
+                <QualRow badge={<QualIcon recKey="hackernews" />} name="Hacker News" req="150+ karma" />
+                <QualRow badge={<QualIcon recKey="stackernews" />} name="Stacker News" req="5,000+ sats stacked" />
               </ul>
               <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 10 }}>
                 <a href="/app?claim=free" style={{ display: "flex", alignItems: "center", justifyContent: "center", height: 56, borderRadius: 999, background: "#FFFFFF", color: INK, boxShadow: "inset 0 0 0 2px #1C1917", fontSize: 17, fontWeight: 600, textDecoration: "none" }}>Get your keyname free</a>
