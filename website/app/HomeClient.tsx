@@ -6,6 +6,7 @@ import "./home2.css";
 import { HOME_HTML } from "./homeMarkup";
 import { initHome } from "./homeAnim";
 import { normalizeHandle } from "@/lib/peek";
+import { loadSession } from "./app/sessionStore";
 
 // The profile (and its whole subtree — resolve, fabric, ProfileView) is only
 // needed if someone actually looks a name up, so keep it out of the landing's
@@ -36,6 +37,23 @@ export default function HomeClient() {
   const [resolved, setResolved] = useState<string | null>(null);
 
   useEffect(() => {
+    // Reflect signed-in state in the (static, SEO-rendered) nav: a signed-in
+    // visitor sees "Open app" → their dashboard, not "Sign in" / "Sign up" (the
+    // latter would push them to the pick-a-keyname shop even if they own one).
+    try {
+      if (loadSession()) {
+        const signin = document.getElementById("navSignin");
+        const signup = document.getElementById("navSignup");
+        if (signin) signin.style.display = "none";
+        if (signup) {
+          signup.textContent = "Open app";
+          signup.setAttribute("href", "/app");
+        }
+      }
+    } catch {
+      /* no-op */
+    }
+
     const heroTitle = document.title;
     const show = (kn: string | null) => {
       setResolved(kn);

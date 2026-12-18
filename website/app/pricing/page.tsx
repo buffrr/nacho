@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
-import { Logo } from "../Logo";
+import PricingNav from "./PricingNav";
 
 export const metadata: Metadata = {
   title: "Pricing",
@@ -77,7 +77,6 @@ function Faq({ q, a, last }: { q: string; a: string; last?: boolean }) {
   );
 }
 
-const navLink: CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 44, padding: "0 12px", textDecoration: "none", color: "#3A3A3C" };
 
 export default function Pricing() {
   return (
@@ -105,15 +104,7 @@ export default function Pricing() {
         @media (prefers-reduced-motion: reduce) { .prc, .inct { transition: none !important; } }
       `}</style>
 
-      <header style={{ ...CONTENT, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 24px", padding: "16px 24px" }}>
-        <a href="/" aria-label="nacho" style={{ display: "flex", alignItems: "center", minHeight: 44, color: INK, textDecoration: "none" }}><Logo height={36} /></a>
-        <nav style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 6px", fontSize: 15, fontWeight: 500 }}>
-          <a href="/" style={navLink}>Home</a>
-          <a href="/pricing" style={navLink}>Pricing</a>
-          <a href="/app" style={navLink}>Sign in</a>
-          <a href="/app?add=shop" style={{ display: "inline-flex", alignItems: "center", height: 44, marginLeft: 6, padding: "0 20px", borderRadius: 999, background: INK, color: "#FFFFFF", fontWeight: 600, textDecoration: "none" }}>Sign up</a>
-        </nav>
-      </header>
+      <PricingNav />
 
       <main style={{ ...CONTENT, padding: "48px 24px 96px", display: "flex", flexDirection: "column", gap: 80 }}>
         {/* Hero + plans */}

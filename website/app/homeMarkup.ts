@@ -11,8 +11,8 @@ export const HOME_HTML = String.raw`
 <a href="#own" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; color: #3D3833">Why it's yours</a>
 <a href="#how" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; color: #3D3833">How it works</a>
 <a href="/pricing" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; color: #3D3833">Pricing</a>
-<a href="/app" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; color: #3D3833">Sign in</a>
-<a href="/app?add=shop" style="display: inline-flex; align-items: center; height: 44px; margin-left: 6px; padding: 0 20px; border-radius: 999px; background: #1C1917; color: #FFFFFF; font-weight: 600; text-decoration: none">Sign up</a>
+<a id="navSignin" href="/app" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; color: #3D3833">Sign in</a>
+<a id="navSignup" href="/app?add=shop" style="display: inline-flex; align-items: center; height: 44px; margin-left: 6px; padding: 0 20px; border-radius: 999px; background: #1C1917; color: #FFFFFF; font-weight: 600; text-decoration: none">Sign up</a>
 </nav>
 </header>
 
