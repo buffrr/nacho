@@ -5,8 +5,9 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
+  Pressable,
 } from "react-native";
-import { Redirect, Stack, useLocalSearchParams } from "expo-router";
+import { Redirect, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useStore, type HandlesMap } from "@/Store";
 import { validateMnemonic, xprvFromMnemonic, xpubFromXprv } from "@/keys";
 import { discoverOwned } from "@/fabric";
@@ -26,6 +27,7 @@ export default function () {
 
   const { setupKeystore, markSeedBackedUp } = useStore();
   const { colors } = useTheme();
+  const router = useRouter();
   const styles = useMemo(() => makeStyles(colors), [colors]);
   const [inputWords, setInputWords] = useState<string[]>(Array(12).fill(""));
   const [error, setError] = useState<ValidationError>(null);
@@ -121,18 +123,30 @@ export default function () {
     <Layout
       underHeader
       footer={
-        <Button
-          text={
-            discovering
-              ? "Restoring…"
-              : seedOnly
-                ? "Restore from recovery phrase"
-                : "Verify seed phrase"
-          }
-          onPress={handleContinue}
-          type="main"
-          disabled={!isComplete || discovering}
-        />
+        <>
+          <Button
+            text={
+              discovering
+                ? "Restoring…"
+                : seedOnly
+                  ? "Restore from recovery phrase"
+                  : "Verify seed phrase"
+            }
+            onPress={handleContinue}
+            type="main"
+            disabled={!isComplete || discovering}
+          />
+          {seedOnly ? (
+            <Pressable
+              style={styles.createLink}
+              onPress={() => router.push("/(onboarding)/create-seed")}
+            >
+              <Text style={styles.createLinkText}>
+                No recovery phrase? Create a new account
+              </Text>
+            </Pressable>
+          ) : null}
+        </>
       }
     >
       <Stack.Screen
@@ -216,4 +230,6 @@ const makeStyles = (c: Colors) =>
       // @ts-ignore - web-only style to remove focus outline
       outlineStyle: "none",
     } as any,
+    createLink: { paddingVertical: 14, alignItems: "center" },
+    createLinkText: { fontSize: 14, fontWeight: "500", color: c.textMuted },
   });

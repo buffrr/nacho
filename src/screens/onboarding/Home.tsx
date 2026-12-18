@@ -17,7 +17,6 @@ import { SvgXml } from "react-native-svg";
 import { KeynameMorphAvatar } from "@/ui/KeynameMorphAvatar";
 import { SampleProfileCard } from "@/ui/SampleProfileCard";
 import { useStore } from "@/Store";
-import { generateMnemonic, xprvFromMnemonic } from "@/keys";
 import {
   PASSKEYS_ENABLED,
   createSeedPasskey,
@@ -119,29 +118,31 @@ export default function Home({ preview = false }: { preview?: boolean }) {
     setAuthMsg(null);
     setBusy("create");
     await new Promise((r) => setTimeout(r, 5));
-    if (passkeysReady) {
-      try {
-        const pk = await createSeedPasskey();
-        if (pk) {
-          await kvRemove("arrivedBySignIn");
-          await setupKeystore(pk.xprv, {}, pk.mnemonic);
-          await recordPasskey(pk.credentialId, pk.label);
-          return;
-        }
-      } catch {
-        /* passkey unavailable at runtime → fall through to a generated seed */
+    try {
+      const pk = await createSeedPasskey();
+      if (!pk) {
+        setBusy(null); // cancelled — stay here; never silently create a seed
+        return;
       }
+      await kvRemove("arrivedBySignIn");
+      await setupKeystore(pk.xprv, {}, pk.mnemonic);
+      await recordPasskey(pk.credentialId, pk.label);
+    } catch {
+      setBusy(null);
+      setAuthMsg("Couldn’t create a passkey. Try again, or use a recovery phrase.");
     }
-    const phrase = generateMnemonic();
-    await kvRemove("arrivedBySignIn");
-    await setupKeystore(xprvFromMnemonic(phrase), {}, phrase);
-  }, [passkeysReady, recordPasskey, setupKeystore]);
+  }, [recordPasskey, setupKeystore]);
 
   // "Create a new account" tap: if this device already has an account, warn
   // first (in-app, no passkey sheet yet) so a returning user doesn't make a
   // second, empty one by accident.
   const onCreate = useCallback(() => {
     if (busy) return;
+    // No passkeys on this device → create with a recovery phrase (shown to save).
+    if (!passkeysReady) {
+      router.push("/(onboarding)/create-seed");
+      return;
+    }
     if (lastAccountLabel) {
       Alert.alert(
         "You already have an account on this device",
@@ -155,7 +156,7 @@ export default function Home({ preview = false }: { preview?: boolean }) {
     } else {
       void doCreate();
     }
-  }, [busy, lastAccountLabel, signIn, doCreate]);
+  }, [busy, passkeysReady, lastAccountLabel, signIn, doCreate, router]);
 
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();

@@ -21,6 +21,7 @@ export default function OnboardingLayout() {
           options={{ ...detail, title: "Restore from backup" }}
         />
         <Stack.Screen name="enter-mnemonic" options={detail} />
+        <Stack.Screen name="create-seed" options={detail} />
       </Stack>
     </PendingKeystoreProvider>
   );
