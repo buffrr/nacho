@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { canonicalHandle } from "@/lib/notary/proof";
-import { notaryConfigured, flow, botLink } from "@/lib/notary/service";
+import { notaryConfigured, store, botLink } from "@/lib/notary/service";
 
 // Start a Telegram bot-confirmation challenge for a keyname. Returns a one-time
 // deep link the owner opens in Telegram; they confirm in the bot, then the
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       { status: 400 },
     );
   }
-  const created = flow().create(handle);
+  const created = await store().create(handle);
   if (!created) {
     return NextResponse.json(
       { error: "busy", message: "Too many pending verifications; try again shortly." },

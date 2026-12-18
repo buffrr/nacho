@@ -8,28 +8,33 @@
 // the /api/telegram routes.
 
 import "server-only";
-import { Flow, type TgUser } from "./flow";
+import type { TgUser } from "./flow";
+import { getStore, type ChallengeStore } from "./store";
 import { signTelegramAttestation, notaryPublicKeyHex, type SignedAttestation } from "./proof";
 
 const SECRET = (process.env.NOTARY_SECRET_KEY ?? "").trim();
 const BOT_TOKEN = (process.env.TELEGRAM_BOT_TOKEN ?? "").trim();
 const BOT_USERNAME = (process.env.TELEGRAM_BOT_USERNAME ?? "").trim().replace(/^@/, "");
-const TTL_SECS = Number(process.env.TELEGRAM_CHALLENGE_TTL_SECS ?? 600) || 600;
 const API_BASE = (process.env.TELEGRAM_API_BASE ?? "https://api.telegram.org").replace(/\/+$/, "");
+const WEBHOOK_SECRET = (process.env.TELEGRAM_WEBHOOK_SECRET ?? "").trim();
 
 export function notaryConfigured(): boolean {
   return Boolean(/^[0-9a-fA-F]{64}$/.test(SECRET) && BOT_TOKEN && BOT_USERNAME);
 }
 
-type Store = { flow: Flow };
-const g = globalThis as unknown as { __nachoNotary?: Store };
-function store(): Store {
-  if (!g.__nachoNotary) g.__nachoNotary = { flow: new Flow(TTL_SECS * 1000, 1000) };
-  return g.__nachoNotary;
+// The challenge store — DynamoDB in production, in-memory in local dev (store.ts).
+export function store(): ChallengeStore {
+  return getStore();
 }
 
-export function flow(): Flow {
-  return store().flow;
+// The Telegram bot runs as a serverless WEBHOOK in production (Amplify) and as a
+// long-poll loop in local dev. Webhook mode is on exactly when a webhook secret
+// is configured, which the webhook route uses to authenticate Telegram's calls.
+export function webhookMode(): boolean {
+  return WEBHOOK_SECRET.length > 0;
+}
+export function webhookSecret(): string {
+  return WEBHOOK_SECRET;
 }
 
 export function botConfig(): { token: string; username: string; apiBase: string } {

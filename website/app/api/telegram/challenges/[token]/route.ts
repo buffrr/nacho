@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { notaryConfigured, flow, attestationView } from "@/lib/notary/service";
+import { notaryConfigured, store, attestationView } from "@/lib/notary/service";
 
 // Poll a Telegram challenge. While the user hasn't acted it returns
 // { status: "pending" | "opened" }; on confirm { status: "linked", attestation }
@@ -18,7 +18,7 @@ export async function GET(
     );
   }
   const { token } = await params;
-  const state = flow().status(token);
+  const state = await store().status(token);
   if (!state) return NextResponse.json({ status: "expired" });
   switch (state.tag) {
     case "pending":
