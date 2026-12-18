@@ -70,7 +70,8 @@ export default function AccountView({
   };
 
   const methodTitle =
-    session.source === "passkey" ? "Signed in with a passkey"
+    session.source === "passkey"
+      ? session.label ? `Signed in with a passkey · ${session.label}` : "Signed in with a passkey"
     : session.source === "key" ? "Managing one keyname by its key"
     : "Signed in with your recovery phrase";
 

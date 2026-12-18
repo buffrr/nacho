@@ -50,11 +50,20 @@ export default function SignIn({
     mnemonic: string,
     source: "passkey" | "seed",
     credentialId?: string,
+    label?: string | null,
   ) => {
     setStatus("Finding your keynames…");
     const xpub = xpubFromXprv(xprv);
     const handles = await discoverOwned(xpub).catch(() => []);
-    onSignedIn({ xprv, xpub, mnemonic, handles, source, credentialId });
+    // Remember this account's label (not a secret) so "Create a new account" can
+    // warn before making a second, empty one. Survives sign-out.
+    try {
+      if (label && typeof localStorage !== "undefined")
+        localStorage.setItem("nacho:lastAccountLabel", label);
+    } catch {
+      /* storage unavailable (private mode) — skip */
+    }
+    onSignedIn({ xprv, xpub, mnemonic, handles, source, credentialId, label });
   };
 
   const signInPasskey = async () => {
@@ -69,7 +78,7 @@ export default function SignIn({
         setStatus("");
         return;
       }
-      await finishSeed(pk.xprv, pk.mnemonic, "passkey", pk.credentialId);
+      await finishSeed(pk.xprv, pk.mnemonic, "passkey", pk.credentialId, pk.label);
     } catch (e) {
       if (e instanceof EmptyPasskeyError) {
         setError(
@@ -92,6 +101,23 @@ export default function SignIn({
   // phrase flow instead.
   const createPasskeyAccount = async () => {
     setError("");
+    // If this device already made an account, warn before creating a second,
+    // empty one (mirrors the app's in-app confirmation).
+    let last: string | null = null;
+    try {
+      last = typeof localStorage !== "undefined" ? localStorage.getItem("nacho:lastAccountLabel") : null;
+    } catch {
+      last = null;
+    }
+    if (
+      last &&
+      !window.confirm(
+        `You already have an account on this device (${last}).\n\n` +
+          "A new account will not contain your existing keynames. Create another account?",
+      )
+    ) {
+      return;
+    }
     setBusy("create");
     setStatus("Setting up your passkey…");
     try {
@@ -102,7 +128,7 @@ export default function SignIn({
         setError("Couldn't set up a passkey on this device. You can create an account with a recovery phrase instead.");
         return;
       }
-      await finishSeed(pk.xprv, pk.mnemonic, "passkey", pk.credentialId);
+      await finishSeed(pk.xprv, pk.mnemonic, "passkey", pk.credentialId, pk.label);
     } catch {
       setBusy(null);
       setStatus("");
@@ -187,7 +213,7 @@ export default function SignIn({
   const sub =
     mode === "key" ? "Paste a keyname's secret key to manage just that one."
     : mode === "seed" ? "Enter the 12-word recovery phrase for your account."
-    : screen === "signup" ? "You need one to buy a keyname. No password, no email."
+    : screen === "signup" ? "You need one to own a keyname. No password, no email."
     // Buying/claiming (arrived from a get-a-keyname CTA) → say so right here,
     // rather than in a separate banner above the card.
     : purpose === "signup" ? "Sign in to finish getting your keyname."

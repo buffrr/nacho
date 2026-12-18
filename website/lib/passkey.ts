@@ -24,6 +24,9 @@ export type PasskeySeed = {
   xprv: string;
   xpub: string;
   credentialId: string; // hex
+  // Human-readable passkey name (its user.name), or null for an old-format
+  // passkey whose user.id carried no label. Byte-identical scheme to the app.
+  label: string | null;
 };
 
 const rand = (n: number) => crypto.getRandomValues(new Uint8Array(n));
@@ -31,6 +34,58 @@ const hex = (buf: ArrayBuffer | Uint8Array) =>
   [...new Uint8Array(buf as ArrayBuffer)]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
+
+// --- passkey label (byte-identical scheme to the app's src/passkey.ts) --------
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ACCOUNT_WORD = "Account";
+const te = new TextEncoder();
+const td = new TextDecoder();
+
+function platformName(): string {
+  const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
+  if (/iPhone/i.test(ua)) return "iPhone";
+  if (/iPad/i.test(ua)) return "iPad";
+  if (/Android/i.test(ua)) return "Android";
+  if (/Macintosh|Mac OS X/i.test(ua)) return "Mac";
+  if (/Windows/i.test(ua)) return "Windows";
+  if (/Linux|X11|CrOS/i.test(ua)) return "Linux";
+  return "Web";
+}
+
+// "Account · 22 Nov 2026 14:05 · Mac" — device-local, NOT locale-formatted
+// (DD Mon YYYY HH:MM, 24h) so day/month order is never ambiguous.
+function accountLabel(now = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const stamp = `${now.getDate()} ${MONTHS[now.getMonth()]} ${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const plat = platformName();
+  return plat ? `${ACCOUNT_WORD} · ${stamp} · ${plat}` : `${ACCOUNT_WORD} · ${stamp}`;
+}
+
+// user.id = 16 random bytes ++ UTF-8 label (≤64 bytes). The random prefix keeps
+// it unique (a repeated user.id would make the platform OVERWRITE the previous
+// passkey and destroy its seed); the label suffix is read back on a fresh device
+// from the assertion's userHandle.
+function userIdBytes(label: string): Uint8Array {
+  const r = rand(16);
+  let lb = te.encode(label);
+  if (lb.length > 48) lb = lb.slice(0, 48);
+  const out = new Uint8Array(16 + lb.length);
+  out.set(r, 0);
+  out.set(lb, 16);
+  return out;
+}
+
+function labelFromUserHandle(userHandle: ArrayBuffer | null): string | null {
+  if (!userHandle) return null;
+  const bytes = new Uint8Array(userHandle);
+  if (bytes.length <= 16) return null;
+  try {
+    return td.decode(bytes.slice(16)) || null;
+  } catch {
+    return null;
+  }
+}
 
 // Is WebAuthn available in this browser at all? (PRF support specifically can
 // only be confirmed at create/get time via the `prf.enabled` output.)
@@ -46,16 +101,15 @@ export function isPasskeySupported(): boolean {
 // Register a new passkey and derive the seed it holds. Returns null if the
 // platform doesn't support passkeys/PRF or the user cancels (caller falls back
 // to a 12-word seed).
-export async function createSeedPasskey(
-  label = "nacho",
-): Promise<PasskeySeed | null> {
+export async function createSeedPasskey(): Promise<PasskeySeed | null> {
   if (!isPasskeySupported()) return null;
+  const label = accountLabel();
   let cred: PublicKeyCredential | null;
   try {
     cred = (await navigator.credentials.create({
       publicKey: {
         rp: { id: location.hostname, name: "nacho" },
-        user: { id: rand(16), name: label, displayName: label },
+        user: { id: userIdBytes(label) as BufferSource, name: label, displayName: label },
         challenge: rand(32),
         pubKeyCredParams: [
           { type: "public-key", alg: -7 }, // ES256
@@ -83,7 +137,7 @@ export async function createSeedPasskey(
     : await evalPrf([cred.rawId]);
   if (!secret) return null;
 
-  return seedFrom(secret, hex(cred.rawId));
+  return seedFrom(secret, hex(cred.rawId), label);
 }
 
 // Sign in: let the user pick their nacho passkey (discoverable) and recover the
@@ -108,12 +162,13 @@ export async function getSeedFromPasskey(): Promise<PasskeySeed | null> {
   if (!assertion) return null;
   const ext = assertion.getClientExtensionResults() as PrfExtResults;
   const prf = ext.prf?.results?.first;
-  if (prf) return seedFrom(new Uint8Array(prf), hex(assertion.rawId));
-  // A passkey WAS used, but it carries no PRF seed material — e.g. created on an
-  // authenticator without PRF support. It's useless, so ask the provider to
-  // remove it, then surface a clear error (not "no passkey used").
+  const userHandle = (assertion.response as AuthenticatorAssertionResponse).userHandle;
+  if (prf) return seedFrom(new Uint8Array(prf), hex(assertion.rawId), labelFromUserHandle(userHandle));
+  // A passkey WAS used, but it carries no PRF seed material (an authenticator
+  // without PRF). It's useless — surface a clear error. We deliberately do NOT
+  // call the Signal API to remove it: an open iOS 26 bug makes signal calls
+  // delete UNRELATED passkeys, so we never touch other credentials.
   console.warn("[nacho-passkey] passkey used but no PRF seed material");
-  await forgetPasskey(assertion.rawId);
   throw new EmptyPasskeyError();
 }
 
@@ -124,33 +179,6 @@ export class EmptyPasskeyError extends Error {
   constructor() {
     super("passkey-empty");
     this.name = "EmptyPasskeyError";
-  }
-}
-
-const b64url = (buf: ArrayBuffer) => {
-  let s = "";
-  for (const b of new Uint8Array(buf)) s += String.fromCharCode(b);
-  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-};
-
-// There is NO WebAuthn API to delete a passkey. The closest is the Signal API:
-// signalUnknownCredential tells the credential provider that a credential id is
-// not recognised by this site, which capable providers (Chrome / Google
-// Password Manager) act on by removing or hiding it. Best-effort: feature-
-// detected, never throws. Used to clean up a passkey we just created but can't
-// use (its authenticator can't hold our seed).
-export async function forgetPasskey(rawId: ArrayBuffer): Promise<boolean> {
-  try {
-    const PK = window.PublicKeyCredential as unknown as {
-      signalUnknownCredential?: (o: { rpId: string; credentialId: string }) => Promise<void>;
-    };
-    if (typeof PK?.signalUnknownCredential !== "function") return false;
-    await PK.signalUnknownCredential({ rpId: location.hostname, credentialId: b64url(rawId) });
-    if (process.env.NODE_ENV !== "production") console.log("[nacho-passkey] signalUnknownCredential: asked provider to remove dead credential");
-    return true;
-  } catch (e) {
-    console.warn("[nacho-passkey] signalUnknownCredential failed:", e);
-    return false;
   }
 }
 
@@ -192,8 +220,8 @@ async function evalPrf(allow: BufferSource[]): Promise<Uint8Array | null> {
   return r ? r.secret : null;
 }
 
-function seedFrom(secret: Uint8Array, credentialId: string): PasskeySeed {
+function seedFrom(secret: Uint8Array, credentialId: string, label: string | null): PasskeySeed {
   const mnemonic = mnemonicFromEntropy(secret);
   const xprv = xprvFromMnemonic(mnemonic);
-  return { mnemonic, xprv, xpub: xpubFromXprv(xprv), credentialId };
+  return { mnemonic, xprv, xpub: xpubFromXprv(xprv), credentialId, label };
 }

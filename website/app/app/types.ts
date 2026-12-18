@@ -29,4 +29,7 @@ export type WebSession = {
   handles: HandleEntry[];
   source: "passkey" | "seed" | "key";
   credentialId?: string;
+  // Human-readable passkey name (its user.name), for display. Null/absent for a
+  // seed-only session or an old-format passkey.
+  label?: string | null;
 };
