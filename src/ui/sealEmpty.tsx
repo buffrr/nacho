@@ -1,7 +1,6 @@
 import React from "react";
-import { View, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { SvgXml } from "react-native-svg";
-import { Text } from "@/ui/text";
 import { keynameAvatarSvg } from "@/ui/keynameAvatar";
 import { ActionFooter } from "@/ui/actionFooter";
 import { useTheme } from "@/theme";
@@ -30,17 +29,13 @@ export function SealEmpty({
     <>
       <View style={styles.wrap}>
         <SvgXml xml={seal} width={96} height={96} />
-        <View style={{ marginTop: 20 }}>
-          <Text textStyle={{ fontSize: 22, fontWeight: "700", color: colors.text, textAlign: "center" }}>
-            {title}
-          </Text>
-        </View>
+        <Text style={{ marginTop: 20, fontSize: 22, fontWeight: "700", color: colors.text, textAlign: "center" }}>
+          {title}
+        </Text>
         {message ? (
-          <View style={{ marginTop: 8 }}>
-            <Text textStyle={{ fontSize: 15, lineHeight: 20, color: colors.textSecondary, textAlign: "center" }}>
-              {message}
-            </Text>
-          </View>
+          <Text style={{ marginTop: 8, fontSize: 15, lineHeight: 20, color: colors.textSecondary, textAlign: "center" }}>
+            {message}
+          </Text>
         ) : null}
       </View>
       {primary || secondary ? <ActionFooter primary={primary} secondary={secondary} /> : null}
