@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import type { SFSymbol } from "sf-symbols-typescript";
 import { Icon } from "@/ui/icon";
 import { useTheme } from "@/theme";
+import { useLogout } from "@/ui/useLogout";
 
 // Android header controls. The native-stack `unstable_headerLeftItems` /
 // `unstable_headerRightItems` (iOS UIMenu) don't render on Android, so on
@@ -17,6 +18,7 @@ import { useTheme } from "@/theme";
 // Hamburger → Trust / Settings dropdown (mirrors appMenuLeftItems on iOS).
 export function AppMenuAndroid({ tint }: { tint: string }) {
   const { scheme } = useTheme();
+  const logout = useLogout();
   const [open, setOpen] = useState(false);
   const go = (path: string) => {
     setOpen(false);
@@ -45,6 +47,19 @@ export function AppMenuAndroid({ tint }: { tint: string }) {
             </DropdownMenuItem.LeadingIcon>
             <DropdownMenuItem.Text>
               <Text>Settings</Text>
+            </DropdownMenuItem.Text>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              setOpen(false);
+              logout();
+            }}
+          >
+            <DropdownMenuItem.LeadingIcon>
+              <Icon name="rectangle.portrait.and.arrow.right" size={20} color={tint} />
+            </DropdownMenuItem.LeadingIcon>
+            <DropdownMenuItem.Text>
+              <Text>Log out</Text>
             </DropdownMenuItem.Text>
           </DropdownMenuItem>
         </DropdownMenu.Items>

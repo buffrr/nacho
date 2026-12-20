@@ -1,12 +1,14 @@
 import React from "react";
 import { Stack } from "expo-router";
 import { appMenuLeftItems } from "@/ui/appMenu";
+import { useLogout } from "@/ui/useLogout";
 import { headerLeftItemsOption } from "@/ui/androidHeaderItems";
 
 // The Scan screen is a full-bleed camera, so the header is transparent and its
 // tint is forced white (readable over the dark camera regardless of app theme).
 export default function ScanTabLayout() {
-  const leftItems = React.useMemo(() => appMenuLeftItems("#FFFFFF"), []);
+  const logout = useLogout();
+  const leftItems = React.useMemo(() => appMenuLeftItems("#FFFFFF", logout), [logout]);
   return (
     <Stack>
       <Stack.Screen

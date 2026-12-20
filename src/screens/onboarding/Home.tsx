@@ -67,9 +67,12 @@ export default function Home({ preview = false }: { preview?: boolean }) {
     const q = name.trim().toLowerCase();
     if (!q) {
       setAvail("idle");
+      void kvRemove("firstKeyname");
       return;
     }
     setAvail("checking");
+    // Carry the typed name into the empty handles state (prefills shop search).
+    void kvSet("firstKeyname", name.trim());
     let cancelled = false;
     const t = setTimeout(async () => {
       try {

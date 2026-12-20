@@ -14,12 +14,11 @@ import { HandleData, useStore } from "@/Store";
 import { useTheme } from "@/theme";
 import { scriptForHandle } from "@/keys";
 import { handleTileInfo, TileInfo } from "@/handleTile";
-import { recordsCounts, kvGet, kvSet } from "@/db";
+import { recordsCounts, kvGet } from "@/db";
 import { refreshSemiTrust, resolveHandle } from "@/fabric";
-import { getSeedFromPasskey } from "@/passkey";
 import { Avatar } from "@/ui/Avatar";
 import { NativeEmpty } from "@/ui/nativeEmpty";
-import { SealEmpty } from "@/ui/sealEmpty";
+import { EmptyKeynames } from "@/ui/emptyKeynames";
 import type { SFSymbol } from "sf-symbols-typescript";
 
 // The FlatList is the screen's PRIMARY scroll view (no Layout wrapper) with
@@ -35,9 +34,6 @@ export default function ListHandles() {
     seedBackedUp,
     backupStale,
     syncHandles,
-    setupKeystore,
-    recordPasskey,
-    wipeEverything,
   } = useStore();
   const lastSync = useRef(0);
   const { colors, scheme } = useTheme();
@@ -45,30 +41,18 @@ export default function ListHandles() {
   const [, setRefreshing] = useState(false);
   const [query, setQuery] = useState("");
 
-  // Flow C: a sign-in (vs a create) that lands on an account with no keynames
-  // usually means the user picked the wrong passkey — offer to try another.
-  const [bySignIn, setBySignIn] = useState(false);
+  // Prefill the empty-state keyname field with whatever was typed during
+  // onboarding (carried via kv), so "claim your keyname" starts where they left.
+  const [firstKeyname, setFirstKeyname] = useState("");
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void kvGet("arrivedBySignIn").then((v) => active && setBySignIn(v === "1"));
+      void kvGet("firstKeyname").then((v) => active && v && setFirstKeyname(v));
       return () => {
         active = false;
       };
     }, []),
   );
-  const tryAnotherPasskey = useCallback(async () => {
-    await wipeEverything(); // clears the empty session; keeps the account label
-    try {
-      const pk = await getSeedFromPasskey();
-      if (!pk) return; // cancelled → left at onboarding
-      await kvSet("arrivedBySignIn", "1");
-      await setupKeystore(pk.xprv, {}, pk.mnemonic);
-      await recordPasskey(pk.credentialId, pk.label);
-    } catch {
-      /* cancelled / failed → stays at onboarding */
-    }
-  }, [wipeEverything, setupKeystore, recordPasskey]);
 
   const q = query.trim().toLowerCase();
   const allHandles = Object.entries(handles || {});
@@ -171,24 +155,7 @@ export default function ListHandles() {
   };
 
   if (allHandles.length === 0) {
-    const shop = {
-      label: "Shop keynames",
-      onPress: () => router.push("/(main)/(tabs)/handles/shop"),
-    };
-    return bySignIn ? (
-      <SealEmpty
-        title="No keynames on this account yet"
-        message="Signed in with the wrong passkey?"
-        primary={{ label: "Try another passkey", onPress: () => void tryAnotherPasskey() }}
-        secondary={shop}
-      />
-    ) : (
-      <SealEmpty
-        title="No keynames yet"
-        message="Purchase a keyname or add a new one."
-        primary={shop}
-      />
-    );
+    return <EmptyKeynames prefill={firstKeyname} />;
   }
 
   // Native header search that filters the list (merges with the large title +

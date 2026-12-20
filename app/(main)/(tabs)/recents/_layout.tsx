@@ -3,6 +3,7 @@ import { Stack } from "expo-router";
 import { useTheme } from "@/theme";
 import { solidNativeHeader } from "@/ui/nativeHeader";
 import { appMenuLeftItems } from "@/ui/appMenu";
+import { useLogout } from "@/ui/useLogout";
 import { headerLeftItemsOption } from "@/ui/androidHeaderItems";
 
 // Recents: handles the user has resolved before (src/screens/main/Recents).
@@ -12,9 +13,10 @@ import { headerLeftItemsOption } from "@/ui/androidHeaderItems";
 export default function RecentsTabLayout() {
   const { colors } = useTheme();
 
+  const logout = useLogout();
   const leftItems = React.useMemo(
-    () => appMenuLeftItems(colors.text),
-    [colors.text],
+    () => appMenuLeftItems(colors.text, logout),
+    [colors.text, logout],
   );
 
   const options = React.useMemo(

@@ -5,6 +5,7 @@ import type { NativeStackHeaderItem } from "@react-navigation/native-stack";
 import { useTheme } from "@/theme";
 import { solidNativeHeader } from "@/ui/nativeHeader";
 import { appMenuLeftItems } from "@/ui/appMenu";
+import { useLogout } from "@/ui/useLogout";
 import { AppMenuAndroid, HeaderIconButtonAndroid } from "@/ui/appMenuAndroid";
 
 // The "+" (Register a handle) as a native bar-button item (SF Symbol), memoized
@@ -30,9 +31,10 @@ export default function HandlesTabLayout() {
     [colors.text],
   );
 
+  const logout = useLogout();
   const leftItems = React.useMemo(
-    () => appMenuLeftItems(colors.text),
-    [colors.text],
+    () => appMenuLeftItems(colors.text, logout),
+    [colors.text, logout],
   );
 
   // Large iOS title (Messages/Settings style): renders left-aligned at rest and
