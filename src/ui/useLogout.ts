@@ -7,15 +7,17 @@ import { useStore } from "@/Store";
 // Manager) and the 12 words are untouched, so either one signs back in. Keeps
 // the account label for the "create another?" warning.
 export function useLogout(): () => void {
-  const { wipeEverything } = useStore();
+  const { wipeEverything, passkeyId } = useStore();
   return useCallback(() => {
-    Alert.alert(
-      "Log out?",
-      "You'll need your passkey or your 12-word recovery phrase to sign back in.",
-      [
-        { text: "Log out", style: "destructive", onPress: () => void wipeEverything() },
-        { text: "Cancel", style: "cancel" },
-      ],
-    );
-  }, [wipeEverything]);
+    // A passkey already backs the seed (synced in iCloud / Google) — signing back
+    // in is trivial, so keep it light. A seed-only account has no safety net
+    // beyond the 12 words, so remind them to have saved those.
+    const message = passkeyId
+      ? "You can sign back in anytime with your passkey."
+      : "Make sure you've saved your 12-word recovery phrase — it's the only way back into this account.";
+    Alert.alert("Log out?", message, [
+      { text: "Log out", style: "destructive", onPress: () => void wipeEverything() },
+      { text: "Cancel", style: "cancel" },
+    ]);
+  }, [wipeEverything, passkeyId]);
 }
