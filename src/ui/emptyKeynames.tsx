@@ -86,9 +86,6 @@ export function EmptyKeynames({ prefill = "" }: { prefill?: string }) {
               style={[styles.nameBig, styles.input]}
             />
           </View>
-          {!trimmed.includes("@") ? (
-            <Text style={[styles.nameBig, styles.tail]}>@bitcoin</Text>
-          ) : null}
         </Pressable>
 
         <View style={styles.availRow}>
