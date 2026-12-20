@@ -74,8 +74,11 @@ export default function Resolve() {
     opacity: reveal.value,
     transform: [{ translateY: (1 - reveal.value) * 14 }],
   }));
-  const stageName =
-    result?.handle ?? notFound ?? (handle.includes("@") ? handle : `${handle}@bitcoin`);
+  // Show exactly what the user typed — no forced @bitcoin. A bare name submits to
+  // shop; a full "name@namespace" resolves. Adding the default suffix in the
+  // live preview wrongly implied a bare name would resolve @bitcoin.
+  // (result/notFound are already full handles.)
+  const stageName = result?.handle ?? notFound ?? handle;
   const stageKind: ResolveStageKind | null =
     phase === "loading"
       ? "resolving"
