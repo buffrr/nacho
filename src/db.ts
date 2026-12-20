@@ -137,6 +137,14 @@ export async function recordsDelete(handle: string): Promise<void> {
   await db.runAsync("DELETE FROM records WHERE handle = ?", handle);
 }
 
+// Clear EVERY handle's records + certs — used on logout so signing into another
+// account never inherits the previous one's data (orphans included). Secrets
+// live in SecureStore and are cleared separately.
+export async function wipeHandleTables(): Promise<void> {
+  const db = await getDb();
+  await db.execAsync("DELETE FROM records; DELETE FROM certs;");
+}
+
 // Cached record count per handle (from the records cache), for the list subtitles.
 export async function recordsCounts(): Promise<Record<string, number>> {
   const db = await getDb();

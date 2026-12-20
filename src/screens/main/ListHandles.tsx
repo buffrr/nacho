@@ -34,6 +34,7 @@ export default function ListHandles() {
     seedBackedUp,
     backupStale,
     syncHandles,
+    passkeyId,
   } = useStore();
   const lastSync = useRef(0);
   const { colors, scheme } = useTheme();
@@ -67,6 +68,7 @@ export default function ListHandles() {
   // there's something new to back up. Hidden while filtering.
   const needsBackup =
     !q &&
+    !passkeyId && // a passkey is already a synced backup of the seed — don't nag
     allHandles.some(([, d]) => !!d.certRef) &&
     (!seedBackedUp || backupStale);
 

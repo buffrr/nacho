@@ -15,6 +15,7 @@ import {
   kvRemove,
   certDelete,
   recordsDelete,
+  wipeHandleTables,
   importDbBytes,
   readKeystoreFromBytes,
 } from "@/db";
@@ -622,6 +623,13 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
       await certDelete(handle);
       await recordsDelete(handle);
     }
+    // Belt-and-braces: clear ALL records + certs (not just known handles) so a
+    // new sign-in can never inherit stale data from the previous account.
+    try {
+      await wipeHandleTables();
+    } catch {
+      // ignore
+    }
     try {
       await secureStorage.removeXprv();
     } catch {
@@ -641,6 +649,9 @@ export const StoreProvider = ({ children }: { children: ReactNode }) => {
     await kvRemove("passkeyLabel");
     setPasskeyLabel(null);
     await kvRemove("backupSig");
+    // Onboarding breadcrumbs — a new account shouldn't inherit them.
+    await kvRemove("firstKeyname");
+    await kvRemove("arrivedBySignIn");
     try {
       await clearHistory();
     } catch {

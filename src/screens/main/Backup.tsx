@@ -81,15 +81,16 @@ export default function Backup() {
               leading={<Icon name="checkmark.shield.fill" size={22} color={colors.accent} />}
             >
               <Text>
-                A complete backup is two parts — your seed phrase and your backup
-                file. You need both to restore your keynames on a new device.
+                Your seed phrase alone restores your keynames — write it down and
+                keep it safe. A backup file is recommended too: it also saves your
+                certificates, so a new device restores instantly.
               </Text>
             </ListItem>
           </FieldGroup.Section>
 
           {/* ── 1 · Seed phrase ─────────────────────────────────────────────── */}
           <FieldGroup.Section
-            title={seedDone ? "1 · Seed phrase · saved" : "1 · Seed phrase"}
+            title={seedDone ? "Seed phrase · saved" : "Seed phrase"}
           >
             {noSeed ? (
               <ListItem
@@ -157,7 +158,7 @@ export default function Backup() {
           </FieldGroup.Section>
 
           {/* ── 2 · Backup file ─────────────────────────────────────────────── */}
-          <FieldGroup.Section title={fileSaved ? "2 · Backup file · saved" : "2 · Backup file"}>
+          <FieldGroup.Section title={fileSaved ? "Backup file · saved" : "Backup file · recommended"}>
             <ListItem
               leading={
                 <Icon

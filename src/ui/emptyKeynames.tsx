@@ -22,21 +22,26 @@ export function EmptyKeynames({ prefill = "" }: { prefill?: string }) {
   const [name, setName] = useState(prefill);
   const [avail, setAvail] = useState<Avail>(prefill ? "checking" : "idle");
   const inputRef = useRef<TextInput>(null);
-  const avatarName = (name || "yourname") + "@bitcoin";
+  // Allow any namespace: "alice" → alice@bitcoin (the default), but "alice@orbee"
+  // is kept as typed.
+  const trimmed = name.trim();
+  const handle = trimmed ? (trimmed.includes("@") ? trimmed : trimmed + "@bitcoin") : "";
+  const local = (trimmed.split("@")[0] || "").trim();
+  const avatarName = handle || "yourname@bitcoin";
 
   useEffect(() => {
-    const q = name.trim().toLowerCase();
-    if (!q) {
+    if (!local) {
       setAvail("idle");
       return;
     }
     setAvail("checking");
+    const target = handle.toLowerCase();
     let cancelled = false;
     const t = setTimeout(async () => {
       try {
-        const matches = await searchHandles(q);
+        const matches = await searchHandles(local.toLowerCase());
         if (cancelled) return;
-        const m = matches.find((x) => x.handle.toLowerCase() === `${q}@bitcoin`);
+        const m = matches.find((x) => x.handle.toLowerCase() === target);
         if (!m) return setAvail("idle");
         setAvail(
           m.status === "available"
@@ -56,8 +61,7 @@ export function EmptyKeynames({ prefill = "" }: { prefill?: string }) {
   }, [name]);
 
   const goShop = () => {
-    const q = name.trim();
-    router.push({ pathname: "/(main)/(tabs)/handles/shop", params: q ? { prefill: q } : {} });
+    router.push({ pathname: "/(main)/(tabs)/handles/shop", params: trimmed ? { prefill: trimmed } : {} });
   };
 
   return (
@@ -71,7 +75,7 @@ export function EmptyKeynames({ prefill = "" }: { prefill?: string }) {
             <TextInput
               ref={inputRef}
               value={name}
-              onChangeText={(v) => setName(v.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 18))}
+              onChangeText={(v) => setName(v.toLowerCase().replace(/[^a-z0-9_.@-]/g, "").slice(0, 40))}
               onSubmitEditing={goShop}
               returnKeyType="search"
               placeholder="yourname"
@@ -82,7 +86,9 @@ export function EmptyKeynames({ prefill = "" }: { prefill?: string }) {
               style={[styles.nameBig, styles.input]}
             />
           </View>
-          <Text style={[styles.nameBig, styles.tail]}>@bitcoin</Text>
+          {!trimmed.includes("@") ? (
+            <Text style={[styles.nameBig, styles.tail]}>@bitcoin</Text>
+          ) : null}
         </Pressable>
 
         <View style={styles.availRow}>
