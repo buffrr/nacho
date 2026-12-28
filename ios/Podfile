@@ -62,6 +62,23 @@ target 'nacho' do
       :ccache_enabled => ccache_enabled?(podfile_properties),
     )
 
+    # Force every pod (and the Pods project itself) up to the app's deployment
+    # target. Some pods — e.g. uniffi-bindgen-react-native / react-native-libveritas
+    # — ship a 13.4 target, which Xcode 26 rejects at archive time (the minimum
+    # supported deployment target is iOS 15.0). Raise anything below 16.4.
+    app_deployment_target = podfile_properties['ios.deploymentTarget'] || '16.4'
+    installer.pods_project.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = app_deployment_target
+    end
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |config|
+        current = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if current.nil? || current.to_f < app_deployment_target.to_f
+          config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = app_deployment_target
+        end
+      end
+    end
+
     # Workaround for @spacesprotocol/react-native-libveritas (still as of 0.4.2): its
     # vendored xcframework ships the static lib as `liblibveritas_uniffi.a`
     # (double `lib`), but CocoaPods emits `-lveritas_uniffi` (which searches for
